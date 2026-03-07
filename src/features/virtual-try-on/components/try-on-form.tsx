@@ -84,7 +84,7 @@ export function TryOnForm({
   return (
     <div className="space-y-4">
       {/* Upload section */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <UploadField
           title="模特图"
           description="建议上传正面、半身或全身清晰照片。"
@@ -287,7 +287,7 @@ type UploadFieldProps = {
 
 function UploadField({ title, description, icon, asset, onChange }: UploadFieldProps) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="min-w-0 flex flex-col gap-2">
       <div className="flex items-center gap-1.5 text-sm font-medium">
         <span className="flex size-6 items-center justify-center rounded-lg bg-primary/10 text-primary">
           {icon}
@@ -306,7 +306,7 @@ function UploadField({ title, description, icon, asset, onChange }: UploadFieldP
             <img
               src={asset.previewUrl}
               alt={asset.name}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
             />
             {/* Hover overlay */}
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/0 transition-colors duration-200 group-hover:bg-black/35">

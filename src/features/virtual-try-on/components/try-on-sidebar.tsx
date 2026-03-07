@@ -14,6 +14,7 @@ type TryOnSidebarProps = {
   isLoggedIn: boolean
   points: number | null
   sessionHint?: string
+  onNavigate?: () => void
 }
 
 export function TryOnSidebar({
@@ -21,6 +22,7 @@ export function TryOnSidebar({
   isLoggedIn,
   points,
   sessionHint,
+  onNavigate,
 }: TryOnSidebarProps) {
   const primaryValue = isSessionLoading ? "..." : isLoggedIn ? (points ?? 0).toLocaleString() : "未登录"
   const secondaryLabel = isLoggedIn ? "积分" : ""
@@ -63,6 +65,7 @@ export function TryOnSidebar({
               <NavLink
                 key={item.key}
                 to={item.href}
+                onClick={onNavigate}
                 className={({ isActive }) =>
                   cn(
                     "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors",

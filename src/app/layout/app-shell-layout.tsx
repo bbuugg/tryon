@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { Coins, LogIn, LogOut, Sparkles, UserRound } from "lucide-react"
+import { Coins, LogIn, LogOut, Menu, Sparkles, UserRound } from "lucide-react"
 import { Outlet, useLocation } from "react-router"
 
 import {
@@ -21,6 +21,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 import { TryOnSidebar } from "@/features/virtual-try-on/components/try-on-sidebar"
 
 const emptySession: CurrentSessionResponse = {
@@ -32,12 +40,49 @@ export type AppShellOutletContext = {
   refreshSession: () => Promise<void>
 }
 
+type AppSidebarContentProps = {
+  isSessionLoading: boolean
+  isLoggedIn: boolean
+  points: number | null
+  sessionHint: string
+  onNavigate?: () => void
+}
+
 function getDisplayName(user: SessionUser | null | undefined) {
   return user?.name || user?.email || (user?.uuid ? `用户 ${user.uuid.slice(0, 8)}` : "未登录")
 }
 
 function getUserSubline(user: SessionUser | null | undefined) {
   return user?.email || (user?.uuid ? `UID ${user.uuid.slice(0, 8)}` : "登录后显示头像、昵称与积分信息")
+}
+
+function AppSidebarContent({
+  isSessionLoading,
+  isLoggedIn,
+  points,
+  sessionHint,
+  onNavigate,
+}: AppSidebarContentProps) {
+  return (
+    <div className="flex h-full flex-col gap-5 p-4">
+      <div className="flex items-center gap-3 px-2 pt-1">
+        <span className="flex size-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_10px_24px_rgba(16,185,129,0.22)]">
+          <Sparkles className="size-5" />
+        </span>
+        <div>
+          <p className="text-sm font-semibold tracking-tight">AI Clothing</p>
+          <p className="text-xs text-muted-foreground">虚拟试衣工作台</p>
+        </div>
+      </div>
+      <TryOnSidebar
+        isSessionLoading={isSessionLoading}
+        isLoggedIn={isLoggedIn}
+        points={points}
+        sessionHint={sessionHint}
+        onNavigate={onNavigate}
+      />
+    </div>
+  )
 }
 
 export function AppShellLayout() {
@@ -48,6 +93,7 @@ export function AppShellLayout() {
   const [isSessionLoading, setIsSessionLoading] = useState(true)
   const [sessionHint, setSessionHint] = useState("登录后显示头像、昵称与积分信息")
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
   const closeMenuTimerRef = useRef<number | null>(null)
   const isPointerInUserMenuRef = useRef(false)
 
@@ -102,6 +148,10 @@ export function AppShellLayout() {
     }
   }, [clearCloseMenuTimer])
 
+  useEffect(() => {
+    setIsMobileSidebarOpen(false)
+  }, [pathname])
+
   const sessionUser = session.user ?? null
   const isLoggedIn = session.loggedIn && !!sessionUser
   const displayName = isSessionLoading ? "正在同步..." : getDisplayName(sessionUser)
@@ -115,44 +165,62 @@ export function AppShellLayout() {
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto grid min-h-screen max-w-[1920px] xl:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="bg-muted/35 xl:sticky xl:top-0 xl:h-screen">
-          <div className="flex h-full flex-col gap-5 p-4">
-            <div className="flex items-center gap-3 px-2 pt-1">
-              <span className="flex size-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_10px_24px_rgba(16,185,129,0.22)]">
-                <Sparkles className="size-5" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold tracking-tight">AI Clothing</p>
-                <p className="text-xs text-muted-foreground">虚拟试衣工作台</p>
-              </div>
-            </div>
-            <TryOnSidebar
-              isSessionLoading={isSessionLoading}
-              isLoggedIn={isLoggedIn}
-              points={sessionUser?.points ?? null}
-              sessionHint={sessionHint}
-            />
-          </div>
+        <aside className="hidden bg-muted/35 xl:sticky xl:top-0 xl:block xl:h-screen">
+          <AppSidebarContent
+            isSessionLoading={isSessionLoading}
+            isLoggedIn={isLoggedIn}
+            points={sessionUser?.points ?? null}
+            sessionHint={sessionHint}
+          />
         </aside>
 
         <div className="min-w-0">
           <header className="sticky top-0 z-40 bg-background/80 shadow-[0_1px_0_rgba(15,23,42,0.05)] backdrop-blur-xl">
             <div className="flex min-h-16 items-center justify-between gap-4 px-4 py-3 md:px-6">
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-                  Workspace
-                </p>
-                <div className="mt-1 flex items-center gap-2">
-                  <h1 className="truncate text-lg font-semibold tracking-tight">
-                    {currentItem.title}
-                  </h1>
-                  <Badge variant="secondary" className="bg-primary/8 text-foreground">
-                    {currentItem.status === "active" ? "当前功能" : "即将上线"}
-                  </Badge>
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                <Sheet open={isMobileSidebarOpen} onOpenChange={setIsMobileSidebarOpen}>
+                  <SheetTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="mt-0.5 shrink-0 rounded-2xl xl:hidden"
+                      aria-label="打开菜单"
+                    >
+                      <Menu className="size-5" />
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent side="left" className="w-[min(88vw,320px)] border-r-0 p-0 sm:max-w-none">
+                    <SheetHeader className="sr-only">
+                      <SheetTitle>导航菜单</SheetTitle>
+                      <SheetDescription>切换 AI Clothing 的功能页面</SheetDescription>
+                    </SheetHeader>
+                    <AppSidebarContent
+                      isSessionLoading={isSessionLoading}
+                      isLoggedIn={isLoggedIn}
+                      points={sessionUser?.points ?? null}
+                      sessionHint={sessionHint}
+                      onNavigate={() => setIsMobileSidebarOpen(false)}
+                    />
+                  </SheetContent>
+                </Sheet>
+
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                    Workspace
+                  </p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <h1 className="truncate text-lg font-semibold tracking-tight">
+                      {currentItem.title}
+                    </h1>
+                    <Badge variant="secondary" className="hidden bg-primary/8 text-foreground sm:inline-flex">
+                      {currentItem.status === "active" ? "当前功能" : "即将上线"}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 hidden truncate text-sm text-muted-foreground sm:block">
+                    {currentItem.description}
+                  </p>
                 </div>
-                <p className="mt-1 truncate text-sm text-muted-foreground">
-                  {currentItem.description}
-                </p>
               </div>
 
               <div className="flex items-center gap-2 md:gap-3">
@@ -180,7 +248,7 @@ export function AppShellLayout() {
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        className="flex items-center gap-3 rounded-2xl bg-muted/55 px-2.5 py-2 text-left transition-colors hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:px-3"
+                        className="flex cursor-pointer items-center gap-3 rounded-2xl bg-muted/55 px-2.5 py-2 text-left transition-colors hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:px-3"
                         onPointerEnter={openUserMenu}
                         onPointerLeave={scheduleCloseUserMenu}
                       >

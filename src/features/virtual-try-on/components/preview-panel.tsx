@@ -27,8 +27,8 @@ export function PreviewPanel({
     preview.status === "generating"
 
   return (
-    <div className="xl:sticky xl:top-[72px] xl:self-start">
-      <Card className="overflow-hidden rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
+    <div className="xl:sticky xl:top-24 xl:self-start">
+      <Card className="overflow-hidden rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm xl:flex xl:h-[calc(100dvh-6rem)] xl:flex-col">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -38,17 +38,17 @@ export function PreviewPanel({
             <StatusBadge status={preview.status} />
           </div>
         </CardHeader>
-        <CardContent className="space-y-3 pb-4">
+        <CardContent className="space-y-3 pb-4 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col">
           {/* Result image — primary focus */}
-          <div className="relative overflow-hidden rounded-2xl bg-muted/30 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.04)]">
+          <div className="relative overflow-hidden rounded-2xl bg-muted/30 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.04)] xl:min-h-0 xl:flex-1">
             {preview.resultImageUrl ? (
               <img
                 src={preview.resultImageUrl}
                 alt="AI试穿结果"
-                className="aspect-[3/4] w-full object-cover"
+                className="aspect-[3/4] w-full object-cover xl:h-full xl:aspect-auto"
               />
             ) : (
-              <div className="flex aspect-[3/4] flex-col items-center justify-center gap-3 p-6 text-center">
+              <div className="flex aspect-[3/4] flex-col items-center justify-center gap-3 p-6 text-center xl:h-full xl:aspect-auto">
                 {isBusy ? (
                   <LoaderCircle className="size-10 animate-spin text-primary/60" />
                 ) : preview.status === "failed" ? (
