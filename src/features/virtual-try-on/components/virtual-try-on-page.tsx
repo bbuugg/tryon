@@ -362,7 +362,6 @@ export function VirtualTryOnPage() {
       }
       aside={
         <PreviewPanel
-          formState={formState}
           modelAsset={modelAsset}
           garmentAsset={garmentAsset}
           preview={preview}

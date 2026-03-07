@@ -1,5 +1,5 @@
 import type { ChangeEvent, ReactNode } from "react"
-import { ImagePlus, Shirt, Sparkles, UserRound } from "lucide-react"
+import { ImagePlus, RefreshCw, Shirt, Sparkles, UserRound, Zap } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select"
 import { Slider } from "@/components/ui/slider"
 import { Textarea } from "@/components/ui/textarea"
+import { cn } from "@/lib/utils"
 
 import {
   fitPriorityOptions,
@@ -82,67 +83,51 @@ export function TryOnForm({
 
   return (
     <div className="space-y-4">
-      <Card className="rounded-3xl border-border/80 shadow-sm">
-        <CardHeader>
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <CardTitle>AI 试穿工作台</CardTitle>
-              <CardDescription>
-                左边切功能，中间配置输入，右边查看试穿预览。
-              </CardDescription>
-            </div>
-            <Badge variant="secondary">MVP</Badge>
-          </div>
-        </CardHeader>
-        <CardContent>
-        <div className="grid gap-3 lg:grid-cols-2">
-          <UploadField
-            title="模特图"
-            description="建议上传正面、半身或全身清晰照片。"
-            icon={<UserRound className="size-4" />}
-            asset={modelAsset}
-            onChange={handleFileInput("model")}
-          />
-          <UploadField
-            title="服装图"
-            description="建议白底平铺图或人台图，利于服装对齐。"
-            icon={<Shirt className="size-4" />}
-            asset={garmentAsset}
-            onChange={handleFileInput("garment")}
-          />
-        </div>
-        </CardContent>
-      </Card>
+      {/* Upload section */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <UploadField
+          title="模特图"
+          description="建议上传正面、半身或全身清晰照片。"
+          icon={<UserRound className="size-4" />}
+          asset={modelAsset}
+          onChange={handleFileInput("model")}
+        />
+        <UploadField
+          title="服装图"
+          description="建议白底平铺图或人台图，利于服装对齐。"
+          icon={<Shirt className="size-4" />}
+          asset={garmentAsset}
+          onChange={handleFileInput("garment")}
+        />
+      </div>
 
       <Card className="rounded-3xl border-border/80 shadow-sm">
-        <CardHeader>
-          <CardTitle>生成参数</CardTitle>
-          <CardDescription>先用基础参数完成第一版试穿。</CardDescription>
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-2">
+            <CardTitle className="text-base">生成参数</CardTitle>
+            {catalogState.status === "loading" && (
+              <span className="text-xs text-muted-foreground">正在加载服务商...</span>
+            )}
+            {catalogState.status === "error" && (
+              <span className="text-xs text-destructive">{catalogState.message}</span>
+            )}
+            {catalogState.status === "empty" && (
+              <span className="text-xs text-muted-foreground">暂无可用服务商</span>
+            )}
+          </div>
+          <CardDescription>配置 AI 引擎与穿搭选项。</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
-          {catalogState.status === "loading" && (
-            <p className="text-sm text-muted-foreground">正在加载 AI 服务商列表...</p>
-          )}
-          {catalogState.status === "error" && (
-            <p className="text-sm text-destructive">
-              {catalogState.message}，请刷新页面重试。
-            </p>
-          )}
-          {catalogState.status === "empty" && (
-            <p className="text-sm text-muted-foreground">
-              暂无可用的 AI 服务商，请联系管理员在后台启用。
-            </p>
-          )}
+        <CardContent className="space-y-4">
           {isCatalogReady && (
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-2 block text-sm font-medium">AI 服务商</label>
+                <label className="mb-1.5 block text-xs font-medium text-muted-foreground">AI 服务商</label>
                 <Select
                   value={formState.providerKey}
                   disabled={isGenerating}
                   onValueChange={(value) => onChange({ providerKey: value })}
                 >
-                  <SelectTrigger className="h-11 w-full rounded-2xl bg-background px-4">
+                  <SelectTrigger className="h-10 w-full rounded-xl bg-background px-3">
                     <SelectValue placeholder="选择 AI 服务商" />
                   </SelectTrigger>
                   <SelectContent>
@@ -154,15 +139,14 @@ export function TryOnForm({
                   </SelectContent>
                 </Select>
               </div>
-
               <div>
-                <label className="mb-2 block text-sm font-medium">AI 模型</label>
+                <label className="mb-1.5 block text-xs font-medium text-muted-foreground">AI 模型</label>
                 <Select
                   value={formState.modelKey}
                   disabled={isGenerating || modelOptions.length === 0}
                   onValueChange={(value) => onChange({ modelKey: value })}
                 >
-                  <SelectTrigger className="h-11 w-full rounded-2xl bg-background px-4">
+                  <SelectTrigger className="h-10 w-full rounded-xl bg-background px-3">
                     <SelectValue placeholder="选择 AI 模型" />
                   </SelectTrigger>
                   <SelectContent>
@@ -178,20 +162,20 @@ export function TryOnForm({
           )}
 
           <div>
-            <label className="mb-2 block text-sm font-medium">试穿要求</label>
+            <label className="mb-1.5 block text-xs font-medium text-muted-foreground">试穿要求</label>
             <Textarea
               value={formState.prompt}
               disabled={isGenerating}
               onChange={(event) => onChange({ prompt: event.target.value })}
-              rows={5}
+              rows={4}
               placeholder="例如：保持人物脸部和姿态不变，让服装自然贴合身体，保留服装纹理与版型。"
-              className="min-h-32 rounded-2xl bg-background px-4 py-3"
+              className="min-h-[100px] rounded-xl bg-background px-3 py-2.5 text-sm"
             />
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium">服装类型</label>
+              <label className="mb-1.5 block text-xs font-medium text-muted-foreground">服装类型</label>
               <Select
                 value={formState.garmentType}
                 disabled={isGenerating}
@@ -199,7 +183,7 @@ export function TryOnForm({
                   onChange({ garmentType: value as TryOnFormState["garmentType"] })
                 }
               >
-                <SelectTrigger className="h-11 w-full rounded-2xl bg-background px-4">
+                <SelectTrigger className="h-10 w-full rounded-xl bg-background px-3">
                   <SelectValue placeholder="选择服装类型" />
                 </SelectTrigger>
                 <SelectContent>
@@ -211,9 +195,8 @@ export function TryOnForm({
                 </SelectContent>
               </Select>
             </div>
-
             <div>
-              <label className="mb-2 block text-sm font-medium">生成策略</label>
+              <label className="mb-1.5 block text-xs font-medium text-muted-foreground">生成策略</label>
               <Select
                 value={formState.fitPriority}
                 disabled={isGenerating}
@@ -221,7 +204,7 @@ export function TryOnForm({
                   onChange({ fitPriority: value as TryOnFormState["fitPriority"] })
                 }
               >
-                <SelectTrigger className="h-11 w-full rounded-2xl bg-background px-4">
+                <SelectTrigger className="h-10 w-full rounded-xl bg-background px-3">
                   <SelectValue placeholder="选择生成策略" />
                 </SelectTrigger>
                 <SelectContent>
@@ -236,9 +219,9 @@ export function TryOnForm({
           </div>
 
           <div>
-            <div className="mb-2 flex items-center justify-between text-sm">
-              <label className="font-medium">服装保留强度</label>
-              <Badge variant="outline">{formState.strength}%</Badge>
+            <div className="mb-2 flex items-center justify-between text-xs">
+              <label className="font-medium text-muted-foreground">服装保留强度</label>
+              <Badge variant="outline" className="text-xs">{formState.strength}%</Badge>
             </div>
             <Slider
               min={0}
@@ -247,13 +230,13 @@ export function TryOnForm({
               disabled={isGenerating}
               value={[formState.strength]}
               onValueChange={(value) => onChange({ strength: value[0] ?? 0 })}
-              className="py-2"
+              className="py-1.5"
             />
           </div>
 
           <div>
-            <div className="mb-3 flex items-center gap-2 text-sm font-medium">
-              <Sparkles className="size-4 text-primary" />
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Sparkles className="size-3.5 text-primary" />
               快速预设
             </div>
             <div className="flex flex-wrap gap-2">
@@ -262,8 +245,10 @@ export function TryOnForm({
                   key={preset.id}
                   type="button"
                   variant="outline"
+                  size="sm"
                   disabled={isGenerating}
                   onClick={() => onApplyPreset(preset)}
+                  className="rounded-xl text-xs"
                 >
                   {preset.title}
                 </Button>
@@ -272,11 +257,20 @@ export function TryOnForm({
           </div>
 
         </CardContent>
-        <CardFooter className="flex flex-wrap items-center justify-between gap-3 rounded-b-3xl border-t bg-muted/55 text-sm text-muted-foreground">
-            <p>{statusMessage ?? "先上传两张素材图，再生成首版 AI 试穿预览。"}</p>
-            <Button type="button" size="lg" onClick={onGenerate} disabled={!canGenerate}>
-              {submitLabel}
-            </Button>
+        <CardFooter className="flex flex-col gap-3 rounded-b-3xl border-t bg-muted/40 px-5 py-4">
+          {statusMessage && (
+            <p className="w-full text-xs text-muted-foreground">{statusMessage}</p>
+          )}
+          <Button
+            type="button"
+            size="lg"
+            onClick={onGenerate}
+            disabled={!canGenerate}
+            className="w-full gap-2 rounded-2xl text-sm font-semibold"
+          >
+            <Zap className="size-4" />
+            {submitLabel}
+          </Button>
         </CardFooter>
       </Card>
     </div>
@@ -292,29 +286,60 @@ type UploadFieldProps = {
 }
 
 function UploadField({ title, description, icon, asset, onChange }: UploadFieldProps) {
-  const badgeText = asset?.uploadedFileUrl ? "已上传" : asset ? "已选择" : "待上传"
-
   return (
-    <label className="group block cursor-pointer rounded-2xl border border-dashed p-4 transition hover:border-primary hover:bg-muted/50">
-      <input type="file" accept="image/*" className="hidden" onChange={onChange} />
-      <div className="flex items-start gap-3">
-        <span className="rounded-2xl bg-secondary p-2 text-secondary-foreground">{icon}</span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-medium">
-              {title}
-              <ImagePlus className="size-4 text-muted-foreground transition group-hover:text-primary" />
-            </div>
-            <Badge variant={asset ? "secondary" : "outline"}>
-              {badgeText}
-            </Badge>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-          <p className="mt-3 truncate text-sm text-foreground/80">
-            {asset ? asset.name : "点击上传图片"}
-          </p>
-        </div>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-1.5 text-sm font-medium">
+        <span className="flex size-6 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          {icon}
+        </span>
+        {title}
+        {asset && (
+          <Badge variant="secondary" className="ml-auto text-xs">
+            {asset.uploadedFileUrl ? "已上传" : "已选择"}
+          </Badge>
+        )}
       </div>
-    </label>
+      <label className="group relative block cursor-pointer overflow-hidden rounded-2xl">
+        <input type="file" accept="image/*" className="hidden" onChange={onChange} />
+        {asset ? (
+          <div className="relative aspect-[3/4] overflow-hidden rounded-2xl">
+            <img
+              src={asset.previewUrl}
+              alt={asset.name}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+            {/* Hover overlay */}
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/0 transition-colors duration-200 group-hover:bg-black/35">
+              <div className="flex translate-y-3 flex-col items-center gap-2 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
+                <span className="rounded-full bg-white/90 p-2.5 text-foreground shadow-sm">
+                  <RefreshCw className="size-4" />
+                </span>
+                <span className="text-xs font-medium text-white drop-shadow">更换图片</span>
+              </div>
+            </div>
+            {/* Bottom filename strip */}
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-3 pb-3 pt-8">
+              <p className="truncate text-xs text-white/90">{asset.name}</p>
+            </div>
+          </div>
+        ) : (
+          <div
+            className={cn(
+              "flex aspect-[3/4] flex-col items-center justify-center gap-4 rounded-2xl",
+              "border-2 border-dashed border-border bg-muted/30 p-6 text-center",
+              "transition-colors duration-200 hover:border-primary hover:bg-primary/5",
+            )}
+          >
+            <div className="rounded-2xl bg-background p-4 shadow-sm transition-shadow group-hover:shadow-md">
+              <ImagePlus className="size-7 text-muted-foreground transition-colors group-hover:text-primary" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-medium">点击上传{title}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
+            </div>
+          </div>
+        )}
+      </label>
+    </div>
   )
 }

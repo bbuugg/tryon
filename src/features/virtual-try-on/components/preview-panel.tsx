@@ -1,25 +1,21 @@
-import { AlertCircle, CheckCircle2, LoaderCircle, Sparkles } from "lucide-react"
+import { AlertCircle, CheckCircle2, Clock, LoaderCircle, Sparkles } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
-import { fitPriorityLabels, garmentTypeLabels } from "../data/mock"
 import type {
   PreviewState,
   SelectedImageAsset,
   TryOnTaskListItem,
-  TryOnFormState,
 } from "../types"
 
 type PreviewPanelProps = {
-  formState: TryOnFormState
   modelAsset: SelectedImageAsset | null
   garmentAsset: SelectedImageAsset | null
   preview: PreviewState
@@ -27,110 +23,139 @@ type PreviewPanelProps = {
 }
 
 export function PreviewPanel({
-  formState,
   modelAsset,
   garmentAsset,
   preview,
   history,
 }: PreviewPanelProps) {
+  const isBusy =
+    preview.status === "uploading" ||
+    preview.status === "queued" ||
+    preview.status === "generating"
+
   return (
-    <div className="space-y-4 xl:sticky xl:top-4">
-      <Card className="rounded-3xl border-border/80 shadow-sm">
-        <CardHeader>
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <CardTitle>预览区域</CardTitle>
-              <CardDescription>
-                这里将来可以接入真实生成结果、对比视图和下载能力。
-              </CardDescription>
+    <div className="space-y-4 xl:sticky xl:top-[72px]">
+      {/* Main result card */}
+      <Card className="overflow-hidden rounded-3xl border-border/80 shadow-sm">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="size-4 text-primary" />
+              <CardTitle className="text-base">试穿结果</CardTitle>
             </div>
             <StatusBadge status={preview.status} />
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-2">
-            <AssetCard title="模特素材" asset={modelAsset} />
-            <AssetCard title="服装素材" asset={garmentAsset} />
+        <CardContent className="space-y-3 pb-4">
+          {/* Input thumbnails row */}
+          <div className="grid grid-cols-2 gap-2">
+            <AssetThumb title="模特" asset={modelAsset} />
+            <AssetThumb title="服装" asset={garmentAsset} />
           </div>
 
-          <div className="rounded-3xl border bg-muted/40 p-4">
-            <div className="flex items-center gap-2 text-sm font-medium">
-              <Sparkles className="size-4 text-primary" />
-              试穿结果
-            </div>
-            <div className="mt-4 rounded-2xl border bg-background p-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                {preview.status === "uploading" || preview.status === "queued" || preview.status === "generating" ? (
-                  <LoaderCircle className="size-4 animate-spin" />
+          {/* Result image — primary focus */}
+          <div className="relative overflow-hidden rounded-2xl border bg-muted/30">
+            {preview.resultImageUrl ? (
+              <img
+                src={preview.resultImageUrl}
+                alt="AI试穿结果"
+                className="aspect-[3/4] w-full object-cover"
+              />
+            ) : (
+              <div className="flex aspect-[3/4] flex-col items-center justify-center gap-3 p-6 text-center">
+                {isBusy ? (
+                  <LoaderCircle className="size-10 animate-spin text-primary/60" />
                 ) : preview.status === "failed" ? (
-                  <AlertCircle className="size-4 text-destructive" />
+                  <AlertCircle className="size-10 text-destructive/70" />
                 ) : (
-                  <CheckCircle2 className="size-4 text-primary" />
+                  <CheckCircle2 className="size-10 text-muted-foreground/40" />
                 )}
-                {getPreviewHeading(preview)}
-              </div>
-              <p className="mt-3 text-sm leading-6 text-foreground/85">{preview.summary}</p>
-              {preview.taskNo ? (
-                <p className="mt-2 text-xs text-muted-foreground">任务编号：{preview.taskNo}</p>
-              ) : null}
-              {preview.resultImageUrl ? (
-                <div className="mt-4 overflow-hidden rounded-2xl border bg-muted/30">
-                  <img
-                    src={preview.resultImageUrl}
-                    alt="AI试穿结果"
-                    className="aspect-[4/5] w-full object-cover"
-                  />
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-foreground/70">
+                    {getPreviewHeading(preview)}
+                  </p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {preview.summary}
+                  </p>
                 </div>
-              ) : null}
-            </div>
+                {preview.taskNo && (
+                  <p className="text-xs text-muted-foreground/60">
+                    任务编号：{preview.taskNo}
+                  </p>
+                )}
+              </div>
+            )}
+            {/* Overlay for summary when result exists */}
+            {preview.resultImageUrl && preview.summary && (
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-4 pt-10">
+                <p className="text-xs leading-relaxed text-white/90">{preview.summary}</p>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
 
+      {/* History card */}
       <Card className="rounded-3xl border-border/80 shadow-sm">
-        <CardHeader>
-          <CardTitle>本次配置</CardTitle>
-          <CardDescription>当前输入参数摘要。</CardDescription>
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-2">
+            <Clock className="size-4 text-muted-foreground" />
+            <CardTitle className="text-base">最近记录</CardTitle>
+          </div>
         </CardHeader>
-        <CardContent>
-        <dl className="space-y-3 text-sm">
-          <Row label="AI 服务商" value={formState.providerKey} />
-          <Row label="AI 模型" value={formState.modelKey} />
-          <Row label="服装类型" value={garmentTypeLabels[formState.garmentType]} />
-          <Row label="生成策略" value={fitPriorityLabels[formState.fitPriority]} />
-          <Row label="保留强度" value={`${formState.strength}%`} />
-          <Row
-            label="最近生成"
-            value={preview.lastGeneratedAt ? preview.lastGeneratedAt : "尚未生成"}
-          />
-        </dl>
-        </CardContent>
-      </Card>
-
-      <Card className="rounded-3xl border-border/80 shadow-sm">
-        <CardHeader>
-          <CardTitle>最近记录</CardTitle>
-          <CardDescription>后续可替换为服务端历史结果。</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm text-muted-foreground">
+        <CardContent className="space-y-2 pb-4">
           {history.length > 0 ? (
             history.map((entry) => (
-              <div key={entry.taskId} className="rounded-2xl border bg-background px-3 py-3">
-                <div className="flex items-center justify-between gap-3 text-foreground">
-                  <span className="font-medium">{entry.taskNo}</span>
-                  <Badge variant="outline">{getHistoryStatusText(entry.status)}</Badge>
+              <div
+                key={entry.taskId}
+                className="flex items-start gap-3 overflow-hidden rounded-2xl border bg-background p-3"
+              >
+                {/* Thumbnail */}
+                <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+                  {entry.resultImageUrl ? (
+                    <img
+                      src={entry.resultImageUrl}
+                      alt={entry.taskNo}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : entry.modelImageUrl ? (
+                    <img
+                      src={entry.modelImageUrl}
+                      alt={entry.taskNo}
+                      className="h-full w-full object-cover opacity-50"
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center">
+                      <Sparkles className="size-4 text-muted-foreground/40" />
+                    </div>
+                  )}
                 </div>
-                <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{entry.prompt}</p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  服务商 / 模型：{entry.providerKey} / {entry.modelKey}
-                </p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {entry.finishedAt || entry.createdAt || "刚刚创建"}
-                </p>
+                {/* Info */}
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-medium text-foreground">
+                      {entry.taskNo}
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "shrink-0 text-xs",
+                        entry.status === "succeeded" && "border-primary/30 text-primary",
+                        entry.status === "failed" && "border-destructive/30 text-destructive",
+                      )}
+                    >
+                      {getHistoryStatusText(entry.status)}
+                    </Badge>
+                  </div>
+                  <p className="line-clamp-2 text-xs text-muted-foreground">{entry.prompt}</p>
+                  <p className="text-xs text-muted-foreground/60">
+                    {entry.finishedAt || entry.createdAt || "刚刚创建"}
+                  </p>
+                </div>
               </div>
             ))
           ) : (
-            <div className="rounded-2xl border border-dashed px-3 py-4 text-center">
+            <div className="rounded-2xl border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
               生成后会在这里沉淀试穿版本记录。
             </div>
           )}
@@ -200,37 +225,24 @@ function getHistoryStatusText(status: TryOnTaskListItem["status"]) {
   }
 }
 
-function AssetCard({ title, asset }: { title: string; asset: SelectedImageAsset | null }) {
+function AssetThumb({ title, asset }: { title: string; asset: SelectedImageAsset | null }) {
   return (
-    <Card className="overflow-hidden rounded-3xl border-border/80 bg-background py-0 shadow-none">
-      <CardHeader className="border-b py-3">
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <CardTitle className="text-sm font-medium">{title}</CardTitle>
-          <Badge variant={asset ? "secondary" : "outline"} className="max-w-28 truncate">
-            {asset?.name ?? "未上传"}
-          </Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="px-0">
-      <div className="aspect-[4/5] bg-muted/40">
+    <div className="overflow-hidden rounded-2xl border bg-muted/30">
+      <div className="flex items-center justify-between px-2.5 py-1.5">
+        <span className="text-xs font-medium text-muted-foreground">{title}</span>
+        <Badge variant={asset ? "secondary" : "outline"} className="max-w-[80px] truncate text-xs">
+          {asset ? "已选择" : "待上传"}
+        </Badge>
+      </div>
+      <div className="aspect-[3/4] bg-muted/40">
         {asset ? (
           <img src={asset.previewUrl} alt={asset.name} className="h-full w-full object-cover" />
         ) : (
-          <div className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
-            上传图片后即可在这里预览。
+          <div className="flex h-full items-center justify-center text-xs text-muted-foreground/50">
+            未上传
           </div>
         )}
       </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl bg-muted/45 px-3 py-2">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium">{value}</dd>
     </div>
   )
 }
