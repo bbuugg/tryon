@@ -32,3 +32,11 @@ tryon:
     apiKey: "sk-your-api-key-here"
     baseURL: ""                         # optional: custom base URL (e.g. proxy)
     model: "gpt-image-1"               # gpt-image-1 / gpt-image-1-mini / dall-e-2
+  volcengine:
+    apiKey: "your-ark-api-key-here"
+    baseURL: "https://ark.cn-beijing.volces.com/api/v3"
+    model: "doubao-seedream-5-0-250821"
+    size: "2K"
+    outputFormat: "png"                # png / jpeg
+    responseFormat: "b64_json"         # b64_json / url
+    watermark: false

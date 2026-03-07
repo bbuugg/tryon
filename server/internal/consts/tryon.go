@@ -8,8 +8,9 @@ const (
 )
 
 const (
-	TryOnProviderKeyOpenAI = "openai"
-	TryOnModelKeyV3        = "v3"
+	TryOnProviderKeyOpenAI     = "openai"
+	TryOnProviderKeyVolcengine = "volcengine"
+	TryOnModelKeyV3            = "v3"
 )
 
 const (

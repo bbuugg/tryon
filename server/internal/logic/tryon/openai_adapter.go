@@ -100,7 +100,7 @@ func (a *openAITryOnAdapter) Generate(
 	client := openai.NewClient(opts...)
 
 	// 5. Build prompt combining task prompt and metadata.
-	prompt := buildOpenAIPrompt(task)
+	prompt := buildTryOnPrompt(task)
 
 	// 6. Build ImageEditParams.
 	// The SDK's ImageEditParamsImageUnion accepts either OfFile (single io.Reader)
@@ -157,7 +157,7 @@ func (a *openAITryOnAdapter) Generate(
 	}, nil
 }
 
-func buildOpenAIPrompt(task *entity.AiTryOnTask) string {
+func buildTryOnPrompt(task *entity.AiTryOnTask) string {
 	prompt := task.Prompt
 	if prompt == "" {
 		prompt = "Please apply the garment to the model, keeping the model's pose and the garment's appearance as faithful as possible."

@@ -30,7 +30,8 @@ type tryOnProviderRuntime struct {
 }
 
 var tryOnProviderAdapters = map[string]tryOnProviderAdapter{
-	consts.TryOnProviderKeyOpenAI: &openAITryOnAdapter{},
+	consts.TryOnProviderKeyOpenAI:     &openAITryOnAdapter{},
+	consts.TryOnProviderKeyVolcengine: &volcengineTryOnAdapter{},
 }
 
 type openAITryOnAdapter struct{}
