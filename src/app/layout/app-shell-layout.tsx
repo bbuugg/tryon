@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import { Coins, LogIn, LogOut, Sparkles, UserRound } from "lucide-react"
 import { Outlet, useLocation } from "react-router"
@@ -13,6 +13,14 @@ import { getCurrentSession } from "@/features/auth/api/session"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { TryOnSidebar } from "@/features/virtual-try-on/components/try-on-sidebar"
 
 const emptySession: CurrentSessionResponse = {
@@ -39,6 +47,33 @@ export function AppShellLayout() {
   const [session, setSession] = useState<CurrentSessionResponse>(emptySession)
   const [isSessionLoading, setIsSessionLoading] = useState(true)
   const [sessionHint, setSessionHint] = useState("登录后显示头像、昵称与积分信息")
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
+  const closeMenuTimerRef = useRef<number | null>(null)
+  const isPointerInUserMenuRef = useRef(false)
+
+  const clearCloseMenuTimer = useCallback(() => {
+    if (closeMenuTimerRef.current !== null) {
+      window.clearTimeout(closeMenuTimerRef.current)
+      closeMenuTimerRef.current = null
+    }
+  }, [])
+
+  const openUserMenu = useCallback(() => {
+    isPointerInUserMenuRef.current = true
+    clearCloseMenuTimer()
+    setIsUserMenuOpen(true)
+  }, [clearCloseMenuTimer])
+
+  const scheduleCloseUserMenu = useCallback(() => {
+    isPointerInUserMenuRef.current = false
+    clearCloseMenuTimer()
+    closeMenuTimerRef.current = window.setTimeout(() => {
+      if (!isPointerInUserMenuRef.current) {
+        setIsUserMenuOpen(false)
+      }
+      closeMenuTimerRef.current = null
+    }, 160)
+  }, [clearCloseMenuTimer])
 
   const refreshSession = useCallback(async () => {
     try {
@@ -60,6 +95,12 @@ export function AppShellLayout() {
   useEffect(() => {
     void refreshSession()
   }, [refreshSession])
+
+  useEffect(() => {
+    return () => {
+      clearCloseMenuTimer()
+    }
+  }, [clearCloseMenuTimer])
 
   const sessionUser = session.user ?? null
   const isLoggedIn = session.loggedIn && !!sessionUser
@@ -115,44 +156,87 @@ export function AppShellLayout() {
               </div>
 
               <div className="flex items-center gap-2 md:gap-3">
-                <div className="hidden items-center gap-3 rounded-2xl bg-muted/55 px-3 py-2 sm:flex">
-                  <Avatar size="lg" className="bg-primary/10">
-                    <AvatarImage src={sessionUser?.avatar || undefined} alt={displayName} />
-                    <AvatarFallback className="bg-primary/10 text-primary">
-                      {isLoggedIn ? userInitial : <UserRound className="size-5" />}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="max-w-[180px] truncate text-sm font-medium">{displayName}</p>
-                      <Badge variant="secondary" className="bg-background/80 text-[11px] text-muted-foreground">
-                        Passport
-                      </Badge>
-                      {isLoggedIn && sessionUser ? (
-                        <Badge variant="secondary" className="bg-primary/10 text-[11px] text-primary">
-                          <Coins className="size-3.5" />
-                          {sessionUser.points.toLocaleString()} 积分
-                        </Badge>
-                      ) : null}
-                    </div>
-                    <p className="max-w-[240px] truncate text-xs text-muted-foreground">{userSubline}</p>
-                  </div>
-                </div>
-
                 {isSessionLoading ? (
                   <Button type="button" variant="ghost" className="rounded-xl" disabled>
                     正在同步
                   </Button>
                 ) : isLoggedIn ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="rounded-xl"
-                    onClick={() => window.location.assign(createPassportLogoutUrl(redirectURI))}
+                  <DropdownMenu
+                    modal={false}
+                    open={isUserMenuOpen}
+                    onOpenChange={(open) => {
+                      clearCloseMenuTimer()
+
+                      if (open) {
+                        setIsUserMenuOpen(true)
+                        return
+                      }
+
+                      if (!isPointerInUserMenuRef.current) {
+                        setIsUserMenuOpen(false)
+                      }
+                    }}
                   >
-                    <LogOut className="size-4" />
-                    退出
-                  </Button>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="flex items-center gap-3 rounded-2xl bg-muted/55 px-2.5 py-2 text-left transition-colors hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:px-3"
+                        onPointerEnter={openUserMenu}
+                        onPointerLeave={scheduleCloseUserMenu}
+                      >
+                        <Avatar size="lg" className="bg-primary/10">
+                          <AvatarImage src={sessionUser?.avatar || undefined} alt={displayName} />
+                          <AvatarFallback className="bg-primary/10 text-primary">
+                            {userInitial || <UserRound className="size-5" />}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="hidden min-w-0 sm:block">
+                          <div className="flex items-center gap-2">
+                            <p className="max-w-[180px] truncate text-sm font-medium">{displayName}</p>
+                            <Badge variant="secondary" className="bg-background/80 text-[11px] text-muted-foreground">
+                              Passport
+                            </Badge>
+                            <Badge variant="secondary" className="bg-primary/10 text-[11px] text-primary">
+                              <Coins className="size-3.5" />
+                              {sessionUser.points.toLocaleString()} 积分
+                            </Badge>
+                          </div>
+                          <p className="max-w-[240px] truncate text-xs text-muted-foreground">
+                            {userSubline}
+                          </p>
+                        </div>
+                      </button>
+                    </DropdownMenuTrigger>
+
+                    <DropdownMenuContent
+                      align="end"
+                      sideOffset={0}
+                      className="w-64 rounded-2xl p-2"
+                      onPointerEnter={openUserMenu}
+                      onPointerLeave={scheduleCloseUserMenu}
+                    >
+                      <DropdownMenuLabel className="px-2 py-2">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate text-sm font-semibold text-foreground">{displayName}</span>
+                            <Badge variant="secondary" className="bg-primary/10 text-[11px] text-primary">
+                              <Coins className="size-3.5" />
+                              {sessionUser.points.toLocaleString()} 积分
+                            </Badge>
+                          </div>
+                          <p className="truncate text-xs font-normal text-muted-foreground">{userSubline}</p>
+                        </div>
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onSelect={() => window.location.assign(createPassportLogoutUrl(redirectURI))}
+                      >
+                        <LogOut className="size-4" />
+                        退出登录
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 ) : (
                   <Button
                     type="button"

@@ -11,22 +11,15 @@ import { cn } from "@/lib/utils"
 
 import type {
   PreviewState,
-  SelectedImageAsset,
   TryOnTaskListItem,
 } from "../types"
 
 type PreviewPanelProps = {
-  modelAsset: SelectedImageAsset | null
-  garmentAsset: SelectedImageAsset | null
   preview: PreviewState
-  history: TryOnTaskListItem[]
 }
 
 export function PreviewPanel({
-  modelAsset,
-  garmentAsset,
   preview,
-  history,
 }: PreviewPanelProps) {
   const isBusy =
     preview.status === "uploading" ||
@@ -34,8 +27,7 @@ export function PreviewPanel({
     preview.status === "generating"
 
   return (
-    <div className="space-y-4 xl:sticky xl:top-[72px]">
-      {/* Main result card */}
+    <div className="xl:sticky xl:top-[72px] xl:self-start">
       <Card className="overflow-hidden rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-3">
@@ -47,12 +39,6 @@ export function PreviewPanel({
           </div>
         </CardHeader>
         <CardContent className="space-y-3 pb-4">
-          {/* Input thumbnails row */}
-          <div className="grid grid-cols-2 gap-2">
-            <AssetThumb title="模特" asset={modelAsset} />
-            <AssetThumb title="服装" asset={garmentAsset} />
-          </div>
-
           {/* Result image — primary focus */}
           <div className="relative overflow-hidden rounded-2xl bg-muted/30 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.04)]">
             {preview.resultImageUrl ? (
@@ -94,8 +80,13 @@ export function PreviewPanel({
           </div>
         </CardContent>
       </Card>
+    </div>
+  )
+}
 
-      {/* History card */}
+export function HistoryPanel({ history }: { history: TryOnTaskListItem[] }) {
+  return (
+    <div>
       <Card className="rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
@@ -223,26 +214,4 @@ function getHistoryStatusText(status: TryOnTaskListItem["status"]) {
     case "failed":
       return "失败"
   }
-}
-
-function AssetThumb({ title, asset }: { title: string; asset: SelectedImageAsset | null }) {
-  return (
-    <div className="overflow-hidden rounded-2xl bg-muted/30 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.04)]">
-      <div className="flex items-center justify-between px-2.5 py-1.5">
-        <span className="text-xs font-medium text-muted-foreground">{title}</span>
-        <Badge variant={asset ? "secondary" : "outline"} className="max-w-[80px] truncate text-xs">
-          {asset ? "已选择" : "待上传"}
-        </Badge>
-      </div>
-      <div className="aspect-[3/4] bg-muted/40">
-        {asset ? (
-          <img src={asset.previewUrl} alt={asset.name} className="h-full w-full object-cover" />
-        ) : (
-          <div className="flex h-full items-center justify-center text-xs text-muted-foreground/50">
-            未上传
-          </div>
-        )}
-      </div>
-    </div>
-  )
 }

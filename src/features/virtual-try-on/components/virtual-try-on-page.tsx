@@ -23,7 +23,7 @@ import type {
   TryOnTaskListItem,
   TryOnPreset,
 } from "../types"
-import { PreviewPanel } from "./preview-panel"
+import { HistoryPanel, PreviewPanel } from "./preview-panel"
 import { TryOnForm } from "./try-on-form"
 
 const defaultPreset = tryOnPresets[0]
@@ -346,7 +346,7 @@ export function VirtualTryOnPage() {
   return (
     <ThreePanelWorkspace
       main={
-        <div className="mx-auto w-full xl:mx-0 xl:max-w-[560px] 2xl:max-w-[600px]">
+        <div className="mx-auto w-full space-y-4 xl:mx-0 xl:max-w-[560px] 2xl:max-w-[600px]">
           <TryOnForm
             formState={formState}
             catalogState={catalogState}
@@ -362,16 +362,10 @@ export function VirtualTryOnPage() {
             onApplyPreset={handleApplyPreset}
             onGenerate={handleGenerate}
           />
+          <HistoryPanel history={history} />
         </div>
       }
-      aside={
-        <PreviewPanel
-          modelAsset={modelAsset}
-          garmentAsset={garmentAsset}
-          preview={preview}
-          history={history}
-        />
-      }
+      aside={<PreviewPanel preview={preview} />}
     />
   )
 }
