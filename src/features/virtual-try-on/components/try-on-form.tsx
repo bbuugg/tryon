@@ -37,6 +37,8 @@ type TryOnFormProps = {
   modelAsset: SelectedImageAsset | null
   garmentAsset: SelectedImageAsset | null
   isGenerating: boolean
+  submitLabel: string
+  statusMessage?: string
   onChange: (patch: Partial<TryOnFormState>) => void
   onAssetChange: (slot: "model" | "garment", file: File | null) => void
   onApplyPreset: (preset: TryOnPreset) => void
@@ -48,6 +50,8 @@ export function TryOnForm({
   modelAsset,
   garmentAsset,
   isGenerating,
+  submitLabel,
+  statusMessage,
   onChange,
   onAssetChange,
   onApplyPreset,
@@ -107,6 +111,7 @@ export function TryOnForm({
             <label className="mb-2 block text-sm font-medium">试穿要求</label>
             <Textarea
               value={formState.prompt}
+              disabled={isGenerating}
               onChange={(event) => onChange({ prompt: event.target.value })}
               rows={5}
               placeholder="例如：保持人物脸部和姿态不变，让服装自然贴合身体，保留服装纹理与版型。"
@@ -119,6 +124,7 @@ export function TryOnForm({
               <label className="mb-2 block text-sm font-medium">服装类型</label>
               <Select
                 value={formState.garmentType}
+                disabled={isGenerating}
                 onValueChange={(value) =>
                   onChange({ garmentType: value as TryOnFormState["garmentType"] })
                 }
@@ -140,6 +146,7 @@ export function TryOnForm({
               <label className="mb-2 block text-sm font-medium">生成策略</label>
               <Select
                 value={formState.fitPriority}
+                disabled={isGenerating}
                 onValueChange={(value) =>
                   onChange({ fitPriority: value as TryOnFormState["fitPriority"] })
                 }
@@ -167,6 +174,7 @@ export function TryOnForm({
               min={0}
               max={100}
               step={1}
+              disabled={isGenerating}
               value={[formState.strength]}
               onValueChange={(value) => onChange({ strength: value[0] ?? 0 })}
               className="py-2"
@@ -184,6 +192,7 @@ export function TryOnForm({
                   key={preset.id}
                   type="button"
                   variant="outline"
+                  disabled={isGenerating}
                   onClick={() => onApplyPreset(preset)}
                 >
                   {preset.title}
@@ -194,9 +203,9 @@ export function TryOnForm({
 
         </CardContent>
         <CardFooter className="flex flex-wrap items-center justify-between gap-3 rounded-b-3xl border-t bg-muted/55 text-sm text-muted-foreground">
-            <p>先上传两张素材图，再生成首版 AI 试穿预览。</p>
+            <p>{statusMessage ?? "先上传两张素材图，再生成首版 AI 试穿预览。"}</p>
             <Button type="button" size="lg" onClick={onGenerate} disabled={!canGenerate}>
-              {isGenerating ? "正在生成..." : "生成试穿效果"}
+              {submitLabel}
             </Button>
         </CardFooter>
       </Card>
@@ -213,6 +222,8 @@ type UploadFieldProps = {
 }
 
 function UploadField({ title, description, icon, asset, onChange }: UploadFieldProps) {
+  const badgeText = asset?.uploadedFileUrl ? "已上传" : asset ? "已选择" : "待上传"
+
   return (
     <label className="group block cursor-pointer rounded-2xl border border-dashed p-4 transition hover:border-primary hover:bg-muted/50">
       <input type="file" accept="image/*" className="hidden" onChange={onChange} />
@@ -225,7 +236,7 @@ function UploadField({ title, description, icon, asset, onChange }: UploadFieldP
               <ImagePlus className="size-4 text-muted-foreground transition group-hover:text-primary" />
             </div>
             <Badge variant={asset ? "secondary" : "outline"}>
-              {asset ? "已上传" : "待上传"}
+              {badgeText}
             </Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{description}</p>

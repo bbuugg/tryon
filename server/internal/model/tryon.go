@@ -1,5 +1,19 @@
 package model
 
+type TryOnUploadFileInput struct {
+	AssetType string
+}
+
+type TryOnUploadFileOutput struct {
+	AssetType string
+	FileName  string
+	FileUrl   string
+}
+
+type TryOnGenerateMessage struct {
+	TaskId int64 `json:"taskId"`
+}
+
 type TryOnTaskCreateInput struct {
 	UserId           int64
 	Prompt           string

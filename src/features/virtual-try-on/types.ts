@@ -28,12 +28,72 @@ export type TryOnFormState = {
 }
 
 export type SelectedImageAsset = {
+  file: File
   name: string
   previewUrl: string
+  uploadedFileName?: string
+  uploadedFileUrl?: string
 }
 
+export type TryOnTaskStatus = "pending" | "processing" | "succeeded" | "failed"
+
 export type PreviewState = {
-  status: "idle" | "generating" | "ready"
+  status: "idle" | "uploading" | "queued" | "generating" | "ready" | "failed"
   summary: string
   lastGeneratedAt: string | null
+  taskId?: number | null
+  taskNo?: string | null
+  resultImageUrl?: string | null
+  failReason?: string | null
+}
+
+export type TryOnTaskAsset = {
+  assetType: string
+  fileName: string
+  fileUrl: string
+}
+
+export type TryOnTaskDetail = {
+  taskId: number
+  taskNo: string
+  userId: number
+  status: TryOnTaskStatus
+  prompt: string
+  garmentType: GarmentType
+  fitPriority: FitPriority
+  strength: number
+  modelImageName: string
+  modelImageUrl: string
+  garmentImageName: string
+  garmentImageUrl: string
+  resultImageName: string
+  resultImageUrl: string
+  resultSummary: string
+  failReason: string
+  finishedAt: string
+  createdAt: string
+  updatedAt: string
+  assets: TryOnTaskAsset[]
+}
+
+export type TryOnTaskListItem = {
+  taskId: number
+  taskNo: string
+  userId: number
+  status: TryOnTaskStatus
+  prompt: string
+  garmentType: GarmentType
+  fitPriority: FitPriority
+  strength: number
+  modelImageName: string
+  modelImageUrl: string
+  garmentImageName: string
+  garmentImageUrl: string
+  resultImageName: string
+  resultImageUrl: string
+  resultSummary: string
+  failReason: string
+  finishedAt: string
+  createdAt: string
+  updatedAt: string
 }

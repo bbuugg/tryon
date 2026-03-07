@@ -3,10 +3,18 @@ package tryon
 import (
 	"context"
 
-	"server/api/tryon/v1"
+	v1 "server/api/tryon/v1"
 	"server/internal/model"
 	"server/internal/service"
 )
+
+func (c *ControllerV1) UploadFile(ctx context.Context, req *v1.UploadFileReq) (res *v1.UploadFileRes, err error) {
+	out, err := service.TryOn().UploadFile(ctx, model.TryOnUploadFileInput{AssetType: req.AssetType})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.UploadFileRes{AssetType: out.AssetType, FileName: out.FileName, FileUrl: out.FileUrl}, nil
+}
 
 func (c *ControllerV1) CreateTask(ctx context.Context, req *v1.CreateTaskReq) (res *v1.CreateTaskRes, err error) {
 	out, err := service.TryOn().CreateTask(ctx, model.TryOnTaskCreateInput{

@@ -1,0 +1,161 @@
+package tryon
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/gogf/gf/v2/errors/gerror"
+	"github.com/gogf/gf/v2/frame/g"
+	amqp "github.com/rabbitmq/amqp091-go"
+
+	"server/internal/consts"
+	"server/internal/dao"
+	"server/internal/model"
+	"server/internal/model/entity"
+	"server/internal/service"
+)
+
+var startWorkerOnce sync.Once
+
+func StartWorker(ctx context.Context) {
+	startWorkerOnce.Do(func() {
+		config := getRabbitMQConfig(ctx)
+		if !config.Enabled {
+			g.Log().Info(ctx, "try-on RabbitMQ worker disabled")
+			return
+		}
+		go consumeGenerateQueue(context.Background())
+	})
+}
+
+func consumeGenerateQueue(ctx context.Context) {
+	for {
+		err := runConsumeSession(ctx)
+		if err != nil {
+			g.Log().Error(ctx, err)
+			time.Sleep(5 * time.Second)
+			continue
+		}
+		return
+	}
+}
+
+func runConsumeSession(ctx context.Context) error {
+	config := getRabbitMQConfig(ctx)
+	if config.URL == "" || config.Queue == "" {
+		return gerror.New("RabbitMQ 配置不完整")
+	}
+
+	conn, err := amqp.Dial(config.URL)
+	if err != nil {
+		return gerror.Wrap(err, "连接RabbitMQ失败")
+	}
+	defer conn.Close()
+
+	channel, err := conn.Channel()
+	if err != nil {
+		return gerror.Wrap(err, "创建RabbitMQ通道失败")
+	}
+	defer channel.Close()
+
+	_, err = channel.QueueDeclare(config.Queue, true, false, false, false, nil)
+	if err != nil {
+		return gerror.Wrap(err, "声明RabbitMQ队列失败")
+	}
+
+	deliveries, err := channel.Consume(config.Queue, config.ConsumerTag, false, false, false, false, nil)
+	if err != nil {
+		return gerror.Wrap(err, "启动RabbitMQ消费者失败")
+	}
+
+	g.Log().Infof(ctx, "try-on worker started, queue=%s", config.Queue)
+	for delivery := range deliveries {
+		handleGenerateDelivery(ctx, delivery)
+	}
+	return gerror.New("RabbitMQ 消费通道已关闭")
+}
+
+func handleGenerateDelivery(ctx context.Context, delivery amqp.Delivery) {
+	var message model.TryOnGenerateMessage
+	if err := json.Unmarshal(delivery.Body, &message); err != nil {
+		g.Log().Error(ctx, err)
+		_ = delivery.Ack(false)
+		return
+	}
+
+	if err := processGenerateMessage(ctx, message); err != nil {
+		g.Log().Error(ctx, err)
+		if message.TaskId > 0 {
+			_, _ = service.TryOn().CallbackTask(ctx, model.TryOnTaskCallbackInput{
+				TaskId:     message.TaskId,
+				Status:     consts.TryOnTaskStatusFailed,
+				FailReason: err.Error(),
+			})
+		}
+	}
+
+	_ = delivery.Ack(false)
+}
+
+func processGenerateMessage(ctx context.Context, message model.TryOnGenerateMessage) error {
+	if message.TaskId <= 0 {
+		return gerror.New("任务ID不能为空")
+	}
+
+	var task entity.AiTryOnTask
+	err := dao.AiTryOnTask.Ctx(ctx).
+		Where(dao.AiTryOnTask.Columns().Id, message.TaskId).
+		Limit(1).
+		Scan(&task)
+	if err != nil {
+		return err
+	}
+	if task.Id == 0 {
+		return gerror.New("试衣任务不存在")
+	}
+	if task.Status == consts.TryOnTaskStatusSucceeded || task.Status == consts.TryOnTaskStatusFailed {
+		return nil
+	}
+
+	_, err = service.TryOn().CallbackTask(ctx, model.TryOnTaskCallbackInput{
+		TaskId:        message.TaskId,
+		Status:        consts.TryOnTaskStatusProcessing,
+		ResultSummary: "RabbitMQ worker 已接单，正在执行试衣生成流程...",
+	})
+	if err != nil {
+		return err
+	}
+
+	time.Sleep(2 * time.Second)
+
+	resultImageUrl := task.ModelImageUrl
+	resultImageName := buildResultImageName(task.ModelImageName)
+	resultSummary := fmt.Sprintf("队列任务已完成：已基于素材 %s 和 %s 完成 MVP 试衣流程。当前结果图先复用已上传素材占位，后续可在 worker 中接入真实 AI 模型输出。", task.ModelImageName, task.GarmentImageName)
+
+	_, err = service.TryOn().CallbackTask(ctx, model.TryOnTaskCallbackInput{
+		TaskId:          message.TaskId,
+		Status:          consts.TryOnTaskStatusSucceeded,
+		ResultImageName: resultImageName,
+		ResultImageUrl:  resultImageUrl,
+		ResultSummary:   resultSummary,
+	})
+	return err
+}
+
+func buildResultImageName(fileName string) string {
+	fileName = strings.TrimSpace(fileName)
+	if fileName == "" {
+		return "tryon-result.png"
+	}
+	ext := filepath.Ext(fileName)
+	base := strings.TrimSuffix(fileName, ext)
+	if ext == "" {
+		ext = ".png"
+	}
+	return base + "-result" + ext
+}

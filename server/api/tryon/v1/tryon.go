@@ -2,6 +2,17 @@ package v1
 
 import "github.com/gogf/gf/v2/frame/g"
 
+type UploadFileReq struct {
+	g.Meta    `path:"/try-on/file/upload" tags:"TryOn" method:"post" summary:"上传AI试衣素材图片"`
+	AssetType string `json:"assetType" v:"required|in:model,garment,result#素材类型不能为空|素材类型非法" dc:"素材类型：model/garment/result"`
+}
+
+type UploadFileRes struct {
+	AssetType string `json:"assetType"`
+	FileName  string `json:"fileName"`
+	FileUrl   string `json:"fileUrl"`
+}
+
 type CreateTaskReq struct {
 	g.Meta           `path:"/try-on/task/create" tags:"TryOn" method:"post" summary:"创建AI试衣任务"`
 	UserId           int64  `json:"userId" dc:"用户ID，当前未接鉴权时可选传"`

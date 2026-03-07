@@ -2,11 +2,20 @@ import { useEffect, useRef, useState } from "react"
 
 import { ThreePanelWorkspace } from "@/app/layout/three-panel-workspace"
 
-import { fitPriorityLabels, garmentTypeLabels, tryOnPresets } from "../data/mock"
+import {
+  createTryOnTask,
+  getTryOnTaskDetail,
+  getTryOnTaskList,
+  resolveTryOnFileUrl,
+  uploadTryOnFile,
+} from "../api/try-on"
+import { tryOnPresets } from "../data/mock"
 import type {
   PreviewState,
   SelectedImageAsset,
   TryOnFormState,
+  TryOnTaskDetail,
+  TryOnTaskListItem,
   TryOnPreset,
 } from "../types"
 import { PreviewPanel } from "./preview-panel"
@@ -28,27 +37,68 @@ export function VirtualTryOnPage() {
   const [garmentAsset, setGarmentAsset] = useState<SelectedImageAsset | null>(null)
   const [preview, setPreview] = useState<PreviewState>({
     status: "idle",
-    summary: "上传素材后即可开始试穿。当前版本已经具备三栏工作区和本地预览能力。",
+    summary: "上传素材后即可开始试穿。创建任务后会进入 RabbitMQ 队列等待 worker 处理。",
     lastGeneratedAt: null,
   })
-  const [history, setHistory] = useState<string[]>([])
-  const timeoutRef = useRef<number | null>(null)
+  const [history, setHistory] = useState<TryOnTaskListItem[]>([])
+  const pollTimerRef = useRef<number | null>(null)
+
+  async function refreshHistory() {
+    try {
+      const response = await getTryOnTaskList(5)
+      setHistory(response.list)
+    } catch {
+      setHistory([])
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false
+
+    void getTryOnTaskList(5)
+      .then((response) => {
+        if (!cancelled) {
+          setHistory(response.list)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setHistory([])
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     return () => {
-      if (timeoutRef.current) {
-        window.clearTimeout(timeoutRef.current)
-      }
-
-      if (modelAsset) {
-        URL.revokeObjectURL(modelAsset.previewUrl)
-      }
-
-      if (garmentAsset) {
-        URL.revokeObjectURL(garmentAsset.previewUrl)
+      if (pollTimerRef.current) {
+        window.clearTimeout(pollTimerRef.current)
       }
     }
-  }, [garmentAsset, modelAsset])
+  }, [])
+
+  useEffect(() => {
+    const previewUrl = modelAsset?.previewUrl
+
+    return () => {
+      if (previewUrl?.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrl)
+      }
+    }
+  }, [modelAsset?.previewUrl])
+
+  useEffect(() => {
+    const previewUrl = garmentAsset?.previewUrl
+
+    return () => {
+      if (previewUrl?.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrl)
+      }
+    }
+  }, [garmentAsset?.previewUrl])
 
   const handleFormChange = (patch: Partial<TryOnFormState>) => {
     setFormState((current) => ({ ...current, ...patch }))
@@ -73,6 +123,7 @@ export function VirtualTryOnPage() {
 
       return file
         ? {
+            file,
             name: file.name,
             previewUrl: URL.createObjectURL(file),
           }
@@ -80,39 +131,159 @@ export function VirtualTryOnPage() {
     })
   }
 
-  const handleGenerate = () => {
-    if (!modelAsset || !garmentAsset || !formState.prompt.trim()) {
+  const schedulePoll = (taskId: number, attempt = 0) => {
+    pollTimerRef.current = window.setTimeout(() => {
+      void pollTask(taskId, attempt)
+    }, 1500)
+  }
+
+  const applyTaskDetailToPreview = (detail: TryOnTaskDetail) => {
+    const nextStatus =
+      detail.status === "succeeded"
+        ? "ready"
+        : detail.status === "failed"
+          ? "failed"
+          : "generating"
+
+    setPreview({
+      status: nextStatus,
+      summary:
+        detail.failReason ||
+        detail.resultSummary ||
+        (detail.status === "pending"
+          ? "任务已进入 RabbitMQ 队列，等待 worker 消费。"
+          : "RabbitMQ worker 正在执行试衣生成流程。"),
+      lastGeneratedAt: detail.finishedAt || detail.updatedAt || null,
+      taskId: detail.taskId,
+      taskNo: detail.taskNo,
+      resultImageUrl: detail.resultImageUrl ? resolveTryOnFileUrl(detail.resultImageUrl) : null,
+      failReason: detail.failReason || null,
+    })
+  }
+
+  const pollTask = async (taskId: number, attempt = 0) => {
+    try {
+      const detail = await getTryOnTaskDetail(taskId)
+      applyTaskDetailToPreview(detail)
+
+      if (detail.status === "succeeded" || detail.status === "failed") {
+        await refreshHistory()
+        return
+      }
+
+      if (attempt >= 20) {
+        setPreview((current) => ({
+          ...current,
+          status: "failed",
+          summary: "轮询超时，请稍后刷新列表查看最终结果。",
+          failReason: "轮询超时",
+        }))
+        await refreshHistory()
+        return
+      }
+
+      schedulePoll(taskId, attempt + 1)
+    } catch (error) {
+      setPreview({
+        status: "failed",
+        summary: error instanceof Error ? error.message : "获取任务详情失败",
+        lastGeneratedAt: null,
+        failReason: error instanceof Error ? error.message : "获取任务详情失败",
+      })
+    }
+  }
+
+  const handleGenerate = async () => {
+    if (!modelAsset?.file || !garmentAsset?.file || !formState.prompt.trim()) {
       return
     }
 
-    if (timeoutRef.current) {
-      window.clearTimeout(timeoutRef.current)
+    if (pollTimerRef.current) {
+      window.clearTimeout(pollTimerRef.current)
     }
 
-    setPreview({
-      status: "generating",
-      summary: "正在根据模特图、服装图与提示词生成试穿效果，请稍候...",
-      lastGeneratedAt: null,
-    })
+    try {
+      setPreview({
+        status: "uploading",
+        summary: "正在上传模特图和服装图，请稍候...",
+        lastGeneratedAt: null,
+        resultImageUrl: null,
+        failReason: null,
+      })
 
-    timeoutRef.current = window.setTimeout(() => {
-      const generatedAt = new Date().toLocaleTimeString("zh-CN", {
-        hour: "2-digit",
-        minute: "2-digit",
+      const [uploadedModel, uploadedGarment] = await Promise.all([
+        uploadTryOnFile(modelAsset.file, "model"),
+        uploadTryOnFile(garmentAsset.file, "garment"),
+      ])
+
+      setModelAsset((current) =>
+        current
+          ? {
+              ...current,
+              uploadedFileName: uploadedModel.fileName,
+              uploadedFileUrl: uploadedModel.fileUrl,
+            }
+          : current,
+      )
+      setGarmentAsset((current) =>
+        current
+          ? {
+              ...current,
+              uploadedFileName: uploadedGarment.fileName,
+              uploadedFileUrl: uploadedGarment.fileUrl,
+            }
+          : current,
+      )
+
+      setPreview({
+        status: "queued",
+        summary: "素材上传完成，正在创建试衣任务并投递 RabbitMQ 队列...",
+        lastGeneratedAt: null,
+      })
+
+      const createdTask = await createTryOnTask({
+        prompt: formState.prompt.trim(),
+        garmentType: formState.garmentType,
+        fitPriority: formState.fitPriority,
+        strength: formState.strength,
+        modelImageName: uploadedModel.fileName,
+        modelImageUrl: uploadedModel.fileUrl,
+        garmentImageName: uploadedGarment.fileName,
+        garmentImageUrl: uploadedGarment.fileUrl,
       })
 
       setPreview({
-        status: "ready",
-        summary: `已生成首版试穿预览：以${garmentTypeLabels[formState.garmentType]}为目标服装，采用${fitPriorityLabels[formState.fitPriority]}策略，并以 ${formState.strength}% 的强度保留服装轮廓与纹理。下一步可以接入真实模型 API 输出结果图。`,
-        lastGeneratedAt: generatedAt,
+        status: "queued",
+        summary: `任务 ${createdTask.taskNo} 已创建，正在等待 RabbitMQ worker 消费。`,
+        lastGeneratedAt: null,
+        taskId: createdTask.taskId,
+        taskNo: createdTask.taskNo,
       })
 
-      setHistory((current) => [
-        `${generatedAt} · ${modelAsset.name} × ${garmentAsset.name}`,
-        ...current,
-      ].slice(0, 5))
-    }, 1100)
+      await refreshHistory()
+      void pollTask(createdTask.taskId)
+    } catch (error) {
+      setPreview({
+        status: "failed",
+        summary: error instanceof Error ? error.message : "创建试衣任务失败",
+        lastGeneratedAt: null,
+        failReason: error instanceof Error ? error.message : "创建试衣任务失败",
+        resultImageUrl: null,
+      })
+    }
   }
+
+  const isBusy = preview.status === "uploading" || preview.status === "queued" || preview.status === "generating"
+  const submitLabel =
+    preview.status === "uploading"
+      ? "正在上传素材..."
+      : preview.status === "queued"
+        ? "队列排队中..."
+        : preview.status === "generating"
+          ? "正在生成中..."
+          : "生成试穿效果"
+  const footerStatusMessage =
+    preview.status === "failed" ? preview.summary : "先上传两张素材图，再生成首版 AI 试穿预览。"
 
   return (
     <ThreePanelWorkspace
@@ -123,7 +294,9 @@ export function VirtualTryOnPage() {
             formState={formState}
             modelAsset={modelAsset}
             garmentAsset={garmentAsset}
-            isGenerating={preview.status === "generating"}
+            isGenerating={isBusy}
+            submitLabel={submitLabel}
+            statusMessage={footerStatusMessage}
             onChange={handleFormChange}
             onAssetChange={handleAssetChange}
             onApplyPreset={handleApplyPreset}

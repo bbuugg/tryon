@@ -9,6 +9,7 @@ import (
 
 	"server/internal/controller/hello"
 	"server/internal/controller/tryon"
+	tryonlogic "server/internal/logic/tryon"
 )
 
 var (
@@ -18,6 +19,8 @@ var (
 		Brief: "start http server",
 		Func: func(ctx context.Context, parser *gcmd.Parser) (err error) {
 			s := g.Server()
+			s.SetServerRoot("resource/public")
+			tryonlogic.StartWorker(ctx)
 			s.Group("/", func(group *ghttp.RouterGroup) {
 				group.Middleware(ghttp.MiddlewareHandlerResponse)
 				group.Bind(

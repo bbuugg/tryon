@@ -2,7 +2,10 @@ module server
 
 go 1.18
 
-require github.com/gogf/gf/v2 v2.7.1
+require (
+	github.com/gogf/gf/v2 v2.7.1
+	github.com/rabbitmq/amqp091-go v1.10.0
+)
 
 require (
 	github.com/BurntSushi/toml v1.3.2 // indirect

@@ -1,4 +1,4 @@
-import { CheckCircle2, LoaderCircle, Sparkles } from "lucide-react"
+import { AlertCircle, CheckCircle2, LoaderCircle, Sparkles } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import {
@@ -14,6 +14,7 @@ import { fitPriorityLabels, garmentTypeLabels } from "../data/mock"
 import type {
   PreviewState,
   SelectedImageAsset,
+  TryOnTaskListItem,
   TryOnFormState,
 } from "../types"
 
@@ -22,7 +23,7 @@ type PreviewPanelProps = {
   modelAsset: SelectedImageAsset | null
   garmentAsset: SelectedImageAsset | null
   preview: PreviewState
-  history: string[]
+  history: TryOnTaskListItem[]
 }
 
 export function PreviewPanel({
@@ -59,14 +60,28 @@ export function PreviewPanel({
             </div>
             <div className="mt-4 rounded-2xl border bg-background p-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                {preview.status === "generating" ? (
+                {preview.status === "uploading" || preview.status === "queued" || preview.status === "generating" ? (
                   <LoaderCircle className="size-4 animate-spin" />
+                ) : preview.status === "failed" ? (
+                  <AlertCircle className="size-4 text-destructive" />
                 ) : (
                   <CheckCircle2 className="size-4 text-primary" />
                 )}
-                {preview.status === "generating" ? "正在模拟生成流程..." : "已准备好接真实接口"}
+                {getPreviewHeading(preview)}
               </div>
               <p className="mt-3 text-sm leading-6 text-foreground/85">{preview.summary}</p>
+              {preview.taskNo ? (
+                <p className="mt-2 text-xs text-muted-foreground">任务编号：{preview.taskNo}</p>
+              ) : null}
+              {preview.resultImageUrl ? (
+                <div className="mt-4 overflow-hidden rounded-2xl border bg-muted/30">
+                  <img
+                    src={preview.resultImageUrl}
+                    alt="AI试穿结果"
+                    className="aspect-[4/5] w-full object-cover"
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
         </CardContent>
@@ -98,8 +113,15 @@ export function PreviewPanel({
         <CardContent className="space-y-2 text-sm text-muted-foreground">
           {history.length > 0 ? (
             history.map((entry) => (
-              <div key={entry} className="rounded-2xl border bg-background px-3 py-2">
-                {entry}
+              <div key={entry.taskId} className="rounded-2xl border bg-background px-3 py-3">
+                <div className="flex items-center justify-between gap-3 text-foreground">
+                  <span className="font-medium">{entry.taskNo}</span>
+                  <Badge variant="outline">{getHistoryStatusText(entry.status)}</Badge>
+                </div>
+                <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{entry.prompt}</p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {entry.finishedAt || entry.createdAt || "刚刚创建"}
+                </p>
               </div>
             ))
           ) : (
@@ -115,19 +137,62 @@ export function PreviewPanel({
 
 function StatusBadge({ status }: Pick<PreviewState, "status">) {
   const text =
-    status === "idle" ? "待生成" : status === "generating" ? "生成中" : "已完成"
+    status === "idle"
+      ? "待生成"
+      : status === "uploading"
+        ? "上传中"
+        : status === "queued"
+          ? "排队中"
+          : status === "generating"
+            ? "生成中"
+            : status === "failed"
+              ? "失败"
+              : "已完成"
 
   return (
     <Badge
       className={cn(
         status === "ready" && "bg-primary/12 text-primary",
+        status === "failed" && "bg-destructive/12 text-destructive",
         status === "generating" && "bg-secondary text-secondary-foreground",
+        status === "uploading" && "bg-secondary text-secondary-foreground",
+        status === "queued" && "bg-secondary text-secondary-foreground",
         status === "idle" && "bg-muted text-muted-foreground",
       )}
     >
       {text}
     </Badge>
   )
+}
+
+function getPreviewHeading(preview: PreviewState) {
+  switch (preview.status) {
+    case "uploading":
+      return "正在上传素材..."
+    case "queued":
+      return "任务已进入 RabbitMQ 队列..."
+    case "generating":
+      return "RabbitMQ worker 正在执行试衣生成..."
+    case "failed":
+      return "试衣任务执行失败"
+    case "ready":
+      return "试衣结果已生成"
+    default:
+      return "等待创建试衣任务"
+  }
+}
+
+function getHistoryStatusText(status: TryOnTaskListItem["status"]) {
+  switch (status) {
+    case "pending":
+      return "排队中"
+    case "processing":
+      return "生成中"
+    case "succeeded":
+      return "已完成"
+    case "failed":
+      return "失败"
+  }
 }
 
 function AssetCard({ title, asset }: { title: string; asset: SelectedImageAsset | null }) {

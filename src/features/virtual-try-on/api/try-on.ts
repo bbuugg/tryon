@@ -1,0 +1,98 @@
+import type { GarmentType, FitPriority, TryOnTaskDetail, TryOnTaskListItem } from "../types"
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? ""
+
+type ApiEnvelope<T> = {
+  code?: number
+  message?: string
+  data?: T
+}
+
+type CreateTaskPayload = {
+  prompt: string
+  garmentType: GarmentType
+  fitPriority: FitPriority
+  strength: number
+  modelImageName: string
+  modelImageUrl: string
+  garmentImageName: string
+  garmentImageUrl: string
+}
+
+type CreateTaskResponse = {
+  taskId: number
+  taskNo: string
+  status: string
+}
+
+type UploadFileResponse = {
+  assetType: string
+  fileName: string
+  fileUrl: string
+}
+
+type ListTaskResponse = {
+  list: TryOnTaskListItem[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+function buildUrl(path: string) {
+  return path.startsWith("http") ? path : `${API_BASE_URL}${path}`
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(buildUrl(path), init)
+  const json = (await response.json()) as ApiEnvelope<T> | T
+
+  if (!response.ok) {
+    const message = typeof json === "object" && json && "message" in json ? json.message : "请求失败"
+    throw new Error(message || `请求失败(${response.status})`)
+  }
+
+  if (typeof json === "object" && json && "code" in json) {
+    if ((json.code ?? 0) !== 0) {
+      throw new Error(json.message || "请求失败")
+    }
+    return (json.data ?? {}) as T
+  }
+
+  return json as T
+}
+
+export async function uploadTryOnFile(file: File, assetType: "model" | "garment") {
+  const formData = new FormData()
+  formData.append("assetType", assetType)
+  formData.append("file", file)
+
+  return request<UploadFileResponse>("/try-on/file/upload", {
+    method: "POST",
+    body: formData,
+  })
+}
+
+export async function createTryOnTask(payload: CreateTaskPayload) {
+  return request<CreateTaskResponse>("/try-on/task/create", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function getTryOnTaskDetail(taskId: number) {
+  return request<TryOnTaskDetail>(`/try-on/task/detail?taskId=${taskId}`)
+}
+
+export async function getTryOnTaskList(pageSize = 5) {
+  return request<ListTaskResponse>(`/try-on/task/list?page=1&pageSize=${pageSize}`)
+}
+
+export function resolveTryOnFileUrl(fileUrl: string) {
+  if (!fileUrl) {
+    return ""
+  }
+  return /^https?:\/\//i.test(fileUrl) ? fileUrl : buildUrl(fileUrl)
+}

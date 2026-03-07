@@ -92,6 +92,17 @@ func (s *sTryOn) CreateTask(ctx context.Context, in model.TryOnTaskCreateInput) 
 		return nil, err
 	}
 
+	err = publishGenerateMessage(ctx, model.TryOnGenerateMessage{TaskId: taskId})
+	if err != nil {
+		_, _ = dao.AiTryOnTask.Ctx(ctx).Data(g.Map{
+			cols.Status:     consts.TryOnTaskStatusFailed,
+			cols.FailReason: fmt.Sprintf("任务已创建，但投递RabbitMQ失败：%v", err),
+			cols.FinishedAt: gtime.Now(),
+			cols.UpdatedAt:  gtime.Now(),
+		}).Where(cols.Id, taskId).Update()
+		return nil, gerror.Wrap(err, "试衣任务投递失败")
+	}
+
 	return &model.TryOnTaskCreateOutput{
 		TaskId: taskId,
 		TaskNo: taskNo,
@@ -382,6 +393,15 @@ func isValidTaskStatus(value string) bool {
 func isValidCallbackStatus(value string) bool {
 	switch value {
 	case consts.TryOnTaskStatusProcessing, consts.TryOnTaskStatusSucceeded, consts.TryOnTaskStatusFailed:
+		return true
+	default:
+		return false
+	}
+}
+
+func isValidAssetType(value string) bool {
+	switch value {
+	case consts.TryOnAssetTypeModel, consts.TryOnAssetTypeGarment, consts.TryOnAssetTypeResult:
 		return true
 	default:
 		return false
