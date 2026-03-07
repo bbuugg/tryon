@@ -42,5 +42,6 @@ type PassportCurrentUser struct {
 
 type CurrentUserRes struct {
 	LoggedIn bool                 `json:"loggedIn"`
+	IsRoot   bool                 `json:"isRoot"`
 	User     *PassportCurrentUser `json:"user,omitempty"`
 }

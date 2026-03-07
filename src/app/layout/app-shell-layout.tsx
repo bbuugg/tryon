@@ -106,7 +106,7 @@ export function AppShellLayout() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto grid min-h-screen max-w-[1920px] xl:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="mx-auto grid min-h-screen max-w-[1920px] xl:grid-cols-[255px_minmax(0,1fr)]">
         <aside className="hidden bg-muted/35 xl:sticky xl:top-0 xl:block xl:h-screen">
           <AppSidebarContent
             isSessionLoading={isSessionLoading}

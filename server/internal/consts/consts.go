@@ -6,6 +6,13 @@ const (
 	UserIdKey      = "user_id"
 )
 
+// Auth context keys and root identity.
+const (
+	CtxUserUuidKey   = "auth_user_uuid"
+	CtxUserIsRootKey = "auth_user_is_root"
+	RootUserEmail    = "root@example.com"
+)
+
 // Wallet change types and directions
 const (
 	WalletChangeTypeRegisterBonus = "register_bonus"
