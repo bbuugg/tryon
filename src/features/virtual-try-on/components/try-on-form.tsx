@@ -1,4 +1,4 @@
-import type { ChangeEvent, ReactNode } from "react"
+import { useState, type ChangeEvent, type ReactNode } from "react"
 import { ImagePlus, LogIn, RefreshCw, Shirt, Sparkles, UserRound, Zap } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Slider } from "@/components/ui/slider"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
@@ -25,6 +26,7 @@ import { cn } from "@/lib/utils"
 import {
   fitPriorityOptions,
   garmentTypeOptions,
+  presetModelOptions,
   tryOnPresets,
 } from "../data/mock"
 import type {
@@ -32,6 +34,7 @@ import type {
   TryOnProviderOption,
   SelectedImageAsset,
   TryOnFormState,
+  TryOnPresetModel,
   TryOnPreset,
 } from "../types"
 
@@ -50,6 +53,7 @@ type TryOnFormProps = {
   statusMessage?: string
   onChange: (patch: Partial<TryOnFormState>) => void
   onAssetChange: (slot: "model" | "garment", file: File | null) => void
+  onSelectPresetModel: (preset: TryOnPresetModel) => void
   onApplyPreset: (preset: TryOnPreset) => void
   onGenerate: () => void
 }
@@ -69,6 +73,7 @@ export function TryOnForm({
   statusMessage,
   onChange,
   onAssetChange,
+  onSelectPresetModel,
   onApplyPreset,
   onGenerate,
 }: TryOnFormProps) {
@@ -102,7 +107,7 @@ export function TryOnForm({
               </div>
               <p className="text-xs leading-6 text-muted-foreground">
                 {isSessionLoading
-                  ? "正在读取 Passport 登录态，请稍候。"
+                  ? "正在读取登录态，请稍候。"
                   : "上传模特图、服饰图以及创建试穿任务都需要先登录，登录后也能查看个人试穿历史与积分变化。"}
               </p>
             </div>
@@ -127,6 +132,11 @@ export function TryOnForm({
           asset={modelAsset}
           disabled={isUploadDisabled}
           onChange={handleFileInput("model")}
+          presetOptions={presetModelOptions}
+          selectedPresetId={
+            presetModelOptions.find((option) => option.previewUrl === modelAsset?.previewUrl)?.id ?? null
+          }
+          onSelectPreset={onSelectPresetModel}
         />
         <UploadField
           title="服饰图"
@@ -321,9 +331,25 @@ type UploadFieldProps = {
   asset: SelectedImageAsset | null
   disabled?: boolean
   onChange: (event: ChangeEvent<HTMLInputElement>) => void
+  presetOptions?: TryOnPresetModel[]
+  selectedPresetId?: string | null
+  onSelectPreset?: (preset: TryOnPresetModel) => void
 }
 
-function UploadField({ title, description, icon, asset, disabled = false, onChange }: UploadFieldProps) {
+function UploadField({
+  title,
+  description,
+  icon,
+  asset,
+  disabled = false,
+  onChange,
+  presetOptions = [],
+  selectedPresetId = null,
+  onSelectPreset,
+}: UploadFieldProps) {
+  const [presetDialogOpen, setPresetDialogOpen] = useState(false)
+  const selectedPreset = presetOptions.find((preset) => preset.id === selectedPresetId) ?? null
+
   return (
     <div className="min-w-0 flex flex-col gap-2">
       <div className="flex items-center gap-1.5 text-sm font-medium">
@@ -331,10 +357,21 @@ function UploadField({ title, description, icon, asset, disabled = false, onChan
           {icon}
         </span>
         {title}
-        {asset && (
-          <Badge variant="secondary" className="ml-auto text-xs">
-            {asset.uploadedFileUrl ? "已上传" : "已选择"}
-          </Badge>
+        {(asset || (presetOptions.length > 0 && onSelectPreset)) && (
+          <div className="ml-auto flex items-center gap-2">
+            {presetOptions.length > 0 && onSelectPreset && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={disabled}
+                onClick={() => setPresetDialogOpen(true)}
+                className="h-7 rounded-lg px-2.5 text-xs"
+              >
+                选择预设
+              </Button>
+            )}
+          </div>
         )}
       </div>
       <label
@@ -402,6 +439,54 @@ function UploadField({ title, description, icon, asset, disabled = false, onChan
           </div>
         )}
       </label>
+      {presetOptions.length > 0 && onSelectPreset && (
+        <Dialog open={presetDialogOpen} onOpenChange={setPresetDialogOpen}>
+          <DialogContent className="max-w-2xl rounded-3xl p-5 sm:p-6">
+            <DialogHeader>
+              <DialogTitle>选择预设模特</DialogTitle>
+              <DialogDescription>
+                {selectedPreset
+                  ? `当前已选：${selectedPreset.title}。你也可以在这里切换其他预设模特。`
+                  : "选中后会直接作为当前模特图使用，生成时仍会走现有上传流程。"}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="grid grid-cols-2 gap-3">
+              {presetOptions.map((preset) => {
+                const isSelected = selectedPresetId === preset.id
+
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectPreset(preset)
+                      setPresetDialogOpen(false)
+                    }}
+                    className={cn(
+                      "group overflow-hidden rounded-2xl border bg-card text-left transition-colors",
+                      "hover:border-primary/40 hover:bg-primary/5",
+                      isSelected && "border-primary/45 bg-primary/5 ring-1 ring-primary/20",
+                    )}
+                  >
+                    <div className="aspect-[3/4] overflow-hidden bg-muted/30">
+                      <img
+                        src={preset.previewUrl}
+                        alt={preset.title}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                      <p className="truncate text-xs font-medium text-foreground">{preset.title}</p>
+                      {isSelected && <Badge className="rounded-lg text-[10px]">已选中</Badge>}
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   )
 }

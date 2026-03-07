@@ -19,6 +19,7 @@ import type {
   ProviderCatalogState,
   SelectedImageAsset,
   TryOnFormState,
+  TryOnPresetModel,
   TryOnProviderOption,
   TryOnTaskDetail,
   TryOnTaskListItem,
@@ -57,6 +58,40 @@ function createHistoryAsset(name: string, fileUrl: string): SelectedImageAsset |
     uploadedFileName: name || undefined,
     uploadedFileUrl: fileUrl,
   }
+}
+
+function createPresetModelAsset(preset: TryOnPresetModel): SelectedImageAsset {
+  return {
+    name: preset.title,
+    previewUrl: preset.previewUrl,
+    sourceFileName: preset.fileName,
+  }
+}
+
+async function resolveSelectedAssetUpload(asset: SelectedImageAsset, assetType: "model" | "garment") {
+  if (asset.file) {
+    return uploadTryOnFile(asset.file, assetType)
+  }
+
+  if (asset.uploadedFileName && asset.uploadedFileUrl) {
+    return Promise.resolve({
+      assetType,
+      fileName: asset.uploadedFileName,
+      fileUrl: asset.uploadedFileUrl,
+    })
+  }
+
+  const response = await fetch(asset.previewUrl)
+  if (!response.ok) {
+    throw new Error(`读取${assetType === "model" ? "预设模特图" : "预设服饰图"}失败，请重新选择后再试`)
+  }
+
+  const blob = await response.blob()
+  const file = new File([blob], asset.sourceFileName || asset.name, {
+    type: blob.type || "image/png",
+  })
+
+  return uploadTryOnFile(file, assetType)
 }
 
 function normalizeFormSelection(formState: TryOnFormState, providerOptions: TryOnProviderOption[]) {
@@ -249,6 +284,13 @@ export function VirtualTryOnPage() {
     )
   }
 
+  const handleSelectPresetModel = (preset: TryOnPresetModel) => {
+    setModelAsset((previous) => {
+      revokeAssetPreview(previous)
+      return createPresetModelAsset(preset)
+    })
+  }
+
   const handleAssetChange = (slot: "model" | "garment", file: File | null) => {
     const setAsset = slot === "model" ? setModelAsset : setGarmentAsset
 
@@ -400,20 +442,8 @@ export function VirtualTryOnPage() {
       })
 
       const [uploadedModel, uploadedGarment] = await Promise.all([
-        modelAsset.file
-          ? uploadTryOnFile(modelAsset.file, "model")
-          : Promise.resolve({
-              assetType: "model",
-              fileName: modelAsset.uploadedFileName || modelAsset.name,
-              fileUrl: modelAsset.uploadedFileUrl || "",
-            }),
-        garmentAsset.file
-          ? uploadTryOnFile(garmentAsset.file, "garment")
-          : Promise.resolve({
-              assetType: "garment",
-              fileName: garmentAsset.uploadedFileName || garmentAsset.name,
-              fileUrl: garmentAsset.uploadedFileUrl || "",
-            }),
+        resolveSelectedAssetUpload(modelAsset, "model"),
+        resolveSelectedAssetUpload(garmentAsset, "garment"),
       ])
 
       if (!uploadedModel.fileName || !uploadedModel.fileUrl || !uploadedGarment.fileName || !uploadedGarment.fileUrl) {
@@ -493,7 +523,7 @@ export function VirtualTryOnPage() {
           : "生成试穿效果"
   const footerStatusMessage =
     isSessionLoading
-      ? "正在同步 Passport 登录态..."
+      ? "正在同步登录态..."
       : !isLoggedIn
         ? "请先登录后上传模特图、服饰图，并生成个人试穿记录。"
         : currentPoints < taskCostPoints
@@ -521,6 +551,7 @@ export function VirtualTryOnPage() {
             statusMessage={footerStatusMessage}
             onChange={handleFormChange}
             onAssetChange={handleAssetChange}
+            onSelectPresetModel={handleSelectPresetModel}
             onApplyPreset={handleApplyPreset}
             onGenerate={handleGenerate}
           />

@@ -20,6 +20,13 @@ export type TryOnPreset = {
   strength: number
 }
 
+export type TryOnPresetModel = {
+  id: string
+  title: string
+  fileName: string
+  previewUrl: string
+}
+
 export type TryOnModelOption = {
   modelKey: string
   label: string
@@ -101,6 +108,7 @@ export type SelectedImageAsset = {
   file?: File
   name: string
   previewUrl: string
+  sourceFileName?: string
   uploadedFileName?: string
   uploadedFileUrl?: string
 }

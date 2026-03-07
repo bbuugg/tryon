@@ -1,7 +1,11 @@
+import presetModel1 from "@/assets/images/models/1.png"
+import presetModel2 from "@/assets/images/models/2.png"
+
 import type {
   FeatureNavItem,
   FitPriority,
   GarmentType,
+  TryOnPresetModel,
   TryOnPreset,
 } from "../types"
 
@@ -92,6 +96,21 @@ export const tryOnPresets: TryOnPreset[] = [
     garmentType: "accessories",
     fitPriority: "balanced",
     strength: 72,
+  },
+]
+
+export const presetModelOptions: TryOnPresetModel[] = [
+  {
+    id: "preset-model-1",
+    title: "预设模特 1",
+    fileName: "1.png",
+    previewUrl: presetModel1,
+  },
+  {
+    id: "preset-model-2",
+    title: "预设模特 2",
+    fileName: "2.png",
+    previewUrl: presetModel2,
   },
 ]
 

@@ -100,7 +100,7 @@ export function AppShellLayout() {
     ? "正在同步..."
     : getDisplayName(sessionUser);
   const userSubline = isSessionLoading
-    ? "正在同步 Passport 登录态..."
+    ? "正在同步登录态..."
     : isLoggedIn
       ? getUserSubline(sessionUser)
       : sessionHint;
@@ -224,12 +224,6 @@ export function AppShellLayout() {
                             <p className="max-w-[180px] truncate text-sm font-medium">
                               {displayName}
                             </p>
-                            <Badge
-                              variant="secondary"
-                              className="bg-background/80 text-[11px] text-muted-foreground"
-                            >
-                              Passport
-                            </Badge>
                             <Badge
                               variant="secondary"
                               className="bg-primary/10 text-[11px] text-primary"

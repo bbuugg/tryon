@@ -15,7 +15,7 @@ import (
 	v1 "server/api/passport/v1"
 )
 
-const registerBonusAmount int64 = 1000
+const registerBonusAmount int64 = 500
 
 func (c *ControllerV1) LoginCallback(ctx context.Context, req *v1.LoginCallbackReq) (res *v1.LoginCallbackRes, err error) {
 	r := g.RequestFromCtx(ctx)
