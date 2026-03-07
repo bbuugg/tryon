@@ -18,7 +18,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -182,18 +181,6 @@ export function AppShellLayout() {
               </div>
 
               <div className="flex items-center gap-2 md:gap-3">
-                {isLoggedIn && isRoot ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="rounded-xl border-0 bg-muted/55 shadow-none hover:bg-muted/80"
-                    onClick={() => setIsSystemSettingsOpen(true)}
-                  >
-                    <Settings2 className="size-4" />
-                    <span className="hidden sm:inline">系统设置</span>
-                  </Button>
-                ) : null}
-
                 {isSessionLoading ? (
                   <Button
                     type="button"
@@ -204,79 +191,75 @@ export function AppShellLayout() {
                     正在同步
                   </Button>
                 ) : isLoggedIn ? (
-                  <DropdownMenu modal={false}>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        className="flex cursor-pointer items-center gap-3 rounded-2xl bg-muted/55 px-2.5 py-2 text-left transition-colors hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:px-3"
-                      >
-                        <Avatar size="lg" className="bg-primary/10">
-                          <AvatarImage
-                            src={sessionUser?.avatar || undefined}
-                            alt={displayName}
-                          />
-                          <AvatarFallback className="bg-primary/10 text-primary">
-                            {userInitial || <UserRound className="size-5" />}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="hidden min-w-0 sm:block">
-                          <div className="flex items-center gap-2">
-                            <p className="max-w-[180px] truncate text-sm font-medium">
+                  <>
+                    <Badge
+                      variant="secondary"
+                      className="bg-primary/10 px-2 py-1 text-[10px] text-primary"
+                    >
+                      <Coins className="size-3.5" />
+                      {userPointsText} 积分
+                    </Badge>
+
+                    <DropdownMenu modal={false}>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          className="flex cursor-pointer items-center gap-2 rounded-xl bg-muted/55 px-2 py-1.5 text-left transition-colors hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:px-2.5"
+                        >
+                          <Avatar className="bg-primary/10">
+                            <AvatarImage
+                              src={sessionUser?.avatar || undefined}
+                              alt={displayName}
+                            />
+                            <AvatarFallback className="bg-primary/10 text-primary">
+                              {userInitial || <UserRound className="size-5" />}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="hidden min-w-0 sm:block">
+                            <p className="max-w-[140px] truncate text-[13px] font-medium">
                               {displayName}
                             </p>
-                            <Badge
-                              variant="secondary"
-                              className="bg-primary/10 text-[11px] text-primary"
-                            >
-                              <Coins className="size-3.5" />
-                              {userPointsText} 积分
-                            </Badge>
                           </div>
-                          <p className="max-w-[240px] truncate text-xs text-muted-foreground">
-                            {userSubline}
-                          </p>
-                        </div>
-                      </button>
-                    </DropdownMenuTrigger>
+                        </button>
+                      </DropdownMenuTrigger>
 
-                    <DropdownMenuContent
-                      align="end"
-                      sideOffset={0}
-                      className="w-64 rounded-2xl p-2 ring-0"
-                    >
-                      <DropdownMenuLabel className="px-2 py-2">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="truncate text-sm font-semibold text-foreground">
+                      <DropdownMenuContent
+                        align="end"
+                        sideOffset={0}
+                        className="w-56 rounded-2xl p-2 ring-0"
+                      >
+                        <DropdownMenuLabel className="px-2 py-2">
+                          <div className="space-y-1">
+                            <span className="block truncate text-sm font-semibold text-foreground">
                               {displayName}
                             </span>
-                            <Badge
-                              variant="secondary"
-                              className="bg-primary/10 text-[11px] text-primary"
-                            >
-                              <Coins className="size-3.5" />
-                              {userPointsText} 积分
-                            </Badge>
+                            <p className="truncate text-xs font-normal text-muted-foreground">
+                              {userSubline}
+                            </p>
                           </div>
-                          <p className="truncate text-xs font-normal text-muted-foreground">
-                            {userSubline}
-                          </p>
-                        </div>
-                      </DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onSelect={() =>
-                          window.location.assign(
-                            createPassportLogoutUrl(redirectURI),
-                          )
-                        }
-                      >
-                        <LogOut className="size-4" />
-                        退出登录
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                        </DropdownMenuLabel>
+                        {isRoot ? (
+                          <>
+                            <DropdownMenuItem onSelect={() => setIsSystemSettingsOpen(true)}>
+                              <Settings2 className="size-4" />
+                              系统设置
+                            </DropdownMenuItem>
+                          </>
+                        ) : null}
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onSelect={() =>
+                            window.location.assign(
+                              createPassportLogoutUrl(redirectURI),
+                            )
+                          }
+                        >
+                          <LogOut className="size-4" />
+                          退出登录
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </>
                 ) : (
                   <Button
                     type="button"
