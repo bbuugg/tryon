@@ -8,6 +8,7 @@ import (
 	"github.com/gogf/gf/v2/os/gcmd"
 
 	"server/internal/controller/hello"
+	"server/internal/controller/passport"
 	"server/internal/controller/tryon"
 	tryonlogic "server/internal/logic/tryon"
 )
@@ -25,6 +26,7 @@ var (
 				group.Middleware(ghttp.MiddlewareHandlerResponse)
 				group.Bind(
 					hello.NewV1(),
+					passport.NewV1(),
 					tryon.NewV1(),
 				)
 			})

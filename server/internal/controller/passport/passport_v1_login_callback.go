@@ -6,7 +6,6 @@ import (
 	"server/internal/consts"
 	"server/internal/dao"
 	"server/internal/service/passport"
-	"server/utility/api"
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
@@ -37,9 +36,9 @@ func (c *ControllerV1) LoginCallback(ctx context.Context, req *v1.LoginCallbackR
 	}
 
 	info, err := passport.GetUserInfo(token)
-	if err != nil || info.Uuid == "" {
+	if err != nil || info == nil || info.Uuid == "" {
 		r.Response.WriteStatus(http.StatusBadRequest)
-		r.Response.WriteJson(api.Fail(api.WithMessage("bad request")))
+		r.Response.WriteJson(g.Map{"code": 400, "message": "bad request", "data": nil})
 		return
 	}
 

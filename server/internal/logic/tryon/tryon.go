@@ -10,6 +10,7 @@ import (
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
 	"github.com/gogf/gf/v2/util/grand"
+	"github.com/google/uuid"
 
 	"server/internal/consts"
 	"server/internal/dao"
@@ -60,6 +61,49 @@ func (s *sTryOn) CreateTask(ctx context.Context, in model.TryOnTaskCreateInput) 
 	assetCols := dao.AiTryOnAsset.Columns()
 
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		// ── 积分扣减 ──────────────────────────────────────────────
+		type walletRow struct {
+			Balance int64 `json:"balance"`
+		}
+		var wallet *walletRow
+		if err := tx.Model(dao.WalletAccounts.Table()).
+			Where("user_id = ?", in.UserUuid).
+			LockUpdate().
+			Fields("balance").
+			Scan(&wallet); err != nil {
+			return err
+		}
+		if wallet == nil {
+			return gerror.New("用户钱包不存在，请重新登录")
+		}
+		if wallet.Balance < consts.WalletTaskCostAmount {
+			return gerror.Newf("积分不足（当前 %d，需要 %d）", wallet.Balance, consts.WalletTaskCostAmount)
+		}
+		balanceBefore := wallet.Balance
+		balanceAfter := balanceBefore - consts.WalletTaskCostAmount
+		if _, err := tx.Model(dao.WalletAccounts.Table()).
+			Where("user_id = ?", in.UserUuid).
+			Decrement("balance", consts.WalletTaskCostAmount); err != nil {
+			return err
+		}
+		ledgerOrderNo := uuid.Must(uuid.NewV7()).String()
+		if _, err := tx.Model(dao.WalletLedger.Table()).Insert(g.Map{
+			"order_no":       ledgerOrderNo,
+			"user_id":        in.UserUuid,
+			"change_type":    consts.WalletChangeTypeTaskDeduct,
+			"direction":      consts.WalletDirectionDebit,
+			"amount":         consts.WalletTaskCostAmount,
+			"balance_before": balanceBefore,
+			"balance_after":  balanceAfter,
+			"biz_type":       consts.WalletBizTypeTryOnTask,
+			"biz_id":         taskNo,
+			"created_at":     now,
+			"updated_at":     now,
+		}); err != nil {
+			return err
+		}
+		// ─────────────────────────────────────────────────────────
+
 		insertId, err := tx.Model(dao.AiTryOnTask.Table()).Data(g.Map{
 			cols.TaskNo:           taskNo,
 			cols.UserId:           in.UserId,
@@ -362,6 +406,9 @@ func buildTaskDetailOutput(task *entity.AiTryOnTask, assets []*entity.AiTryOnAss
 }
 
 func validateCreateInput(ctx context.Context, in model.TryOnTaskCreateInput) error {
+	if in.UserUuid == "" {
+		return gerror.New("请先登录")
+	}
 	if in.Prompt == "" {
 		return gerror.New("提示词不能为空")
 	}

@@ -4,8 +4,11 @@ import (
 	"context"
 
 	v1 "server/api/tryon/v1"
+	"server/internal/consts"
 	"server/internal/model"
 	"server/internal/service"
+
+	"github.com/gogf/gf/v2/frame/g"
 )
 
 func (c *ControllerV1) UploadFile(ctx context.Context, req *v1.UploadFileReq) (res *v1.UploadFileRes, err error) {
@@ -110,7 +113,12 @@ func (c *ControllerV1) SaveModel(ctx context.Context, req *v1.SaveModelReq) (res
 }
 
 func (c *ControllerV1) CreateTask(ctx context.Context, req *v1.CreateTaskReq) (res *v1.CreateTaskRes, err error) {
+	r := g.RequestFromCtx(ctx)
+	sessionVal, _ := r.Session.Get(consts.UserIdKey)
+	userUuid := sessionVal.String()
+
 	out, err := service.TryOn().CreateTask(ctx, model.TryOnTaskCreateInput{
+		UserUuid:         userUuid,
 		UserId:           req.UserId,
 		Prompt:           req.Prompt,
 		ProviderKey:      req.ProviderKey,

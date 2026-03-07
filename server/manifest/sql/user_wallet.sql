@@ -1,0 +1,40 @@
+CREATE TABLE IF NOT EXISTS `users` (
+  `uuid`       VARCHAR(36)  NOT NULL                        COMMENT '用户 UUID（来自 Passport）',
+  `name`       VARCHAR(64)  NOT NULL DEFAULT ''             COMMENT '用户姓名',
+  `email`      VARCHAR(128) NOT NULL DEFAULT ''             COMMENT '邮箱',
+  `avatar`     VARCHAR(500) NOT NULL DEFAULT ''             COMMENT '头像地址',
+  `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`uuid`),
+  KEY `idx_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
+
+CREATE TABLE IF NOT EXISTS `wallet_accounts` (
+  `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT     COMMENT '主键ID',
+  `user_id`    VARCHAR(36)     NOT NULL                    COMMENT '用户 UUID',
+  `balance`    BIGINT          NOT NULL DEFAULT 0          COMMENT '当前余额（积分）',
+  `created_at` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户钱包账户表';
+
+CREATE TABLE IF NOT EXISTS `wallet_ledger` (
+  `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `order_no`       VARCHAR(64)     NOT NULL                COMMENT '流水单号',
+  `user_id`        VARCHAR(36)     NOT NULL                COMMENT '用户 UUID',
+  `change_type`    VARCHAR(32)     NOT NULL                COMMENT '变动类型：register_bonus/task_deduct',
+  `direction`      VARCHAR(8)      NOT NULL                COMMENT '方向：credit 收入 / debit 支出',
+  `amount`         BIGINT          NOT NULL DEFAULT 0      COMMENT '变动金额（绝对值）',
+  `balance_before` BIGINT          NOT NULL DEFAULT 0      COMMENT '变动前余额',
+  `balance_after`  BIGINT          NOT NULL DEFAULT 0      COMMENT '变动后余额',
+  `biz_type`       VARCHAR(32)     NOT NULL DEFAULT ''     COMMENT '业务类型',
+  `biz_id`         VARCHAR(64)     NOT NULL DEFAULT ''     COMMENT '业务 ID',
+  `created_at`     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at`     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_order_no` (`order_no`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `idx_user_change_type` (`user_id`, `change_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='钱包流水账本表';
+

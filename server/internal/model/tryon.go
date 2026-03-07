@@ -103,6 +103,7 @@ type TryOnModelOptionOutput struct {
 }
 
 type TryOnTaskCreateInput struct {
+	UserUuid         string // passport UUID，从 session 取
 	UserId           int64
 	Prompt           string
 	ProviderKey      string

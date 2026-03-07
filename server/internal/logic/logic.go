@@ -1,0 +1,7 @@
+// Package logic is the root import for all logic sub-packages.
+// Importing this package triggers all init() registrations inside child packages.
+package logic
+
+import (
+	_ "server/internal/logic/tryon"
+)
