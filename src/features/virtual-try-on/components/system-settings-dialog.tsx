@@ -10,7 +10,7 @@ import {
 import type { TryOnModelManageItem, TryOnProviderManageItem } from "@/features/virtual-try-on/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
@@ -339,7 +339,7 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] max-w-6xl overflow-hidden border-0 p-0 sm:max-w-6xl">
+      <DialogContent className="flex max-h-[min(88vh,960px)] max-w-6xl flex-col overflow-hidden border-0 p-0 sm:max-w-6xl">
         <DialogHeader className="border-b border-border/60 px-6 py-5 pr-14">
           <div className="flex items-center gap-2">
             <DialogTitle>系统设置</DialogTitle>
@@ -353,8 +353,8 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid max-h-[calc(88vh-88px)] gap-4 overflow-y-auto p-6 lg:grid-cols-2">
-          <Card className="ring-1 ring-foreground/8">
+        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-6 lg:grid-cols-2">
+          <Card className="flex min-h-0 flex-col ring-1 ring-foreground/8">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 服务商配置
@@ -366,8 +366,8 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
               </CardTitle>
               <CardDescription>维护 providerKey、名称、状态、排序和 JSON 扩展配置。</CardDescription>
             </CardHeader>
-            <CardContent>
-              <form className="grid gap-4" onSubmit={handleSaveProvider}>
+            <CardContent className="min-h-0 flex-1 overflow-y-auto pr-1">
+              <form id="provider-settings-form" className="grid gap-4" onSubmit={handleSaveProvider}>
                 <Field label="服务商">
                   <Select value={selectedProviderId ? String(selectedProviderId) : NEW_PROVIDER_VALUE} onValueChange={handleProviderSelect}>
                     <SelectTrigger className="w-full">
@@ -464,24 +464,28 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
                     {providerFeedback}
                   </p>
                 ) : null}
-
-                <div className="flex justify-end">
-                  <Button type="submit" className="rounded-xl" disabled={isSavingProvider || isLoadingProviders}>
-                    {isSavingProvider ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
-                    保存服务商
-                  </Button>
-                </div>
               </form>
             </CardContent>
+            <CardFooter className="justify-end border-border/60 bg-background/80 backdrop-blur-sm">
+              <Button
+                type="submit"
+                form="provider-settings-form"
+                className="rounded-xl"
+                disabled={isSavingProvider || isLoadingProviders}
+              >
+                {isSavingProvider ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
+                保存服务商
+              </Button>
+            </CardFooter>
           </Card>
 
-          <Card className="ring-1 ring-foreground/8">
+          <Card className="flex min-h-0 flex-col ring-1 ring-foreground/8">
             <CardHeader>
               <CardTitle>模型配置</CardTitle>
               <CardDescription>为选中的服务商维护模型标识、默认模型、能力描述和 JSON 扩展配置。</CardDescription>
             </CardHeader>
-            <CardContent>
-              <form className="grid gap-4" onSubmit={handleSaveModel}>
+            <CardContent className="min-h-0 flex-1 overflow-y-auto pr-1">
+              <form id="model-settings-form" className="grid gap-4" onSubmit={handleSaveModel}>
                 <Field label="模型">
                   <Select
                     disabled={!canEditModel || isLoadingModels}
@@ -627,15 +631,19 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
                     {modelFeedback}
                   </p>
                 ) : null}
-
-                <div className="flex justify-end">
-                  <Button type="submit" className="rounded-xl" disabled={!canEditModel || isSavingModel}>
-                    {isSavingModel ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
-                    保存模型
-                  </Button>
-                </div>
               </form>
             </CardContent>
+            <CardFooter className="justify-end border-border/60 bg-background/80 backdrop-blur-sm">
+              <Button
+                type="submit"
+                form="model-settings-form"
+                className="rounded-xl"
+                disabled={!canEditModel || isSavingModel}
+              >
+                {isSavingModel ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
+                保存模型
+              </Button>
+            </CardFooter>
           </Card>
         </div>
       </DialogContent>
