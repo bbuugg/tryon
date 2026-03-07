@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/sheet";
 import { SystemSettingsDialog } from "@/features/virtual-try-on/components/system-settings-dialog";
 import { TryOnSidebar } from "@/features/virtual-try-on/components/try-on-sidebar";
+import { Toaster } from "@/components/ui/sonner"
 
 type AppSidebarContentProps = {
   isSessionLoading: boolean;
@@ -310,6 +311,7 @@ export function AppShellLayout() {
         open={isSystemSettingsOpen}
         onOpenChange={setIsSystemSettingsOpen}
       />
+      <Toaster />
     </div>
   );
 }
