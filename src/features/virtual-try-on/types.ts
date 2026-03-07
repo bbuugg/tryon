@@ -49,7 +49,7 @@ export type TryOnFormState = {
 }
 
 export type SelectedImageAsset = {
-  file: File
+  file?: File
   name: string
   previewUrl: string
   uploadedFileName?: string

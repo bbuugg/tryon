@@ -37,6 +37,25 @@ const initialFormState: TryOnFormState = {
   strength: defaultPreset.strength,
 }
 
+function revokeAssetPreview(asset: SelectedImageAsset | null) {
+  if (asset?.previewUrl?.startsWith("blob:")) {
+    URL.revokeObjectURL(asset.previewUrl)
+  }
+}
+
+function createHistoryAsset(name: string, fileUrl: string): SelectedImageAsset | null {
+  if (!fileUrl) {
+    return null
+  }
+
+  return {
+    name: name || "已上传图片",
+    previewUrl: resolveTryOnFileUrl(fileUrl),
+    uploadedFileName: name || undefined,
+    uploadedFileUrl: fileUrl,
+  }
+}
+
 function normalizeFormSelection(formState: TryOnFormState, providerOptions: TryOnProviderOption[]) {
   if (providerOptions.length === 0) {
     return { ...formState, providerKey: "", modelKey: "" }
@@ -72,6 +91,33 @@ export function VirtualTryOnPage() {
     providerOptions.find((item) => item.providerKey === formState.providerKey) ?? providerOptions[0]
   const currentModelOptions = currentProvider?.models ?? []
 
+  const applyTaskDetailToForm = (detail: TryOnTaskDetail) => {
+    setFormState((current) =>
+      normalizeFormSelection(
+        {
+          ...current,
+          prompt: detail.prompt,
+          providerKey: detail.providerKey,
+          modelKey: detail.modelKey,
+          garmentType: detail.garmentType,
+          fitPriority: detail.fitPriority,
+          strength: detail.strength,
+        },
+        providerOptions,
+      ),
+    )
+
+    setModelAsset((previous) => {
+      revokeAssetPreview(previous)
+      return createHistoryAsset(detail.modelImageName, detail.modelImageUrl)
+    })
+
+    setGarmentAsset((previous) => {
+      revokeAssetPreview(previous)
+      return createHistoryAsset(detail.garmentImageName, detail.garmentImageUrl)
+    })
+  }
+
   async function refreshHistory() {
     try {
       const response = await getTryOnTaskList(5)
@@ -84,18 +130,18 @@ export function VirtualTryOnPage() {
   useEffect(() => {
     let cancelled = false
 
-	    void Promise.allSettled([getTryOnTaskList(5), getTryOnProviderOptions()]).then((results) => {
-	      if (cancelled) {
-	        return
-	      }
+    void Promise.allSettled([getTryOnTaskList(5), getTryOnProviderOptions()]).then((results) => {
+      if (cancelled) {
+        return
+      }
 
-	      const [historyResult, providerResult] = results
+      const [historyResult, providerResult] = results
 
-	      if (historyResult.status === "fulfilled") {
-	        setHistory(historyResult.value.list)
-	      } else {
-	        setHistory([])
-	      }
+      if (historyResult.status === "fulfilled") {
+        setHistory(historyResult.value.list)
+      } else {
+        setHistory([])
+      }
 
       if (providerResult.status === "fulfilled") {
         const list = providerResult.value.list
@@ -112,7 +158,7 @@ export function VirtualTryOnPage() {
             : "加载 AI 服务商列表失败"
         setCatalogState({ status: "error", message: msg })
       }
-	    })
+    })
 
     return () => {
       cancelled = true
@@ -170,9 +216,7 @@ export function VirtualTryOnPage() {
     const setAsset = slot === "model" ? setModelAsset : setGarmentAsset
 
     setAsset((previous) => {
-      if (previous) {
-        URL.revokeObjectURL(previous.previewUrl)
-      }
+      revokeAssetPreview(previous)
 
       return file
         ? {
@@ -214,6 +258,26 @@ export function VirtualTryOnPage() {
     })
   }
 
+  const handleHistorySelect = async (entry: TryOnTaskListItem) => {
+    if (pollTimerRef.current) {
+      window.clearTimeout(pollTimerRef.current)
+      pollTimerRef.current = null
+    }
+
+    try {
+      const detail = await getTryOnTaskDetail(entry.taskId)
+      applyTaskDetailToForm(detail)
+      applyTaskDetailToPreview(detail)
+    } catch (error) {
+      setPreview({
+        status: "failed",
+        summary: error instanceof Error ? error.message : "读取历史任务详情失败",
+        lastGeneratedAt: null,
+        failReason: error instanceof Error ? error.message : "读取历史任务详情失败",
+      })
+    }
+  }
+
   const pollTask = async (taskId: number, attempt = 0) => {
     try {
       const detail = await getTryOnTaskDetail(taskId)
@@ -247,7 +311,7 @@ export function VirtualTryOnPage() {
   }
 
   const handleGenerate = async () => {
-    if (!modelAsset?.file || !garmentAsset?.file || !formState.prompt.trim()) {
+    if (!modelAsset || !garmentAsset || !formState.prompt.trim()) {
       return
     }
 
@@ -265,9 +329,25 @@ export function VirtualTryOnPage() {
       })
 
       const [uploadedModel, uploadedGarment] = await Promise.all([
-        uploadTryOnFile(modelAsset.file, "model"),
-        uploadTryOnFile(garmentAsset.file, "garment"),
+        modelAsset.file
+          ? uploadTryOnFile(modelAsset.file, "model")
+          : Promise.resolve({
+              assetType: "model",
+              fileName: modelAsset.uploadedFileName || modelAsset.name,
+              fileUrl: modelAsset.uploadedFileUrl || "",
+            }),
+        garmentAsset.file
+          ? uploadTryOnFile(garmentAsset.file, "garment")
+          : Promise.resolve({
+              assetType: "garment",
+              fileName: garmentAsset.uploadedFileName || garmentAsset.name,
+              fileUrl: garmentAsset.uploadedFileUrl || "",
+            }),
       ])
+
+      if (!uploadedModel.fileName || !uploadedModel.fileUrl || !uploadedGarment.fileName || !uploadedGarment.fileUrl) {
+        throw new Error("历史素材地址缺失，请重新上传模特图和服装图后再试")
+      }
 
       setModelAsset((current) =>
         current
@@ -296,8 +376,8 @@ export function VirtualTryOnPage() {
 
       const createdTask = await createTryOnTask({
         prompt: formState.prompt.trim(),
-	        providerKey: formState.providerKey,
-	        modelKey: formState.modelKey,
+        providerKey: formState.providerKey,
+        modelKey: formState.modelKey,
         garmentType: formState.garmentType,
         fitPriority: formState.fitPriority,
         strength: formState.strength,
@@ -315,12 +395,12 @@ export function VirtualTryOnPage() {
         taskNo: createdTask.taskNo,
       })
 
-	      await Promise.all([refreshHistory(), refreshSession()])
+      await Promise.all([refreshHistory(), refreshSession()])
       void pollTask(createdTask.taskId)
     } catch (error) {
-	      if (error instanceof Error && error.message.includes("请先登录")) {
-	        void refreshSession()
-	      }
+      if (error instanceof Error && error.message.includes("请先登录")) {
+        void refreshSession()
+      }
       setPreview({
         status: "failed",
         summary: error instanceof Error ? error.message : "创建试衣任务失败",
@@ -362,7 +442,11 @@ export function VirtualTryOnPage() {
             onApplyPreset={handleApplyPreset}
             onGenerate={handleGenerate}
           />
-          <HistoryPanel history={history} />
+          <HistoryPanel
+            history={history}
+            activeTaskId={preview.taskId ?? null}
+            onSelect={handleHistorySelect}
+          />
         </div>
       }
       aside={<PreviewPanel preview={preview} />}

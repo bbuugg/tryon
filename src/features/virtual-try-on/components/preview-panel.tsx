@@ -150,7 +150,13 @@ export function PreviewPanel({
   )
 }
 
-export function HistoryPanel({ history }: { history: TryOnTaskListItem[] }) {
+type HistoryPanelProps = {
+  history: TryOnTaskListItem[]
+  activeTaskId?: number | null
+  onSelect?: (entry: TryOnTaskListItem) => void
+}
+
+export function HistoryPanel({ history, activeTaskId, onSelect }: HistoryPanelProps) {
   return (
     <div>
       <Card className="rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
@@ -163,9 +169,16 @@ export function HistoryPanel({ history }: { history: TryOnTaskListItem[] }) {
         <CardContent className="space-y-2 pb-4">
           {history.length > 0 ? (
             history.map((entry) => (
-              <div
+              <button
                 key={entry.taskId}
-                className="flex items-start gap-3 overflow-hidden rounded-2xl bg-muted/35 p-3"
+                type="button"
+                onClick={() => onSelect?.(entry)}
+                className={cn(
+                  "flex w-full items-start gap-3 overflow-hidden rounded-2xl p-3 text-left transition-colors",
+                  activeTaskId === entry.taskId
+                    ? "bg-primary/10 ring-1 ring-primary/15"
+                    : "bg-muted/35 hover:bg-muted/55",
+                )}
               >
                 {/* Thumbnail */}
                 <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
@@ -209,7 +222,7 @@ export function HistoryPanel({ history }: { history: TryOnTaskListItem[] }) {
                     {entry.finishedAt || entry.createdAt || "刚刚创建"}
                   </p>
                 </div>
-              </div>
+              </button>
             ))
           ) : (
             <div className="rounded-2xl bg-muted/35 px-3 py-6 text-center text-xs text-muted-foreground">
