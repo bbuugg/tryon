@@ -23,7 +23,7 @@ export function TryOnSidebar() {
     <div className="space-y-4 xl:sticky xl:top-4">
       <Card className="rounded-3xl border-border/80 shadow-sm">
         <CardHeader>
-          <CardTitle>AI Clothing</CardTitle>
+          <CardTitle>Try on</CardTitle>
           <CardDescription>围绕 AI 试衣构建可扩展的多功能工作台。</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
