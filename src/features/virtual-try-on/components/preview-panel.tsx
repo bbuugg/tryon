@@ -154,9 +154,10 @@ type HistoryPanelProps = {
   history: TryOnTaskListItem[]
   activeTaskId?: number | null
   onSelect?: (entry: TryOnTaskListItem) => void
+  emptyText?: string
 }
 
-export function HistoryPanel({ history, activeTaskId, onSelect }: HistoryPanelProps) {
+export function HistoryPanel({ history, activeTaskId, onSelect, emptyText }: HistoryPanelProps) {
   return (
     <div>
       <Card className="rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
@@ -226,7 +227,7 @@ export function HistoryPanel({ history, activeTaskId, onSelect }: HistoryPanelPr
             ))
           ) : (
             <div className="rounded-2xl bg-muted/35 px-3 py-6 text-center text-xs text-muted-foreground">
-              生成后会在这里沉淀试穿版本记录。
+              {emptyText || "生成后会在这里沉淀试穿版本记录。"}
             </div>
           )}
         </CardContent>

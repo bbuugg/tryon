@@ -1,5 +1,5 @@
 import type { ChangeEvent, ReactNode } from "react"
-import { ImagePlus, RefreshCw, Shirt, Sparkles, UserRound, Zap } from "lucide-react"
+import { ImagePlus, LogIn, RefreshCw, Shirt, Sparkles, UserRound, Zap } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -42,7 +42,10 @@ type TryOnFormProps = {
   modelOptions: TryOnProviderOption["models"]
   modelAsset: SelectedImageAsset | null
   garmentAsset: SelectedImageAsset | null
+  isLoggedIn: boolean
+  isSessionLoading: boolean
   isGenerating: boolean
+  loginUrl: string
   submitLabel: string
   statusMessage?: string
   onChange: (patch: Partial<TryOnFormState>) => void
@@ -58,7 +61,10 @@ export function TryOnForm({
   modelOptions,
   modelAsset,
   garmentAsset,
+  isLoggedIn,
+  isSessionLoading,
   isGenerating,
+  loginUrl,
   submitLabel,
   statusMessage,
   onChange,
@@ -67,7 +73,10 @@ export function TryOnForm({
   onGenerate,
 }: TryOnFormProps) {
   const isCatalogReady = catalogState.status === "ready"
+  const isUploadDisabled = !isLoggedIn || isSessionLoading || isGenerating
   const canGenerate =
+    isLoggedIn &&
+    !isSessionLoading &&
     isCatalogReady &&
     Boolean(modelAsset && garmentAsset) &&
     Boolean(formState.prompt.trim()) &&
@@ -83,6 +92,32 @@ export function TryOnForm({
 
   return (
     <div className="space-y-4">
+      {!isLoggedIn && (
+        <Card className="rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
+          <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <LogIn className="size-4 text-primary" />
+                {isSessionLoading ? "正在同步登录状态" : "登录后即可上传并生成试穿"}
+              </div>
+              <p className="text-xs leading-6 text-muted-foreground">
+                {isSessionLoading
+                  ? "正在读取 Passport 登录态，请稍候。"
+                  : "上传模特图、服饰图以及创建试穿任务都需要先登录，登录后也能查看个人试穿历史与积分变化。"}
+              </p>
+            </div>
+            {!isSessionLoading && (
+              <Button asChild className="rounded-xl">
+                <a href={loginUrl}>
+                  <LogIn className="size-4" />
+                  去登录
+                </a>
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Upload section */}
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <UploadField
@@ -90,6 +125,7 @@ export function TryOnForm({
           description="建议上传正面、半身或全身清晰照片。"
           icon={<UserRound className="size-4" />}
           asset={modelAsset}
+          disabled={isUploadDisabled}
           onChange={handleFileInput("model")}
         />
         <UploadField
@@ -97,6 +133,7 @@ export function TryOnForm({
           description="建议白底平铺图或人台图，利于服装对齐。"
           icon={<Shirt className="size-4" />}
           asset={garmentAsset}
+          disabled={isUploadDisabled}
           onChange={handleFileInput("garment")}
         />
       </div>
@@ -282,10 +319,11 @@ type UploadFieldProps = {
   description: string
   icon: ReactNode
   asset: SelectedImageAsset | null
+  disabled?: boolean
   onChange: (event: ChangeEvent<HTMLInputElement>) => void
 }
 
-function UploadField({ title, description, icon, asset, onChange }: UploadFieldProps) {
+function UploadField({ title, description, icon, asset, disabled = false, onChange }: UploadFieldProps) {
   return (
     <div className="min-w-0 flex flex-col gap-2">
       <div className="flex items-center gap-1.5 text-sm font-medium">
@@ -299,25 +337,45 @@ function UploadField({ title, description, icon, asset, onChange }: UploadFieldP
           </Badge>
         )}
       </div>
-      <label className="group relative block cursor-pointer overflow-hidden rounded-2xl">
-        <input type="file" accept="image/*" className="hidden" onChange={onChange} />
+      <label
+        className={cn(
+          "group relative block overflow-hidden rounded-2xl",
+          disabled ? "cursor-not-allowed opacity-75" : "cursor-pointer",
+        )}
+      >
+        <input type="file" accept="image/*" className="hidden" onChange={onChange} disabled={disabled} />
         {asset ? (
           <div className="relative aspect-[3/4] overflow-hidden rounded-2xl">
             <img
               src={asset.previewUrl}
               alt={asset.name}
-              className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+              className={cn(
+                "h-full w-full object-contain",
+                !disabled && "transition-transform duration-300 group-hover:scale-105",
+              )}
             />
-            {/* Hover overlay */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/0 transition-colors duration-200 group-hover:bg-black/35">
-              <div className="flex translate-y-3 flex-col items-center gap-2 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
+            <div
+              className={cn(
+                "absolute inset-0 flex flex-col items-center justify-center transition-colors duration-200",
+                disabled ? "bg-black/30" : "bg-black/0 group-hover:bg-black/35",
+              )}
+            >
+              <div
+                className={cn(
+                  "flex flex-col items-center gap-2 transition-all duration-200",
+                  disabled
+                    ? "translate-y-0 opacity-100"
+                    : "translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100",
+                )}
+              >
                 <span className="rounded-full bg-white/90 p-2.5 text-foreground shadow-sm">
-                  <RefreshCw className="size-4" />
+                  {disabled ? <LogIn className="size-4" /> : <RefreshCw className="size-4" />}
                 </span>
-                <span className="text-xs font-medium text-white drop-shadow">更换图片</span>
+                <span className="text-xs font-medium text-white drop-shadow">
+                  {disabled ? "登录后可更换" : "更换图片"}
+                </span>
               </div>
             </div>
-            {/* Bottom filename strip */}
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-3 pb-3 pt-8">
               <p className="truncate text-xs text-white/90">{asset.name}</p>
             </div>
@@ -327,15 +385,19 @@ function UploadField({ title, description, icon, asset, onChange }: UploadFieldP
             className={cn(
               "flex aspect-[3/4] flex-col items-center justify-center gap-4 rounded-2xl",
               "border border-dashed border-border/50 bg-muted/35 p-6 text-center",
-              "transition-colors duration-200 hover:border-primary/35 hover:bg-primary/5",
+              disabled
+                ? "border-border/40 bg-muted/20"
+                : "transition-colors duration-200 hover:border-primary/35 hover:bg-primary/5",
             )}
           >
             <div className="rounded-2xl bg-background/90 p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] transition-shadow group-hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)]">
               <ImagePlus className="size-7 text-muted-foreground transition-colors group-hover:text-primary" />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-medium">点击上传{title}</p>
-              <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
+              <p className="text-sm font-medium">{disabled ? `登录后上传${title}` : `点击上传${title}`}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {disabled ? "当前入口需登录后使用。" : description}
+              </p>
             </div>
           </div>
         )}

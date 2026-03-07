@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react"
-import { useOutletContext } from "react-router"
+import { useLocation } from "react-router"
 
+import { createPassportLoginUrl } from "@/app/navigation"
 import { ThreePanelWorkspace } from "@/app/layout/three-panel-workspace"
-import type { AppShellOutletContext } from "@/app/layout/app-shell-layout"
+import { useSessionStore } from "@/features/auth/store/session-store"
 
 import {
   createTryOnTask,
@@ -27,6 +28,7 @@ import { HistoryPanel, PreviewPanel } from "./preview-panel"
 import { TryOnForm } from "./try-on-form"
 
 const defaultPreset = tryOnPresets[0]
+const loginRequiredMessage = "请先登录后再上传素材并生成试穿效果。"
 
 const initialFormState: TryOnFormState = {
   prompt: defaultPreset.prompt,
@@ -73,7 +75,10 @@ function normalizeFormSelection(formState: TryOnFormState, providerOptions: TryO
 }
 
 export function VirtualTryOnPage() {
-  const { refreshSession } = useOutletContext<AppShellOutletContext>()
+  const { pathname, search, hash } = useLocation()
+  const redirectURI = `${pathname}${search}${hash}` || "/try-on"
+  const loginUrl = createPassportLoginUrl(redirectURI)
+  const { isLoggedIn, isSessionLoading, refreshSession } = useSessionStore()
   const [formState, setFormState] = useState(initialFormState)
   const [catalogState, setCatalogState] = useState<ProviderCatalogState>({ status: "loading" })
   const [modelAsset, setModelAsset] = useState<SelectedImageAsset | null>(null)
@@ -119,6 +124,11 @@ export function VirtualTryOnPage() {
   }
 
   async function refreshHistory() {
+    if (!isLoggedIn) {
+      setHistory([])
+      return
+    }
+
     try {
       const response = await getTryOnTaskList(5)
       setHistory(response.list)
@@ -130,40 +140,64 @@ export function VirtualTryOnPage() {
   useEffect(() => {
     let cancelled = false
 
-    void Promise.allSettled([getTryOnTaskList(5), getTryOnProviderOptions()]).then((results) => {
-      if (cancelled) {
-        return
-      }
+    void getTryOnProviderOptions()
+      .then((response) => {
+        if (cancelled) {
+          return
+        }
 
-      const [historyResult, providerResult] = results
-
-      if (historyResult.status === "fulfilled") {
-        setHistory(historyResult.value.list)
-      } else {
-        setHistory([])
-      }
-
-      if (providerResult.status === "fulfilled") {
-        const list = providerResult.value.list
+        const list = response.list
         if (list.length > 0) {
           setCatalogState({ status: "ready", providers: list })
           setFormState((current) => normalizeFormSelection(current, list))
         } else {
           setCatalogState({ status: "empty" })
         }
-      } else {
-        const msg =
-          providerResult.reason instanceof Error
-            ? providerResult.reason.message
-            : "加载 AI 服务商列表失败"
-        setCatalogState({ status: "error", message: msg })
-      }
-    })
+      })
+      .catch((error) => {
+        if (cancelled) {
+          return
+        }
+
+        setCatalogState({
+          status: "error",
+          message: error instanceof Error ? error.message : "加载 AI 服务商列表失败",
+        })
+      })
 
     return () => {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    let cancelled = false
+
+    if (isSessionLoading) {
+      return
+    }
+
+    if (!isLoggedIn) {
+      setHistory([])
+      return
+    }
+
+    void getTryOnTaskList(5)
+      .then((response) => {
+        if (!cancelled) {
+          setHistory(response.list)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setHistory([])
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [isLoggedIn, isSessionLoading])
 
   useEffect(() => {
     return () => {
@@ -259,6 +293,17 @@ export function VirtualTryOnPage() {
   }
 
   const handleHistorySelect = async (entry: TryOnTaskListItem) => {
+    if (!isLoggedIn) {
+      setPreview({
+        status: "failed",
+        summary: loginRequiredMessage,
+        lastGeneratedAt: null,
+        failReason: loginRequiredMessage,
+      })
+      void refreshSession()
+      return
+    }
+
     if (pollTimerRef.current) {
       window.clearTimeout(pollTimerRef.current)
       pollTimerRef.current = null
@@ -311,6 +356,18 @@ export function VirtualTryOnPage() {
   }
 
   const handleGenerate = async () => {
+    if (!isLoggedIn) {
+      setPreview({
+        status: "failed",
+        summary: loginRequiredMessage,
+        lastGeneratedAt: null,
+        failReason: loginRequiredMessage,
+        resultImageUrl: null,
+      })
+      void refreshSession()
+      return
+    }
+
     if (!modelAsset || !garmentAsset || !formState.prompt.trim()) {
       return
     }
@@ -421,7 +478,13 @@ export function VirtualTryOnPage() {
           ? "正在生成中..."
           : "生成试穿效果"
   const footerStatusMessage =
-    preview.status === "failed" ? preview.summary : "先上传两张素材图，再生成首版 AI 试穿预览。"
+    isSessionLoading
+      ? "正在同步 Passport 登录态..."
+      : !isLoggedIn
+        ? "请先登录后上传模特图、服饰图，并生成个人试穿记录。"
+        : preview.status === "failed"
+          ? preview.summary
+          : "先上传两张素材图，再生成首版 AI 试穿预览。"
 
   return (
     <ThreePanelWorkspace
@@ -434,7 +497,10 @@ export function VirtualTryOnPage() {
             modelOptions={currentModelOptions}
             modelAsset={modelAsset}
             garmentAsset={garmentAsset}
+            isLoggedIn={isLoggedIn}
+            isSessionLoading={isSessionLoading}
             isGenerating={isBusy}
+            loginUrl={loginUrl}
             submitLabel={submitLabel}
             statusMessage={footerStatusMessage}
             onChange={handleFormChange}
@@ -445,6 +511,13 @@ export function VirtualTryOnPage() {
           <HistoryPanel
             history={history}
             activeTaskId={preview.taskId ?? null}
+            emptyText={
+              isSessionLoading
+                ? "正在同步登录状态..."
+                : isLoggedIn
+                  ? "生成后会在这里沉淀试穿版本记录。"
+                  : "登录后可查看你的个人试穿记录。"
+            }
             onSelect={handleHistorySelect}
           />
         </div>

@@ -73,7 +73,7 @@ type SaveModelRes struct {
 
 type CreateTaskReq struct {
 	g.Meta           `path:"/api/try-on/task/create" tags:"TryOn" method:"post" summary:"创建AI试衣任务"`
-	UserId           int64  `json:"userId" dc:"用户ID，当前未接鉴权时可选传"`
+	UserId           int64  `json:"userId" dc:"用户ID，鉴权后通常无需前端传递"`
 	Prompt           string `json:"prompt" v:"required#提示词不能为空" dc:"试衣提示词"`
 	ProviderKey      string `json:"providerKey" dc:"服务商标识，例如 openai"`
 	ModelKey         string `json:"modelKey" dc:"模型标识，例如 v3"`

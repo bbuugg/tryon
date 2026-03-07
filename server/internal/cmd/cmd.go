@@ -10,6 +10,7 @@ import (
 	"server/internal/controller/passport"
 	"server/internal/controller/tryon"
 	tryonlogic "server/internal/logic/tryon"
+	"server/internal/middleware"
 )
 
 var (
@@ -21,6 +22,8 @@ var (
 			s := g.Server()
 			s.SetServerRoot("resource/public")
 			tryonlogic.StartWorker(ctx)
+			s.BindMiddleware("/api/try-on/file/upload", middleware.RequireLogin)
+			s.BindMiddleware("/api/try-on/task/create", middleware.RequireLogin)
 			s.Group("/", func(group *ghttp.RouterGroup) {
 				group.Middleware(ghttp.MiddlewareHandlerResponse)
 				group.Bind(

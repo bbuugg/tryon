@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { Coins, LogIn, LogOut, Menu, Sparkles, UserRound } from "lucide-react";
 import { Outlet, useLocation } from "react-router";
@@ -8,11 +8,8 @@ import {
   createPassportLogoutUrl,
   getAppNavItemByPath,
 } from "@/app/navigation";
-import type {
-  CurrentSessionResponse,
-  SessionUser,
-} from "@/features/auth/api/session";
-import { getCurrentSession } from "@/features/auth/api/session";
+import type { SessionUser } from "@/features/auth/api/session";
+import { useSessionStore } from "@/features/auth/store/session-store";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -33,15 +30,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { TryOnSidebar } from "@/features/virtual-try-on/components/try-on-sidebar";
-
-const emptySession: CurrentSessionResponse = {
-  loggedIn: false,
-  user: null,
-};
-
-export type AppShellOutletContext = {
-  refreshSession: () => Promise<void>;
-};
 
 type AppSidebarContentProps = {
   isSessionLoading: boolean;
@@ -101,74 +89,10 @@ export function AppShellLayout() {
   const { pathname, search, hash } = useLocation();
   const currentItem = getAppNavItemByPath(pathname);
   const redirectURI = `${pathname}${search}${hash}` || "/try-on";
-  const [session, setSession] = useState<CurrentSessionResponse>(emptySession);
-  const [isSessionLoading, setIsSessionLoading] = useState(true);
-  const [sessionHint, setSessionHint] =
-    useState("登录后显示头像、昵称与积分信息");
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const { sessionUser, isLoggedIn, isSessionLoading, sessionError } = useSessionStore();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const closeMenuTimerRef = useRef<number | null>(null);
-  const isPointerInUserMenuRef = useRef(false);
 
-  const clearCloseMenuTimer = useCallback(() => {
-    if (closeMenuTimerRef.current !== null) {
-      window.clearTimeout(closeMenuTimerRef.current);
-      closeMenuTimerRef.current = null;
-    }
-  }, []);
-
-  const openUserMenu = useCallback(() => {
-    isPointerInUserMenuRef.current = true;
-    clearCloseMenuTimer();
-    setIsUserMenuOpen(true);
-  }, [clearCloseMenuTimer]);
-
-  const scheduleCloseUserMenu = useCallback(() => {
-    isPointerInUserMenuRef.current = false;
-    clearCloseMenuTimer();
-    closeMenuTimerRef.current = window.setTimeout(() => {
-      if (!isPointerInUserMenuRef.current) {
-        setIsUserMenuOpen(false);
-      }
-      closeMenuTimerRef.current = null;
-    }, 160);
-  }, [clearCloseMenuTimer]);
-
-  const refreshSession = useCallback(async () => {
-    try {
-      const nextSession = await getCurrentSession();
-      setSession(nextSession);
-      setSessionHint(
-        nextSession.loggedIn
-          ? getUserSubline(nextSession.user)
-          : "登录后显示头像、昵称与积分信息",
-      );
-    } catch (error) {
-      setSession(emptySession);
-      setSessionHint(
-        error instanceof Error ? error.message : "登录态读取失败，请稍后重试",
-      );
-    } finally {
-      setIsSessionLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refreshSession();
-  }, [refreshSession]);
-
-  useEffect(() => {
-    return () => {
-      clearCloseMenuTimer();
-    };
-  }, [clearCloseMenuTimer]);
-
-  useEffect(() => {
-    setIsMobileSidebarOpen(false);
-  }, [pathname]);
-
-  const sessionUser = session.user ?? null;
-  const isLoggedIn = session.loggedIn && !!sessionUser;
+  const sessionHint = sessionError ?? "登录后显示头像、昵称与积分信息";
   const displayName = isSessionLoading
     ? "正在同步..."
     : getDisplayName(sessionUser);
@@ -178,6 +102,7 @@ export function AppShellLayout() {
       ? getUserSubline(sessionUser)
       : sessionHint;
   const userInitial = displayName.trim().slice(0, 1).toUpperCase() || "U";
+  const userPointsText = (sessionUser?.points ?? 0).toLocaleString();
 
   return (
     <div className="min-h-screen bg-background">
@@ -264,28 +189,11 @@ export function AppShellLayout() {
                     正在同步
                   </Button>
                 ) : isLoggedIn ? (
-                  <DropdownMenu
-                    modal={false}
-                    open={isUserMenuOpen}
-                    onOpenChange={(open) => {
-                      clearCloseMenuTimer();
-
-                      if (open) {
-                        setIsUserMenuOpen(true);
-                        return;
-                      }
-
-                      if (!isPointerInUserMenuRef.current) {
-                        setIsUserMenuOpen(false);
-                      }
-                    }}
-                  >
+                  <DropdownMenu modal={false}>
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
                         className="flex cursor-pointer items-center gap-3 rounded-2xl bg-muted/55 px-2.5 py-2 text-left transition-colors hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:px-3"
-                        onPointerEnter={openUserMenu}
-                        onPointerLeave={scheduleCloseUserMenu}
                       >
                         <Avatar size="lg" className="bg-primary/10">
                           <AvatarImage
@@ -312,7 +220,7 @@ export function AppShellLayout() {
                               className="bg-primary/10 text-[11px] text-primary"
                             >
                               <Coins className="size-3.5" />
-                              {sessionUser.points.toLocaleString()} 积分
+                              {userPointsText} 积分
                             </Badge>
                           </div>
                           <p className="max-w-[240px] truncate text-xs text-muted-foreground">
@@ -325,9 +233,7 @@ export function AppShellLayout() {
                     <DropdownMenuContent
                       align="end"
                       sideOffset={0}
-                      className="w-64 rounded-2xl p-2"
-                      onPointerEnter={openUserMenu}
-                      onPointerLeave={scheduleCloseUserMenu}
+                      className="w-64 rounded-2xl p-2 ring-0"
                     >
                       <DropdownMenuLabel className="px-2 py-2">
                         <div className="space-y-1">
@@ -340,7 +246,7 @@ export function AppShellLayout() {
                               className="bg-primary/10 text-[11px] text-primary"
                             >
                               <Coins className="size-3.5" />
-                              {sessionUser.points.toLocaleString()} 积分
+                              {userPointsText} 积分
                             </Badge>
                           </div>
                           <p className="truncate text-xs font-normal text-muted-foreground">
@@ -381,7 +287,7 @@ export function AppShellLayout() {
           </header>
 
           <main className="px-4 py-4 md:px-6 md:py-5">
-            <Outlet context={{ refreshSession }} />
+            <Outlet />
           </main>
         </div>
       </div>

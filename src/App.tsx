@@ -10,46 +10,49 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { SessionProvider } from "@/features/auth/store/session-store"
 import { VirtualTryOnPage } from "@/features/virtual-try-on"
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<AppShellLayout />}>
-          <Route index element={<Navigate to="/try-on" replace />} />
-          <Route path="/try-on" element={<VirtualTryOnPage />} />
-          <Route
-            path="/wardrobe"
-            element={
-              <FeaturePlaceholderPage
-                title="数字衣橱"
-                description="这里将沉淀服装素材、标签管理和常用搭配能力。"
-              />
-            }
-          />
-          <Route
-            path="/history"
-            element={
-              <FeaturePlaceholderPage
-                title="生成历史"
-                description="这里会集中展示试穿任务记录、筛选和版本对比。"
-              />
-            }
-          />
-          <Route
-            path="/studio"
-            element={
-              <FeaturePlaceholderPage
-                title="风格工作台"
-                description="这里会继续扩展换背景、换姿势和商品图生成等能力。"
-              />
-            }
-          />
-        </Route>
-        <Route path="*" element={<Navigate to="/try-on" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <SessionProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<AppShellLayout />}>
+            <Route index element={<Navigate to="/try-on" replace />} />
+            <Route path="/try-on" element={<VirtualTryOnPage />} />
+            <Route
+              path="/wardrobe"
+              element={
+                <FeaturePlaceholderPage
+                  title="数字衣橱"
+                  description="这里将沉淀服装素材、标签管理和常用搭配能力。"
+                />
+              }
+            />
+            <Route
+              path="/history"
+              element={
+                <FeaturePlaceholderPage
+                  title="生成历史"
+                  description="这里会集中展示试穿任务记录、筛选和版本对比。"
+                />
+              }
+            />
+            <Route
+              path="/studio"
+              element={
+                <FeaturePlaceholderPage
+                  title="风格工作台"
+                  description="这里会继续扩展换背景、换姿势和商品图生成等能力。"
+                />
+              }
+            />
+          </Route>
+          <Route path="*" element={<Navigate to="/try-on" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </SessionProvider>
   )
 }
 
