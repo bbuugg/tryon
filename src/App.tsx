@@ -1,12 +1,7 @@
-import './App.css'
+import { VirtualTryOnPage } from "@/features/virtual-try-on"
 
 function App() {
-
-  return (
-    <>
-      
-    </>
-  )
+  return <VirtualTryOnPage />
 }
 
 export default App

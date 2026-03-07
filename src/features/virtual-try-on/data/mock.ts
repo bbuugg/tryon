@@ -1,0 +1,92 @@
+import type {
+  FeatureNavItem,
+  FitPriority,
+  GarmentType,
+  TryOnPreset,
+} from "../types"
+
+export const featureNavItems: FeatureNavItem[] = [
+  {
+    key: "virtual-try-on",
+    title: "AI 试穿",
+    description: "上传模特图与服装图，生成试穿预览。",
+    status: "active",
+  },
+  {
+    key: "wardrobe",
+    title: "数字衣橱",
+    description: "沉淀服装素材、标签和常用搭配。",
+    status: "planned",
+  },
+  {
+    key: "history",
+    title: "生成历史",
+    description: "管理最近试穿结果与版本对比。",
+    status: "planned",
+  },
+  {
+    key: "studio",
+    title: "风格工作台",
+    description: "拓展到换背景、换姿势、商品图生成。",
+    status: "planned",
+  },
+]
+
+export const garmentTypeOptions: Array<{ value: GarmentType; label: string }> = [
+  { value: "tops", label: "上衣" },
+  { value: "outerwear", label: "外套" },
+  { value: "dress", label: "连衣裙" },
+  { value: "bottoms", label: "下装" },
+]
+
+export const fitPriorityOptions: Array<{ value: FitPriority; label: string }> = [
+  { value: "fidelity", label: "细节保真" },
+  { value: "balanced", label: "平衡效果" },
+  { value: "stylized", label: "风格优先" },
+]
+
+export const garmentTypeLabels: Record<GarmentType, string> = {
+  tops: "上衣",
+  outerwear: "外套",
+  dress: "连衣裙",
+  bottoms: "下装",
+}
+
+export const fitPriorityLabels: Record<FitPriority, string> = {
+  fidelity: "细节保真",
+  balanced: "平衡效果",
+  stylized: "风格优先",
+}
+
+export const tryOnPresets: TryOnPreset[] = [
+  {
+    id: "catalog-clean",
+    title: "电商标准图",
+    prompt: "保持人物面部、姿态和背景稳定，让服装版型自然贴合，适合电商展示。",
+    garmentType: "tops",
+    fitPriority: "fidelity",
+    strength: 82,
+  },
+  {
+    id: "street-style",
+    title: "街头感试穿",
+    prompt: "保留人物主体，增强服装层次与垂坠感，画面更有穿搭氛围。",
+    garmentType: "outerwear",
+    fitPriority: "balanced",
+    strength: 68,
+  },
+  {
+    id: "editorial",
+    title: "大片风格",
+    prompt: "在不破坏服装结构的前提下增强风格表达，让成片更有杂志感。",
+    garmentType: "dress",
+    fitPriority: "stylized",
+    strength: 74,
+  },
+]
+
+export const workspaceGoals = [
+  "先完成 AI 试穿 MVP，再接历史记录与数字衣橱。",
+  "保持三栏工作台结构，后续功能可直接挂进左侧菜单。",
+  "输入与预览分离，方便以后接入真实模型接口。",
+]
