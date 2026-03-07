@@ -1,8 +1,25 @@
 import type { ChangeEvent, ReactNode } from "react"
 import { ImagePlus, Shirt, Sparkles, UserRound } from "lucide-react"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { SectionCard } from "@/shared/ui/section-card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Slider } from "@/components/ui/slider"
+import { Textarea } from "@/components/ui/textarea"
 
 import {
   fitPriorityOptions,
@@ -48,15 +65,19 @@ export function TryOnForm({
 
   return (
     <div className="space-y-4">
-      <SectionCard
-        title="AI 试穿工作台"
-        description="左边切功能，中间配置输入，右边查看试穿预览。"
-        action={
-          <span className="rounded-full bg-secondary px-3 py-1 text-xs text-secondary-foreground">
-            MVP
-          </span>
-        }
-      >
+      <Card className="rounded-3xl border-border/80 shadow-sm">
+        <CardHeader>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <CardTitle>AI 试穿工作台</CardTitle>
+              <CardDescription>
+                左边切功能，中间配置输入，右边查看试穿预览。
+              </CardDescription>
+            </div>
+            <Badge variant="secondary">MVP</Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
         <div className="grid gap-3 lg:grid-cols-2">
           <UploadField
             title="模特图"
@@ -73,69 +94,82 @@ export function TryOnForm({
             onChange={handleFileInput("garment")}
           />
         </div>
-      </SectionCard>
+        </CardContent>
+      </Card>
 
-      <SectionCard title="生成参数" description="先用基础参数完成第一版试穿。">
-        <div className="space-y-5">
+      <Card className="rounded-3xl border-border/80 shadow-sm">
+        <CardHeader>
+          <CardTitle>生成参数</CardTitle>
+          <CardDescription>先用基础参数完成第一版试穿。</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
           <div>
             <label className="mb-2 block text-sm font-medium">试穿要求</label>
-            <textarea
+            <Textarea
               value={formState.prompt}
               onChange={(event) => onChange({ prompt: event.target.value })}
               rows={5}
               placeholder="例如：保持人物脸部和姿态不变，让服装自然贴合身体，保留服装纹理与版型。"
-              className="w-full rounded-2xl border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary"
+              className="min-h-32 rounded-2xl bg-background px-4 py-3"
             />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div>
               <label className="mb-2 block text-sm font-medium">服装类型</label>
-              <select
+              <Select
                 value={formState.garmentType}
-                onChange={(event) =>
-                  onChange({ garmentType: event.target.value as TryOnFormState["garmentType"] })
+                onValueChange={(value) =>
+                  onChange({ garmentType: value as TryOnFormState["garmentType"] })
                 }
-                className="h-11 w-full rounded-2xl border bg-background px-4 text-sm outline-none transition focus:border-primary"
               >
-                {garmentTypeOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="h-11 w-full rounded-2xl bg-background px-4">
+                  <SelectValue placeholder="选择服装类型" />
+                </SelectTrigger>
+                <SelectContent>
+                  {garmentTypeOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
               <label className="mb-2 block text-sm font-medium">生成策略</label>
-              <select
+              <Select
                 value={formState.fitPriority}
-                onChange={(event) =>
-                  onChange({ fitPriority: event.target.value as TryOnFormState["fitPriority"] })
+                onValueChange={(value) =>
+                  onChange({ fitPriority: value as TryOnFormState["fitPriority"] })
                 }
-                className="h-11 w-full rounded-2xl border bg-background px-4 text-sm outline-none transition focus:border-primary"
               >
-                {fitPriorityOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="h-11 w-full rounded-2xl bg-background px-4">
+                  <SelectValue placeholder="选择生成策略" />
+                </SelectTrigger>
+                <SelectContent>
+                  {fitPriorityOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
           <div>
             <div className="mb-2 flex items-center justify-between text-sm">
               <label className="font-medium">服装保留强度</label>
-              <span className="text-muted-foreground">{formState.strength}%</span>
+              <Badge variant="outline">{formState.strength}%</Badge>
             </div>
-            <input
-              type="range"
+            <Slider
               min={0}
               max={100}
-              value={formState.strength}
-              onChange={(event) => onChange({ strength: Number(event.target.value) })}
-              className="w-full accent-primary"
+              step={1}
+              value={[formState.strength]}
+              onValueChange={(value) => onChange({ strength: value[0] ?? 0 })}
+              className="py-2"
             />
           </div>
 
@@ -158,14 +192,14 @@ export function TryOnForm({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
+        </CardContent>
+        <CardFooter className="flex flex-wrap items-center justify-between gap-3 rounded-b-3xl border-t bg-muted/55 text-sm text-muted-foreground">
             <p>先上传两张素材图，再生成首版 AI 试穿预览。</p>
             <Button type="button" size="lg" onClick={onGenerate} disabled={!canGenerate}>
               {isGenerating ? "正在生成..." : "生成试穿效果"}
             </Button>
-          </div>
-        </div>
-      </SectionCard>
+        </CardFooter>
+      </Card>
     </div>
   )
 }
@@ -185,9 +219,14 @@ function UploadField({ title, description, icon, asset, onChange }: UploadFieldP
       <div className="flex items-start gap-3">
         <span className="rounded-2xl bg-secondary p-2 text-secondary-foreground">{icon}</span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 font-medium">
-            {title}
-            <ImagePlus className="size-4 text-muted-foreground transition group-hover:text-primary" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-medium">
+              {title}
+              <ImagePlus className="size-4 text-muted-foreground transition group-hover:text-primary" />
+            </div>
+            <Badge variant={asset ? "secondary" : "outline"}>
+              {asset ? "已上传" : "待上传"}
+            </Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{description}</p>
           <p className="mt-3 truncate text-sm text-foreground/80">

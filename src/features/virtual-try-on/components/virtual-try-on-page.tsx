@@ -118,16 +118,18 @@ export function VirtualTryOnPage() {
     <ThreePanelWorkspace
       sidebar={<TryOnSidebar />}
       main={
-        <TryOnForm
-          formState={formState}
-          modelAsset={modelAsset}
-          garmentAsset={garmentAsset}
-          isGenerating={preview.status === "generating"}
-          onChange={handleFormChange}
-          onAssetChange={handleAssetChange}
-          onApplyPreset={handleApplyPreset}
-          onGenerate={handleGenerate}
-        />
+        <div className="mx-auto w-full xl:mx-0 xl:max-w-[560px] 2xl:max-w-[600px]">
+          <TryOnForm
+            formState={formState}
+            modelAsset={modelAsset}
+            garmentAsset={garmentAsset}
+            isGenerating={preview.status === "generating"}
+            onChange={handleFormChange}
+            onAssetChange={handleAssetChange}
+            onApplyPreset={handleApplyPreset}
+            onGenerate={handleGenerate}
+          />
+        </div>
       }
       aside={
         <PreviewPanel

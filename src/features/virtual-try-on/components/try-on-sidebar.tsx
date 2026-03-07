@@ -1,6 +1,13 @@
 import { Clock3, Layers3, Shirt, Sparkles } from "lucide-react"
 
-import { SectionCard } from "@/shared/ui/section-card"
+import { Badge } from "@/components/ui/badge"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 
 import { featureNavItems, workspaceGoals } from "../data/mock"
 
@@ -14,11 +21,12 @@ const iconMap = {
 export function TryOnSidebar() {
   return (
     <div className="space-y-4 xl:sticky xl:top-4">
-      <SectionCard
-        title="AI Clothing"
-        description="围绕 AI 试衣构建可扩展的多功能工作台。"
-      >
-        <div className="space-y-2">
+      <Card className="rounded-3xl border-border/80 shadow-sm">
+        <CardHeader>
+          <CardTitle>AI Clothing</CardTitle>
+          <CardDescription>围绕 AI 试衣构建可扩展的多功能工作台。</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
           {featureNavItems.map((item) => {
             const Icon = iconMap[item.key]
 
@@ -34,11 +42,9 @@ export function TryOnSidebar() {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
                     <span className="font-medium">{item.title}</span>
-                    <span
-                      className={item.status === "active" ? "text-xs text-primary" : "text-xs text-muted-foreground"}
-                    >
+                    <Badge variant={item.status === "active" ? "secondary" : "outline"}>
                       {item.status === "active" ? "当前" : "规划中"}
-                    </span>
+                    </Badge>
                   </span>
                   <span className="mt-1 block text-sm text-muted-foreground">
                     {item.description}
@@ -47,10 +53,15 @@ export function TryOnSidebar() {
               </button>
             )
           })}
-        </div>
-      </SectionCard>
+        </CardContent>
+      </Card>
 
-      <SectionCard title="当前规划" description="先把 AI 试穿主流程跑通。">
+      <Card className="rounded-3xl border-border/80 shadow-sm">
+        <CardHeader>
+          <CardTitle>当前规划</CardTitle>
+          <CardDescription>先把 AI 试穿主流程跑通。</CardDescription>
+        </CardHeader>
+        <CardContent>
         <ul className="space-y-3 text-sm text-muted-foreground">
           {workspaceGoals.map((goal) => (
             <li key={goal} className="flex gap-2">
@@ -59,7 +70,8 @@ export function TryOnSidebar() {
             </li>
           ))}
         </ul>
-      </SectionCard>
+        </CardContent>
+      </Card>
     </div>
   )
 }
