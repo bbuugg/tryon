@@ -28,12 +28,19 @@ func init() {
 	service.RegisterTryOn(New())
 }
 
+func (s *sTryOn) GetProviderOptions(ctx context.Context) (out *model.TryOnProviderCatalogOutput, err error) {
+	return buildProviderCatalogOutput(), nil
+}
+
 func (s *sTryOn) CreateTask(ctx context.Context, in model.TryOnTaskCreateInput) (out *model.TryOnTaskCreateOutput, err error) {
 	in.Prompt = strings.TrimSpace(in.Prompt)
+	in.ProviderKey = strings.TrimSpace(in.ProviderKey)
+	in.ModelKey = strings.TrimSpace(in.ModelKey)
 	in.ModelImageName = strings.TrimSpace(in.ModelImageName)
 	in.ModelImageUrl = strings.TrimSpace(in.ModelImageUrl)
 	in.GarmentImageName = strings.TrimSpace(in.GarmentImageName)
 	in.GarmentImageUrl = strings.TrimSpace(in.GarmentImageUrl)
+	in.ProviderKey, in.ModelKey = normalizeProviderSelection(in.ProviderKey, in.ModelKey)
 
 	if err = validateCreateInput(in); err != nil {
 		return nil, err
@@ -51,6 +58,8 @@ func (s *sTryOn) CreateTask(ctx context.Context, in model.TryOnTaskCreateInput) 
 			cols.UserId:           in.UserId,
 			cols.Status:           consts.TryOnTaskStatusPending,
 			cols.Prompt:           in.Prompt,
+			cols.ProviderKey:      in.ProviderKey,
+			cols.ModelKey:         in.ModelKey,
 			cols.GarmentType:      in.GarmentType,
 			cols.FitPriority:      in.FitPriority,
 			cols.Strength:         in.Strength,
@@ -284,12 +293,16 @@ func buildTaskListModel(ctx context.Context, in model.TryOnTaskListInput) *gdb.M
 }
 
 func buildTaskListItemOutput(task *entity.AiTryOnTask) *model.TryOnTaskListItemOutput {
+	providerKey, modelKey := normalizeProviderSelection(task.ProviderKey, task.ModelKey)
+
 	return &model.TryOnTaskListItemOutput{
 		TaskId:           task.Id,
 		TaskNo:           task.TaskNo,
 		UserId:           task.UserId,
 		Status:           task.Status,
 		Prompt:           task.Prompt,
+		ProviderKey:      providerKey,
+		ModelKey:         modelKey,
 		GarmentType:      task.GarmentType,
 		FitPriority:      task.FitPriority,
 		Strength:         task.Strength,
@@ -317,12 +330,16 @@ func buildTaskDetailOutput(task *entity.AiTryOnTask, assets []*entity.AiTryOnAss
 		})
 	}
 
+	providerKey, modelKey := normalizeProviderSelection(task.ProviderKey, task.ModelKey)
+
 	return &model.TryOnTaskDetailOutput{
 		TaskId:           task.Id,
 		TaskNo:           task.TaskNo,
 		UserId:           task.UserId,
 		Status:           task.Status,
 		Prompt:           task.Prompt,
+		ProviderKey:      providerKey,
+		ModelKey:         modelKey,
 		GarmentType:      task.GarmentType,
 		FitPriority:      task.FitPriority,
 		Strength:         task.Strength,
@@ -350,6 +367,9 @@ func validateCreateInput(in model.TryOnTaskCreateInput) error {
 	}
 	if in.GarmentImageUrl == "" {
 		return gerror.New("服装图地址不能为空")
+	}
+	if _, _, err := resolveProviderModel(in.ProviderKey, in.ModelKey); err != nil {
+		return err
 	}
 	if !isValidGarmentType(in.GarmentType) {
 		return gerror.New("非法服装类型")

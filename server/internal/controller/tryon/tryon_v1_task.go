@@ -16,10 +16,40 @@ func (c *ControllerV1) UploadFile(ctx context.Context, req *v1.UploadFileReq) (r
 	return &v1.UploadFileRes{AssetType: out.AssetType, FileName: out.FileName, FileUrl: out.FileUrl}, nil
 }
 
+func (c *ControllerV1) GetProviderOptions(ctx context.Context, req *v1.GetProviderOptionsReq) (res *v1.GetProviderOptionsRes, err error) {
+	out, err := service.TryOn().GetProviderOptions(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	list := make([]*v1.TryOnProviderOptionDTO, 0, len(out.List))
+	for _, item := range out.List {
+		models := make([]*v1.TryOnModelOptionDTO, 0, len(item.Models))
+		for _, modelItem := range item.Models {
+			models = append(models, &v1.TryOnModelOptionDTO{
+				ModelKey:    modelItem.ModelKey,
+				Label:       modelItem.Label,
+				Description: modelItem.Description,
+			})
+		}
+
+		list = append(list, &v1.TryOnProviderOptionDTO{
+			ProviderKey: item.ProviderKey,
+			Label:       item.Label,
+			Description: item.Description,
+			Models:      models,
+		})
+	}
+
+	return &v1.GetProviderOptionsRes{List: list}, nil
+}
+
 func (c *ControllerV1) CreateTask(ctx context.Context, req *v1.CreateTaskReq) (res *v1.CreateTaskRes, err error) {
 	out, err := service.TryOn().CreateTask(ctx, model.TryOnTaskCreateInput{
 		UserId:           req.UserId,
 		Prompt:           req.Prompt,
+		ProviderKey:      req.ProviderKey,
+		ModelKey:         req.ModelKey,
 		GarmentType:      req.GarmentType,
 		FitPriority:      req.FitPriority,
 		Strength:         req.Strength,
@@ -55,6 +85,8 @@ func (c *ControllerV1) GetTaskDetail(ctx context.Context, req *v1.GetTaskDetailR
 		UserId:           out.UserId,
 		Status:           out.Status,
 		Prompt:           out.Prompt,
+		ProviderKey:      out.ProviderKey,
+		ModelKey:         out.ModelKey,
 		GarmentType:      out.GarmentType,
 		FitPriority:      out.FitPriority,
 		Strength:         out.Strength,
@@ -92,6 +124,8 @@ func (c *ControllerV1) GetTaskList(ctx context.Context, req *v1.GetTaskListReq) 
 			UserId:           item.UserId,
 			Status:           item.Status,
 			Prompt:           item.Prompt,
+			ProviderKey:      item.ProviderKey,
+			ModelKey:         item.ModelKey,
 			GarmentType:      item.GarmentType,
 			FitPriority:      item.FitPriority,
 			Strength:         item.Strength,

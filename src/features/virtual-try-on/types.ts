@@ -20,8 +20,23 @@ export type TryOnPreset = {
   strength: number
 }
 
+export type TryOnModelOption = {
+  modelKey: string
+  label: string
+  description: string
+}
+
+export type TryOnProviderOption = {
+  providerKey: string
+  label: string
+  description: string
+  models: TryOnModelOption[]
+}
+
 export type TryOnFormState = {
   prompt: string
+  providerKey: string
+  modelKey: string
   garmentType: GarmentType
   fitPriority: FitPriority
   strength: number
@@ -59,6 +74,8 @@ export type TryOnTaskDetail = {
   userId: number
   status: TryOnTaskStatus
   prompt: string
+  providerKey: string
+  modelKey: string
   garmentType: GarmentType
   fitPriority: FitPriority
   strength: number
@@ -82,6 +99,8 @@ export type TryOnTaskListItem = {
   userId: number
   status: TryOnTaskStatus
   prompt: string
+  providerKey: string
+  modelKey: string
   garmentType: GarmentType
   fitPriority: FitPriority
   strength: number

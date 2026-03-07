@@ -121,28 +121,32 @@ func processGenerateMessage(ctx context.Context, message model.TryOnGenerateMess
 	if task.Status == consts.TryOnTaskStatusSucceeded || task.Status == consts.TryOnTaskStatusFailed {
 		return nil
 	}
+	task.ProviderKey, task.ModelKey = normalizeProviderSelection(task.ProviderKey, task.ModelKey)
+	provider, modelItem, err := resolveProviderModel(task.ProviderKey, task.ModelKey)
+	if err != nil {
+		return err
+	}
 
 	_, err = service.TryOn().CallbackTask(ctx, model.TryOnTaskCallbackInput{
 		TaskId:        message.TaskId,
 		Status:        consts.TryOnTaskStatusProcessing,
-		ResultSummary: "RabbitMQ worker 已接单，正在执行试衣生成流程...",
+		ResultSummary: fmt.Sprintf("RabbitMQ worker 已接单，正在调用 %s/%s 执行试衣生成流程...", provider.ProviderKey, modelItem.ModelKey),
 	})
 	if err != nil {
 		return err
 	}
 
-	time.Sleep(2 * time.Second)
-
-	resultImageUrl := task.ModelImageUrl
-	resultImageName := buildResultImageName(task.ModelImageName)
-	resultSummary := fmt.Sprintf("队列任务已完成：已基于素材 %s 和 %s 完成 MVP 试衣流程。当前结果图先复用已上传素材占位，后续可在 worker 中接入真实 AI 模型输出。", task.ModelImageName, task.GarmentImageName)
+	result, err := provider.Adapter.Generate(ctx, &task, modelItem)
+	if err != nil {
+		return err
+	}
 
 	_, err = service.TryOn().CallbackTask(ctx, model.TryOnTaskCallbackInput{
 		TaskId:          message.TaskId,
 		Status:          consts.TryOnTaskStatusSucceeded,
-		ResultImageName: resultImageName,
-		ResultImageUrl:  resultImageUrl,
-		ResultSummary:   resultSummary,
+		ResultImageName: result.ResultImageName,
+		ResultImageUrl:  result.ResultImageUrl,
+		ResultSummary:   result.ResultSummary,
 	})
 	return err
 }

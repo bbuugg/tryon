@@ -94,6 +94,8 @@ export function PreviewPanel({
         </CardHeader>
         <CardContent>
         <dl className="space-y-3 text-sm">
+          <Row label="AI 服务商" value={formState.providerKey} />
+          <Row label="AI 模型" value={formState.modelKey} />
           <Row label="服装类型" value={garmentTypeLabels[formState.garmentType]} />
           <Row label="生成策略" value={fitPriorityLabels[formState.fitPriority]} />
           <Row label="保留强度" value={`${formState.strength}%`} />
@@ -119,6 +121,9 @@ export function PreviewPanel({
                   <Badge variant="outline">{getHistoryStatusText(entry.status)}</Badge>
                 </div>
                 <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{entry.prompt}</p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  服务商 / 模型：{entry.providerKey} / {entry.modelKey}
+                </p>
                 <p className="mt-2 text-xs text-muted-foreground">
                   {entry.finishedAt || entry.createdAt || "刚刚创建"}
                 </p>

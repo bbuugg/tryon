@@ -4,6 +4,7 @@ import { ThreePanelWorkspace } from "@/app/layout/three-panel-workspace"
 
 import {
   createTryOnTask,
+  getTryOnProviderOptions,
   getTryOnTaskDetail,
   getTryOnTaskList,
   resolveTryOnFileUrl,
@@ -14,6 +15,7 @@ import type {
   PreviewState,
   SelectedImageAsset,
   TryOnFormState,
+  TryOnProviderOption,
   TryOnTaskDetail,
   TryOnTaskListItem,
   TryOnPreset,
@@ -24,15 +26,54 @@ import { TryOnSidebar } from "./try-on-sidebar"
 
 const defaultPreset = tryOnPresets[0]
 
+const fallbackProviderOptions: TryOnProviderOption[] = [
+  {
+    providerKey: "openai",
+    label: "OpenAI",
+    description: "默认内置服务商",
+    models: [
+      {
+        modelKey: "v3",
+        label: "V3",
+        description: "默认内置模型",
+      },
+    ],
+  },
+]
+
+const initialProviderOption = fallbackProviderOptions[0]
+const initialModelOption = initialProviderOption.models[0]
+
 const initialFormState: TryOnFormState = {
   prompt: defaultPreset.prompt,
+  providerKey: initialProviderOption.providerKey,
+  modelKey: initialModelOption.modelKey,
   garmentType: defaultPreset.garmentType,
   fitPriority: defaultPreset.fitPriority,
   strength: defaultPreset.strength,
 }
 
+function normalizeFormSelection(formState: TryOnFormState, providerOptions: TryOnProviderOption[]) {
+  const providers = providerOptions.length > 0 ? providerOptions : fallbackProviderOptions
+  const provider =
+    providers.find((item) => item.providerKey === formState.providerKey) ??
+    providers[0] ??
+    initialProviderOption
+  const model =
+    provider.models.find((item) => item.modelKey === formState.modelKey) ??
+    provider.models[0] ??
+    initialModelOption
+
+  return {
+    ...formState,
+    providerKey: provider.providerKey,
+    modelKey: model.modelKey,
+  }
+}
+
 export function VirtualTryOnPage() {
   const [formState, setFormState] = useState(initialFormState)
+  const [providerOptions, setProviderOptions] = useState<TryOnProviderOption[]>(fallbackProviderOptions)
   const [modelAsset, setModelAsset] = useState<SelectedImageAsset | null>(null)
   const [garmentAsset, setGarmentAsset] = useState<SelectedImageAsset | null>(null)
   const [preview, setPreview] = useState<PreviewState>({
@@ -42,6 +83,10 @@ export function VirtualTryOnPage() {
   })
   const [history, setHistory] = useState<TryOnTaskListItem[]>([])
   const pollTimerRef = useRef<number | null>(null)
+
+  const currentProvider =
+    providerOptions.find((item) => item.providerKey === formState.providerKey) ?? providerOptions[0]
+  const currentModelOptions = currentProvider?.models ?? []
 
   async function refreshHistory() {
     try {
@@ -55,17 +100,24 @@ export function VirtualTryOnPage() {
   useEffect(() => {
     let cancelled = false
 
-    void getTryOnTaskList(5)
-      .then((response) => {
-        if (!cancelled) {
-          setHistory(response.list)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setHistory([])
-        }
-      })
+	    void Promise.allSettled([getTryOnTaskList(5), getTryOnProviderOptions()]).then((results) => {
+	      if (cancelled) {
+	        return
+	      }
+
+	      const [historyResult, providerResult] = results
+
+	      if (historyResult.status === "fulfilled") {
+	        setHistory(historyResult.value.list)
+	      } else {
+	        setHistory([])
+	      }
+
+	      if (providerResult.status === "fulfilled" && providerResult.value.list.length > 0) {
+	        setProviderOptions(providerResult.value.list)
+	        setFormState((current) => normalizeFormSelection(current, providerResult.value.list))
+	      }
+	    })
 
     return () => {
       cancelled = true
@@ -101,16 +153,22 @@ export function VirtualTryOnPage() {
   }, [garmentAsset?.previewUrl])
 
   const handleFormChange = (patch: Partial<TryOnFormState>) => {
-    setFormState((current) => ({ ...current, ...patch }))
+	  setFormState((current) => normalizeFormSelection({ ...current, ...patch }, providerOptions))
   }
 
   const handleApplyPreset = (preset: TryOnPreset) => {
-    setFormState({
-      prompt: preset.prompt,
-      garmentType: preset.garmentType,
-      fitPriority: preset.fitPriority,
-      strength: preset.strength,
-    })
+	  setFormState((current) =>
+	    normalizeFormSelection(
+	      {
+	        ...current,
+	        prompt: preset.prompt,
+	        garmentType: preset.garmentType,
+	        fitPriority: preset.fitPriority,
+	        strength: preset.strength,
+	      },
+	      providerOptions,
+	    ),
+	  )
   }
 
   const handleAssetChange = (slot: "model" | "garment", file: File | null) => {
@@ -243,6 +301,8 @@ export function VirtualTryOnPage() {
 
       const createdTask = await createTryOnTask({
         prompt: formState.prompt.trim(),
+	        providerKey: formState.providerKey,
+	        modelKey: formState.modelKey,
         garmentType: formState.garmentType,
         fitPriority: formState.fitPriority,
         strength: formState.strength,
@@ -292,6 +352,8 @@ export function VirtualTryOnPage() {
         <div className="mx-auto w-full xl:mx-0 xl:max-w-[560px] 2xl:max-w-[600px]">
           <TryOnForm
             formState={formState}
+	            providerOptions={providerOptions}
+	            modelOptions={currentModelOptions}
             modelAsset={modelAsset}
             garmentAsset={garmentAsset}
             isGenerating={isBusy}

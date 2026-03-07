@@ -1,4 +1,10 @@
-import type { GarmentType, FitPriority, TryOnTaskDetail, TryOnTaskListItem } from "../types"
+import type {
+  GarmentType,
+  FitPriority,
+  TryOnProviderOption,
+  TryOnTaskDetail,
+  TryOnTaskListItem,
+} from "../types"
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? ""
 
@@ -10,6 +16,8 @@ type ApiEnvelope<T> = {
 
 type CreateTaskPayload = {
   prompt: string
+  providerKey: string
+  modelKey: string
   garmentType: GarmentType
   fitPriority: FitPriority
   strength: number
@@ -36,6 +44,10 @@ type ListTaskResponse = {
   total: number
   page: number
   pageSize: number
+}
+
+type ProviderOptionsResponse = {
+  list: TryOnProviderOption[]
 }
 
 function buildUrl(path: string) {
@@ -70,6 +82,10 @@ export async function uploadTryOnFile(file: File, assetType: "model" | "garment"
     method: "POST",
     body: formData,
   })
+}
+
+export async function getTryOnProviderOptions() {
+  return request<ProviderOptionsResponse>("/try-on/provider/options")
 }
 
 export async function createTryOnTask(payload: CreateTaskPayload) {

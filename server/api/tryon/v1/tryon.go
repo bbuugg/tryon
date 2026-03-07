@@ -13,10 +13,20 @@ type UploadFileRes struct {
 	FileUrl   string `json:"fileUrl"`
 }
 
+type GetProviderOptionsReq struct {
+	g.Meta `path:"/try-on/provider/options" tags:"TryOn" method:"get" summary:"获取AI服务商与模型选项"`
+}
+
+type GetProviderOptionsRes struct {
+	List []*TryOnProviderOptionDTO `json:"list"`
+}
+
 type CreateTaskReq struct {
 	g.Meta           `path:"/try-on/task/create" tags:"TryOn" method:"post" summary:"创建AI试衣任务"`
 	UserId           int64  `json:"userId" dc:"用户ID，当前未接鉴权时可选传"`
 	Prompt           string `json:"prompt" v:"required#提示词不能为空" dc:"试衣提示词"`
+	ProviderKey      string `json:"providerKey" dc:"服务商标识，例如 openai"`
+	ModelKey         string `json:"modelKey" dc:"模型标识，例如 v3"`
 	GarmentType      string `json:"garmentType" v:"required#服装类型不能为空" dc:"服装类型：tops/outerwear/dress/bottoms"`
 	FitPriority      string `json:"fitPriority" v:"required#试衣策略不能为空" dc:"试衣策略：fidelity/balanced/stylized"`
 	Strength         int    `json:"strength" v:"required#服装强度不能为空" dc:"服装保留强度，0-100"`
@@ -43,6 +53,8 @@ type GetTaskDetailRes struct {
 	UserId           int64            `json:"userId"`
 	Status           string           `json:"status"`
 	Prompt           string           `json:"prompt"`
+	ProviderKey      string           `json:"providerKey"`
+	ModelKey         string           `json:"modelKey"`
 	GarmentType      string           `json:"garmentType"`
 	FitPriority      string           `json:"fitPriority"`
 	Strength         int              `json:"strength"`
@@ -96,12 +108,27 @@ type TryOnAssetDTO struct {
 	FileUrl   string `json:"fileUrl"`
 }
 
+type TryOnProviderOptionDTO struct {
+	ProviderKey string                 `json:"providerKey"`
+	Label       string                 `json:"label"`
+	Description string                 `json:"description"`
+	Models      []*TryOnModelOptionDTO `json:"models"`
+}
+
+type TryOnModelOptionDTO struct {
+	ModelKey    string `json:"modelKey"`
+	Label       string `json:"label"`
+	Description string `json:"description"`
+}
+
 type TryOnTaskListItem struct {
 	TaskId           int64  `json:"taskId"`
 	TaskNo           string `json:"taskNo"`
 	UserId           int64  `json:"userId"`
 	Status           string `json:"status"`
 	Prompt           string `json:"prompt"`
+	ProviderKey      string `json:"providerKey"`
+	ModelKey         string `json:"modelKey"`
 	GarmentType      string `json:"garmentType"`
 	FitPriority      string `json:"fitPriority"`
 	Strength         int    `json:"strength"`
