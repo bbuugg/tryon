@@ -29,6 +29,7 @@ import { TryOnForm } from "./try-on-form"
 
 const defaultPreset = tryOnPresets[0]
 const loginRequiredMessage = "请先登录后再上传素材并生成试穿效果。"
+const taskCostPoints = 100
 
 const initialFormState: TryOnFormState = {
   prompt: defaultPreset.prompt,
@@ -78,7 +79,7 @@ export function VirtualTryOnPage() {
   const { pathname, search, hash } = useLocation()
   const redirectURI = `${pathname}${search}${hash}` || "/try-on"
   const loginUrl = createPassportLoginUrl(redirectURI)
-  const { isLoggedIn, isSessionLoading, refreshSession } = useSessionStore()
+  const { sessionUser, isLoggedIn, isSessionLoading, refreshSession } = useSessionStore()
   const [formState, setFormState] = useState(initialFormState)
   const [catalogState, setCatalogState] = useState<ProviderCatalogState>({ status: "loading" })
   const [modelAsset, setModelAsset] = useState<SelectedImageAsset | null>(null)
@@ -95,6 +96,8 @@ export function VirtualTryOnPage() {
   const currentProvider =
     providerOptions.find((item) => item.providerKey === formState.providerKey) ?? providerOptions[0]
   const currentModelOptions = currentProvider?.models ?? []
+  const currentPoints = sessionUser?.points ?? 0
+  const insufficientPointsMessage = `积分不足（当前 ${currentPoints}，需要 ${taskCostPoints}）`
 
   const applyTaskDetailToForm = (detail: TryOnTaskDetail) => {
     setFormState((current) =>
@@ -372,6 +375,17 @@ export function VirtualTryOnPage() {
       return
     }
 
+    if (currentPoints < taskCostPoints) {
+      setPreview({
+        status: "failed",
+        summary: insufficientPointsMessage,
+        lastGeneratedAt: null,
+        failReason: insufficientPointsMessage,
+        resultImageUrl: null,
+      })
+      return
+    }
+
     if (pollTimerRef.current) {
       window.clearTimeout(pollTimerRef.current)
     }
@@ -482,6 +496,8 @@ export function VirtualTryOnPage() {
       ? "正在同步 Passport 登录态..."
       : !isLoggedIn
         ? "请先登录后上传模特图、服饰图，并生成个人试穿记录。"
+        : currentPoints < taskCostPoints
+          ? insufficientPointsMessage
         : preview.status === "failed"
           ? preview.summary
           : "先上传两张素材图，再生成首版 AI 试穿预览。"
