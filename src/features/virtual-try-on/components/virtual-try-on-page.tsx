@@ -23,7 +23,6 @@ import type {
 } from "../types"
 import { PreviewPanel } from "./preview-panel"
 import { TryOnForm } from "./try-on-form"
-import { TryOnSidebar } from "./try-on-sidebar"
 
 const defaultPreset = tryOnPresets[0]
 
@@ -340,7 +339,6 @@ export function VirtualTryOnPage() {
 
   return (
     <ThreePanelWorkspace
-      sidebar={<TryOnSidebar />}
       main={
         <div className="mx-auto w-full xl:mx-0 xl:max-w-[560px] 2xl:max-w-[600px]">
           <TryOnForm

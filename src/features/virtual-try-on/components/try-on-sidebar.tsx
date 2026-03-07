@@ -1,5 +1,7 @@
-import { Clock3, Coins, Layers3, Shirt, Sparkles } from "lucide-react"
+import { Coins } from "lucide-react"
+import { NavLink } from "react-router-dom"
 
+import { appNavItems } from "@/app/navigation"
 import { Badge } from "@/components/ui/badge"
 import {
   Card,
@@ -7,21 +9,9 @@ import {
 } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
-import { featureNavItems } from "../data/mock"
-
-const iconMap = {
-  "virtual-try-on": Sparkles,
-  wardrobe: Shirt,
-  history: Clock3,
-  studio: Layers3,
-}
-
-// Currently active feature — in the future this would be driven by routing
-const ACTIVE_KEY = "virtual-try-on"
-
 export function TryOnSidebar() {
   return (
-    <div className="space-y-3 xl:sticky xl:top-[72px]">
+    <div className="space-y-3">
       {/* Credits balance */}
       <Card className="rounded-3xl border-border/80 shadow-sm">
         <CardContent className="p-4">
@@ -45,43 +35,33 @@ export function TryOnSidebar() {
           <p className="px-2 pb-1 pt-0.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground/70">
             功能
           </p>
-          {featureNavItems.map((item) => {
-            const Icon = iconMap[item.key]
-            const isActive = item.key === ACTIVE_KEY
-            const isDisabled = item.status !== "active"
+          {appNavItems.map((item) => {
+            const Icon = item.icon
 
             return (
-              <button
+              <NavLink
                 key={item.key}
-                type="button"
-                disabled={isDisabled}
-                className={cn(
-                  "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors",
-                  isActive
-                    ? "bg-primary/10 text-primary"
-                    : isDisabled
-                      ? "cursor-not-allowed opacity-50 hover:bg-transparent"
-                      : "hover:bg-muted/70",
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-xl",
+                to={item.href}
+                className={({ isActive }) =>
+                  cn(
+                    "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors",
                     isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-secondary text-secondary-foreground",
-                  )}
-                >
+                      ? "bg-primary/10 text-primary"
+                      : item.status === "planned"
+                        ? "text-muted-foreground hover:bg-muted/70"
+                        : "hover:bg-muted/70",
+                  )
+                }
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
                   <Icon className="size-4" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className={cn("text-sm font-medium", isActive && "text-primary")}>
-                      {item.title}
-                    </span>
-                    {!isActive && (
+                    <span className="text-sm font-medium">{item.title}</span>
+                    {item.status === "planned" && (
                       <Badge variant="outline" className="text-xs">
-                        规划中
+                        即将上线
                       </Badge>
                     )}
                   </span>
@@ -89,7 +69,7 @@ export function TryOnSidebar() {
                     {item.description}
                   </span>
                 </span>
-              </button>
+              </NavLink>
             )
           })}
         </CardContent>
