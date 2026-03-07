@@ -121,8 +121,8 @@ func processGenerateMessage(ctx context.Context, message model.TryOnGenerateMess
 	if task.Status == consts.TryOnTaskStatusSucceeded || task.Status == consts.TryOnTaskStatusFailed {
 		return nil
 	}
-	task.ProviderKey, task.ModelKey = normalizeProviderSelection(task.ProviderKey, task.ModelKey)
-	provider, modelItem, err := resolveProviderModel(task.ProviderKey, task.ModelKey)
+	task.ProviderKey, task.ModelKey = normalizeStoredProviderSelection(task.ProviderKey, task.ModelKey)
+	provider, modelItem, err := resolveProviderModel(ctx, task.ProviderKey, task.ModelKey)
 	if err != nil {
 		return err
 	}
@@ -130,13 +130,13 @@ func processGenerateMessage(ctx context.Context, message model.TryOnGenerateMess
 	_, err = service.TryOn().CallbackTask(ctx, model.TryOnTaskCallbackInput{
 		TaskId:        message.TaskId,
 		Status:        consts.TryOnTaskStatusProcessing,
-		ResultSummary: fmt.Sprintf("RabbitMQ worker 已接单，正在调用 %s/%s 执行试衣生成流程...", provider.ProviderKey, modelItem.ModelKey),
+		ResultSummary: fmt.Sprintf("RabbitMQ worker 已接单，正在调用 %s/%s 执行试衣生成流程...", provider.Provider.ProviderKey, modelItem.ModelKey),
 	})
 	if err != nil {
 		return err
 	}
 
-	result, err := provider.Adapter.Generate(ctx, &task, modelItem)
+	result, err := provider.Adapter.Generate(ctx, &task, provider.Provider, modelItem)
 	if err != nil {
 		return err
 	}

@@ -15,6 +15,8 @@ type AiTryOnTask struct {
 	UserId           uint64      `json:"userId"           orm:"user_id"            description:"用户ID"`                                     // 用户ID
 	Status           string      `json:"status"           orm:"status"             description:"任务状态：pending/processing/succeeded/failed"` // 任务状态：pending/processing/succeeded/failed
 	Prompt           string      `json:"prompt"           orm:"prompt"             description:"试衣提示词"`                                    // 试衣提示词
+	ProviderKey      string      `json:"providerKey"      orm:"provider_key"       description:"服务商标识"`                                    // 服务商标识
+	ModelKey         string      `json:"modelKey"         orm:"model_key"          description:"模型标识"`                                     // 模型标识
 	GarmentType      string      `json:"garmentType"      orm:"garment_type"       description:"服装类型"`                                     // 服装类型
 	FitPriority      string      `json:"fitPriority"      orm:"fit_priority"       description:"试衣优先策略"`                                   // 试衣优先策略
 	Strength         uint        `json:"strength"         orm:"strength"           description:"服装保留强度，范围0-100"`                           // 服装保留强度，范围0-100

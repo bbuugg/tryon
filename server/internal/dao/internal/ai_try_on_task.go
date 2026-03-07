@@ -26,6 +26,8 @@ type AiTryOnTaskColumns struct {
 	UserId           string // 用户ID
 	Status           string // 任务状态：pending/processing/succeeded/failed
 	Prompt           string // 试衣提示词
+	ProviderKey      string // 服务商标识
+	ModelKey         string // 模型标识
 	GarmentType      string // 服装类型
 	FitPriority      string // 试衣优先策略
 	Strength         string // 服装保留强度，范围0-100
@@ -50,6 +52,8 @@ var aiTryOnTaskColumns = AiTryOnTaskColumns{
 	UserId:           "user_id",
 	Status:           "status",
 	Prompt:           "prompt",
+	ProviderKey:      "provider_key",
+	ModelKey:         "model_key",
 	GarmentType:      "garment_type",
 	FitPriority:      "fit_priority",
 	Strength:         "strength",

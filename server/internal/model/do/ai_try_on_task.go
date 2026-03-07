@@ -17,6 +17,8 @@ type AiTryOnTask struct {
 	UserId           any         // 用户ID
 	Status           any         // 任务状态：pending/processing/succeeded/failed
 	Prompt           any         // 试衣提示词
+	ProviderKey      any         // 服务商标识
+	ModelKey         any         // 模型标识
 	GarmentType      any         // 服装类型
 	FitPriority      any         // 试衣优先策略
 	Strength         any         // 服装保留强度，范围0-100
