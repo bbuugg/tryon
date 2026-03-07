@@ -353,7 +353,7 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-6 lg:grid-cols-2">
+        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 pb-6 lg:grid-cols-2">
           <Card className="flex min-h-0 flex-col ring-1 ring-foreground/8">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
