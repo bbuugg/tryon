@@ -62,9 +62,6 @@ func (a *volcengineTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 	if mCfg.Size == "" {
 		mCfg.Size = strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.volcengine.size", "2K").String())
 	}
-	if mCfg.OutputFormat == "" {
-		mCfg.OutputFormat = strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.volcengine.outputFormat", "png").String())
-	}
 	if mCfg.ResponseFormat == "" {
 		mCfg.ResponseFormat = strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.volcengine.responseFormat", arkmodel.GenerateImagesResponseFormatBase64).String())
 	}
