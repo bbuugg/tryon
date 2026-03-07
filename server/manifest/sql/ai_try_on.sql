@@ -1,0 +1,41 @@
+CREATE TABLE IF NOT EXISTS `ai_try_on_task` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_no` VARCHAR(32) NOT NULL COMMENT '任务编号',
+  `user_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '用户ID',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'pending' COMMENT '任务状态：pending/processing/succeeded/failed',
+  `prompt` TEXT NOT NULL COMMENT '试衣提示词',
+  `garment_type` VARCHAR(32) NOT NULL COMMENT '服装类型',
+  `fit_priority` VARCHAR(32) NOT NULL COMMENT '试衣优先策略',
+  `strength` TINYINT UNSIGNED NOT NULL DEFAULT 70 COMMENT '服装保留强度，范围0-100',
+  `model_image_name` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '模特图文件名',
+  `model_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '模特图地址',
+  `garment_image_name` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '服装图文件名',
+  `garment_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '服装图地址',
+  `result_image_name` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '结果图文件名',
+  `result_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '结果图地址',
+  `result_summary` VARCHAR(1000) NOT NULL DEFAULT '' COMMENT '结果摘要',
+  `fail_reason` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '失败原因',
+  `finished_at` DATETIME DEFAULT NULL COMMENT '完成时间',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_task_no` (`task_no`),
+  KEY `idx_user_status` (`user_id`, `status`),
+  KEY `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI试衣任务表';
+
+CREATE TABLE IF NOT EXISTS `ai_try_on_asset` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_id` BIGINT UNSIGNED NOT NULL COMMENT '任务ID',
+  `asset_type` VARCHAR(16) NOT NULL COMMENT '素材类型：model/garment/result',
+  `file_name` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '文件名',
+  `file_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '文件地址',
+  `sort` INT NOT NULL DEFAULT 0 COMMENT '排序值',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_task_id` (`task_id`),
+  KEY `idx_task_asset_type` (`task_id`, `asset_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI试衣素材表';
