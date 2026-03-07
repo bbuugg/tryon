@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS `wallet_ledger` (
   `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `order_no`       VARCHAR(64)     NOT NULL                COMMENT '流水单号',
   `user_id`        VARCHAR(36)     NOT NULL                COMMENT '用户 UUID',
-  `change_type`    VARCHAR(32)     NOT NULL                COMMENT '变动类型：register_bonus/task_deduct',
+  `change_type`    VARCHAR(32)     NOT NULL                COMMENT '变动类型：register_bonus/task_deduct/task_refund',
   `direction`      VARCHAR(8)      NOT NULL                COMMENT '方向：credit 收入 / debit 支出',
   `amount`         BIGINT          NOT NULL DEFAULT 0      COMMENT '变动金额（绝对值）',
   `balance_before` BIGINT          NOT NULL DEFAULT 0      COMMENT '变动前余额',

@@ -10,6 +10,7 @@ const (
 const (
 	WalletChangeTypeRegisterBonus = "register_bonus"
 	WalletChangeTypeTaskDeduct    = "task_deduct"
+	WalletChangeTypeTaskRefund    = "task_refund"
 
 	WalletDirectionCredit = "credit"
 	WalletDirectionDebit  = "debit"

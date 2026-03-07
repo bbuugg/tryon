@@ -154,12 +154,14 @@ func (s *sTryOn) CreateTask(ctx context.Context, in model.TryOnTaskCreateInput) 
 
 	err = publishGenerateMessage(ctx, model.TryOnGenerateMessage{TaskId: taskId})
 	if err != nil {
-		_, _ = dao.AiTryOnTask.Ctx(ctx).Data(g.Map{
-			cols.Status:     consts.TryOnTaskStatusFailed,
-			cols.FailReason: fmt.Sprintf("任务已创建，但投递RabbitMQ失败：%v", err),
-			cols.FinishedAt: gtime.Now(),
-			cols.UpdatedAt:  gtime.Now(),
-		}).Where(cols.Id, taskId).Update()
+		failReason := fmt.Sprintf("任务已创建，但投递RabbitMQ失败：%v", err)
+		if _, callbackErr := s.CallbackTask(ctx, model.TryOnTaskCallbackInput{
+			TaskId:     taskId,
+			Status:     consts.TryOnTaskStatusFailed,
+			FailReason: failReason,
+		}); callbackErr != nil {
+			return nil, gerror.Wrapf(callbackErr, "试衣任务投递失败，且失败回写退款也失败：%v", err)
+		}
 		return nil, gerror.Wrap(err, "试衣任务投递失败")
 	}
 
@@ -264,13 +266,19 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in model.TryOnTaskCallbackInp
 	now := gtime.Now()
 
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
-		count, err := tx.Model(dao.AiTryOnTask.Table()).Where(cols.Id, in.TaskId).Count()
-		if err != nil {
+		var task entity.AiTryOnTask
+		if err := tx.Model(dao.AiTryOnTask.Table()).
+			Where(cols.Id, in.TaskId).
+			LockUpdate().
+			Limit(1).
+			Scan(&task); err != nil {
 			return err
 		}
-		if count == 0 {
+		if task.Id == 0 {
 			return gerror.New("试衣任务不存在")
 		}
+
+		shouldRefund := shouldRefundTaskPoints(task.Status, in.Status)
 
 		updateData := g.Map{
 			cols.Status:          in.Status,
@@ -287,6 +295,12 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in model.TryOnTaskCallbackInp
 		_, err = tx.Model(dao.AiTryOnTask.Table()).Data(updateData).Where(cols.Id, in.TaskId).Update()
 		if err != nil {
 			return err
+		}
+
+		if shouldRefund {
+			if err = refundTryOnTaskPoints(ctx, tx, task.TaskNo, now); err != nil {
+				return err
+			}
 		}
 
 		if in.ResultImageUrl == "" {
@@ -329,6 +343,98 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in model.TryOnTaskCallbackInp
 	}
 
 	return &model.TryOnTaskCallbackOutput{TaskId: in.TaskId, Status: in.Status}, nil
+}
+
+func shouldRefundTaskPoints(currentStatus string, targetStatus string) bool {
+	if targetStatus != consts.TryOnTaskStatusFailed {
+		return false
+	}
+
+	switch currentStatus {
+	case consts.TryOnTaskStatusPending, consts.TryOnTaskStatusProcessing:
+		return true
+	default:
+		return false
+	}
+}
+
+func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *gtime.Time) error {
+	ledgerCols := dao.WalletLedger.Columns()
+	walletCols := dao.WalletAccounts.Columns()
+
+	type chargeLedgerRow struct {
+		UserId string `json:"user_id"`
+		Amount int64  `json:"amount"`
+	}
+	var chargeLedger *chargeLedgerRow
+	if err := tx.Model(dao.WalletLedger.Table()).
+		Where(ledgerCols.BizType, consts.WalletBizTypeTryOnTask).
+		Where(ledgerCols.BizId, taskNo).
+		Where(ledgerCols.ChangeType, consts.WalletChangeTypeTaskDeduct).
+		Limit(1).
+		Scan(&chargeLedger); err != nil {
+		return err
+	}
+	if chargeLedger == nil || strings.TrimSpace(chargeLedger.UserId) == "" {
+		return gerror.New("未找到试穿任务扣费记录")
+	}
+
+	refundCount, err := tx.Model(dao.WalletLedger.Table()).
+		Where(ledgerCols.BizType, consts.WalletBizTypeTryOnTask).
+		Where(ledgerCols.BizId, taskNo).
+		Where(ledgerCols.ChangeType, consts.WalletChangeTypeTaskRefund).
+		Count()
+	if err != nil {
+		return err
+	}
+	if refundCount > 0 {
+		return nil
+	}
+
+	type walletRow struct {
+		Balance int64 `json:"balance"`
+	}
+	var wallet *walletRow
+	if err = tx.Model(dao.WalletAccounts.Table()).
+		Where(walletCols.UserId, chargeLedger.UserId).
+		LockUpdate().
+		Fields(walletCols.Balance).
+		Limit(1).
+		Scan(&wallet); err != nil {
+		return err
+	}
+	if wallet == nil {
+		return gerror.New("用户钱包不存在，无法返还积分")
+	}
+
+	refundAmount := chargeLedger.Amount
+	if refundAmount <= 0 {
+		refundAmount = consts.WalletTaskCostAmount
+	}
+	balanceBefore := wallet.Balance
+	balanceAfter := balanceBefore + refundAmount
+
+	if _, err = tx.Model(dao.WalletAccounts.Table()).
+		Where(walletCols.UserId, chargeLedger.UserId).
+		Increment(walletCols.Balance, refundAmount); err != nil {
+		return err
+	}
+
+	ledgerOrderNo := uuid.Must(uuid.NewV7()).String()
+	_, err = tx.Model(dao.WalletLedger.Table()).Insert(g.Map{
+		ledgerCols.OrderNo:       ledgerOrderNo,
+		ledgerCols.UserId:        chargeLedger.UserId,
+		ledgerCols.ChangeType:    consts.WalletChangeTypeTaskRefund,
+		ledgerCols.Direction:     consts.WalletDirectionCredit,
+		ledgerCols.Amount:        refundAmount,
+		ledgerCols.BalanceBefore: balanceBefore,
+		ledgerCols.BalanceAfter:  balanceAfter,
+		ledgerCols.BizType:       consts.WalletBizTypeTryOnTask,
+		ledgerCols.BizId:         taskNo,
+		ledgerCols.CreatedAt:     now,
+		ledgerCols.UpdatedAt:     now,
+	})
+	return err
 }
 
 func buildTaskListModel(ctx context.Context, in model.TryOnTaskListInput) *gdb.Model {
