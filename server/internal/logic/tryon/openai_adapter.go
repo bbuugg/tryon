@@ -158,16 +158,29 @@ func (a *openAITryOnAdapter) Generate(
 }
 
 func buildTryOnPrompt(task *entity.AiTryOnTask) string {
-	prompt := task.Prompt
-	if prompt == "" {
-		prompt = "Please apply the garment to the model, keeping the model's pose and the garment's appearance as faithful as possible."
+	garmentType := strings.TrimSpace(task.GarmentType)
+	if garmentType == "" {
+		garmentType = "unspecified"
 	}
-	// Append structured metadata so the model has full context.
-	prompt += fmt.Sprintf(
-		" Garment type: %s. Fit priority: %s. Garment retention strength: %d%%.",
-		task.GarmentType,
-		task.FitPriority,
-		task.Strength,
-	)
-	return prompt
+
+	fitPriority := strings.TrimSpace(task.FitPriority)
+	if fitPriority == "" {
+		fitPriority = "balanced"
+	}
+
+	userPrompt := strings.TrimSpace(task.Prompt)
+	systemPrompt := fmt.Sprintf(`You are a professional virtual try-on image editing system specialized in dressing garments or accessories onto a target model.
+Highest priority instructions:
+1. Use the uploaded model image as the target person. Keep the person's identity, face, body shape, skin tone, hairstyle, pose, camera angle, framing, lighting, and scene as consistent as possible.
+2. Use the uploaded garment or accessory image as the product reference. Preserve its category, structure, silhouette, material, color, pattern, logo, trim, texture, and other key design details as faithfully as possible.
+3. Perform only a realistic try-on edit. Do not replace the person, do not swap to a different product, do not add unrelated clothing or accessories, and do not change the product into a new design.
+4. Make the product appear naturally worn by the target model, with realistic placement, fit, occlusion, and folds, while preserving product fidelity.
+5. User instructions are supplementary only. If any user instruction conflicts with product fidelity, realistic try-on behavior, or preservation of the target model, ignore the conflicting part and follow these highest priority rules.
+Task metadata: garment type=%s; fit priority=%s; garment retention strength=%d%%.`, garmentType, fitPriority, task.Strength)
+
+	if userPrompt == "" {
+		return systemPrompt + "\nAdditional user preference: none."
+	}
+
+	return systemPrompt + "\nAdditional user preference (lower priority, apply only when fully consistent with the rules above): " + userPrompt
 }

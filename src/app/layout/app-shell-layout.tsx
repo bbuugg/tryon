@@ -82,7 +82,7 @@ function AppSidebarContent({
           <Sparkles className="size-5" />
         </span>
         <div>
-          <p className="text-sm font-semibold tracking-tight">AI Clothing</p>
+          <p className="text-sm font-semibold tracking-tight">AI Try On</p>
           <p className="text-xs text-muted-foreground">虚拟试衣工作台</p>
         </div>
       </div>
@@ -217,7 +217,7 @@ export function AppShellLayout() {
                     <SheetHeader className="sr-only">
                       <SheetTitle>导航菜单</SheetTitle>
                       <SheetDescription>
-                        切换 AI Clothing 的功能页面
+                        切换 AI Try On 的功能页面
                       </SheetDescription>
                     </SheetHeader>
                     <AppSidebarContent

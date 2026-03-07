@@ -1,343 +1,430 @@
+## AI Try On / AI 试衣项目参考 README
 
-## 项目功能总结
+这是一个面向 **AI 试衣 / AI 换衣** 场景的前后端分离项目，当前已经具备完整的 MVP 主链路：
 
-这是一个面向 **AI 试衣 / AI 换衣** 的前后端分离项目，目前已经完成了一版 MVP 基础链路。
+- 前端上传模特图与服装图
+- 选择服务商 / 模型 / 试穿参数
+- 创建 AI 试衣任务
+- RabbitMQ 异步消费生成
+- 查询任务详情与历史记录
+- 展示最终结果图并支持预览
+- 基于登录态展示当前用户与积分余额
 
-### 前端功能
-前端是一个三栏式 AI 试衣工作台：
+项目当前重点不仅是“能跑通”，还已经具备后续扩展到多模型、多服务商、用户积分体系和更完整运营后台的基础结构。
 
-- **左栏：功能菜单**
-  - 当前主功能是 `AI 试穿`
-  - 结构上已预留未来扩展，如衣橱、历史、工作室等
+---
 
-- **中栏：输入区**
+## 1. 技术栈
+
+### 前端
+
+- React 19
+- TypeScript
+- Vite 7
+- Tailwind CSS 4
+- `react-router`
+- shadcn/ui + Radix UI
+- lucide-react
+
+### 后端
+
+- Go 1.24
+- GoFrame v2
+- MySQL
+- RabbitMQ
+- OAuth2 登录
+- OpenAI 图像能力接入
+- Volcengine Ark 图像能力接入
+
+---
+
+## 2. 当前已实现能力
+
+### 2.1 前端体验
+
+- 公共应用壳布局
+  - 左侧功能菜单
+  - 顶部 sticky 导航
+  - 右上角登录 / 用户信息 / 退出登录
+  - 基于路由切换内容区
+- AI 试衣主工作台
   - 上传模特图
   - 上传服装图
-  - 输入试穿提示词
-  - 选择服装类型
-  - 选择生成策略
-  - 调整服装保留强度
-  - 使用快速预设一键填充参数
+  - 图片即时预览
+  - 提示词输入
+  - 服装类型选择
+  - 试穿策略选择
+  - 强度调节
+  - 快速预设
+- 结果展示增强
+  - 结果图使用 `object-contain`
+  - 点击结果图可大图预览
+  - 最近历史记录展示缩略图与状态
+  - 点击历史记录可回填表单
+  - 历史结果也可回填到右侧预览区
+  - 历史素材支持直接再次生成，不强制重新上传本地文件
+- 移动端适配
+  - 左侧菜单抽屉化
+  - 上传卡片在手机端保持一行两列
 
-- **右栏：预览区**
-  - 展示当前上传素材
-  - 展示任务状态
-  - 展示生成摘要
-  - 展示最终结果图
-  - 展示最近任务历史
+### 2.2 后端能力
 
-### 后端功能
-后端基于 GoFrame v2，已经完成 AI 试衣任务的核心接口：
+- Passport 登录链路
+  - `/login`
+  - `/login/callback`
+  - `/logout`
+  - `/api/passport/me`
+- AI 试衣业务能力
+  - 图片上传
+  - provider/model 选项查询
+  - provider/model 管理接口
+  - 任务创建
+  - 任务详情查询
+  - 任务列表查询
+  - 任务回调更新
+- 任务异步处理
+  - 创建任务后投递 RabbitMQ
+  - Worker 消费消息并执行生成
+  - 统一回写状态、结果图、摘要、失败原因
+- Provider / Model 架构
+  - 服务商与模型存数据库
+  - 默认模型从数据库读取
+  - 不再做静默 fallback
+  - 当前已接入 `openai` 与 `volcengine`
+- 用户与积分体系
+  - 当前登录用户查询
+  - 钱包余额读取
+  - 创建试衣任务时自动扣减积分
+  - 账本记录积分流水
 
-- **图片上传**
-  - 上传模特图 / 服装图
-  - 校验图片类型、大小、扩展名
-  - 保存到本地静态目录并返回访问 URL
+---
 
-- **任务创建**
-  - 前端先上传素材
-  - 再创建试衣任务
-  - 保存任务和素材记录到数据库
+## 3. 业务规则
 
-- **异步生成**
-  - 创建任务后，将任务投递到 RabbitMQ
-  - Worker 消费消息并执行试衣生成流程
-  - 当前是 MVP 占位实现，结果图先复用上传素材，便于打通链路
-  - 后续可替换成真实 AI 模型推理
+### 3.1 积分规则
 
-- **任务查询**
-  - 查询任务详情
-  - 查询任务列表
-  - 回写任务状态和结果
+- 每次创建试衣任务固定扣减 **100** 积分
+- 常量定义位置：`server/internal/consts/consts.go`
+- 常量名：`WalletTaskCostAmount`
 
-### 当前状态流转
-任务状态：
+### 3.2 任务状态
 
-- `pending`：已创建，待消费
+- `pending`：已创建，等待消费
 - `processing`：Worker 处理中
 - `succeeded`：生成成功
 - `failed`：生成失败
 
-整体链路已经是：
+### 3.3 路由约定
 
-- 上传图片
-- 创建任务
-- RabbitMQ 异步处理
-- 状态回写
-- 前端轮询展示结果
+- 登录相关接口保留根路径：
+  - `/login`
+  - `/login/callback`
+  - `/logout`
+- 其他业务接口统一走 `/api/...`
 
 ---
 
-## 项目结构总结
+## 4. 默认内置 Provider / Model
 
-### 前端结构
-前端采用 **feature-first** 的组织方式，便于后续扩展更多 AI 能力。
+当前 SQL 中内置了两组默认能力：
 
-#### 主要目录职责
-- `src/app`
-  - 放页面级布局和应用壳
-  - 例如三栏工作区布局
+### OpenAI
 
-- `src/features/virtual-try-on`
-  - AI 试衣功能主目录
-  - 包含组件、类型、接口请求、模拟数据等
-  - 这是当前最核心的业务模块
+- provider key: `openai`
+- default model key: `v3`
 
-- `src/components/ui`
-  - `shadcn/ui` 基础通用组件
-  - 如 `Card`、`Badge`、`Select`、`Slider`、`Textarea`
+### Volcengine
 
-- `src/lib`
-  - 公共工具函数
-  - 如类名合并工具等
+- provider key: `volcengine`
+- default model key: `seedream-4-5`
+- 默认模型配置：
 
-### 后端结构
-后端遵循 **GoFrame v2 标准分层**。
+```json
+{
+  "model": "doubao-seedream-4-5-251128",
+  "size": "2K",
+  "outputFormat": "png",
+  "responseFormat": "b64_json",
+  "watermark": false
+}
+```
 
-#### 主要目录职责
-- `server/api`
-  - 对外接口定义
-  - 定义 `Req/Res`
+---
 
-- `server/internal/controller`
-  - HTTP 控制器
-  - 参数接收与 service 调用
+## 5. Provider / Model 配置示例
 
-- `server/internal/service`
-  - 服务接口定义
-  - 逻辑层对外暴露能力
+### provider.ConfigJson 示例
 
-- `server/internal/logic`
-  - 核心业务实现
-  - 例如创建任务、上传文件、MQ 投递、Worker 消费
+适用于管理端保存服务商扩展配置；未配置时，也可以走 `config.yaml` 中的全局配置。
 
-- `server/internal/dao`
-  - 数据表访问对象
+```json
+{
+  "apiKey": "your-ark-api-key",
+  "baseURL": "https://ark.cn-beijing.volces.com/api/v3"
+}
+```
 
-- `server/internal/model/entity`
-  - 数据库表实体
+### model.ConfigJson 示例
 
-- `server/internal/model/do`
-  - DAO 读写对象
+```json
+{
+  "model": "doubao-seedream-4-5-251128",
+  "size": "2K",
+  "outputFormat": "png",
+  "responseFormat": "b64_json",
+  "watermark": false
+}
+```
 
-- `server/internal/model`
-  - 业务层输入输出模型
-  - 如 `Input/Output/Message`
+### 全局配置示例
 
-- `server/internal/consts`
-  - 业务常量
-  - 如任务状态、素材类型
+参考文件：`server/manifest/config/config.yaml.example`
 
-- `server/manifest/config`
-  - 配置文件
-  - 数据库、RabbitMQ、上传目录等
+已支持：
 
-- `server/manifest/sql`
-  - 数据库建表 SQL
+- `tryon.uploadDir`
+- `tryon.uploadUrlPrefix`
+- `tryon.rabbitmq.*`
+- `tryon.openai.*`
+- `tryon.volcengine.*`
 
-### 当前核心文件分布
-#### 前端
+---
+
+## 6. 项目结构
+
+```text
+.
+├─ src/
+│  ├─ app/                      # 应用壳、布局、导航
+│  ├─ components/ui/           # shadcn/ui 基础组件
+│  ├─ features/virtual-try-on/ # AI 试衣主功能
+│  └─ lib/                     # 工具函数
+├─ server/
+│  ├─ api/                     # GoFrame API 定义
+│  ├─ internal/controller/     # 控制器层
+│  ├─ internal/service/        # 服务抽象层
+│  ├─ internal/logic/          # 核心业务逻辑
+│  ├─ internal/dao/            # DAO
+│  ├─ internal/model/          # 业务模型 / entity / do
+│  ├─ manifest/config/         # 配置文件
+│  └─ manifest/sql/            # SQL 脚本
+└─ README.md
+```
+
+### 当前关键前端文件
+
+- `src/app/navigation.ts`
 - `src/features/virtual-try-on/components/virtual-try-on-page.tsx`
 - `src/features/virtual-try-on/components/try-on-form.tsx`
 - `src/features/virtual-try-on/components/preview-panel.tsx`
 - `src/features/virtual-try-on/api/try-on.ts`
-- `src/features/virtual-try-on/types.ts`
 
-#### 后端
-- `server/api/tryon/...`
-- `server/internal/controller/tryon/...`
-- `server/internal/service/tryon.go`
+### 当前关键后端文件
+
+- `server/api/passport/v1/passport.go`
+- `server/api/tryon/v1/tryon.go`
 - `server/internal/logic/tryon/tryon.go`
+- `server/internal/logic/tryon/provider_registry.go`
+- `server/internal/logic/tryon/openai_adapter.go`
+- `server/internal/logic/tryon/volcengine_adapter.go`
 - `server/internal/logic/tryon/upload.go`
-- `server/internal/logic/tryon/mq.go`
-- `server/internal/logic/tryon/worker.go`
-- `server/manifest/sql/ai_try_on.sql`
 
 ---
 
-## 开发规范总结
+## 7. 前端路由
 
-下面这份可以作为这个项目当前的开发规范。
+当前页面路由定义在 `src/app/navigation.ts`，主要页面包括：
 
-### 一、前端开发规范
+- `/try-on`：AI 试衣主页面
+- `/wardrobe`：衣橱
+- `/history`：历史
+- `/studio`：工作室
 
-#### 1. 目录规范
-- 新功能优先放在 `src/features/<feature-name>` 下
-- 页面级布局放 `src/app`
-- 通用 UI 组件放 `src/components/ui`
-- 公共工具放 `src/lib`
+登录相关 URL 生成规则：
 
-#### 2. 组件规范
-- 功能组件尽量按职责拆分：
-  - 页面容器组件
-  - 表单组件
-  - 预览组件
-  - 侧栏组件
-- 避免把上传、请求、轮询、状态展示全堆在一个组件里
-- 复杂状态应优先在页面容器组件集中管理
-
-#### 3. UI 规范
-- 优先复用 `shadcn/ui`
-- 已采用的基础组件包括：
-  - `Card`
-  - `Badge`
-  - `Select`
-  - `Slider`
-  - `Textarea`
-- 风格基调保持：
-  - 浅色
-  - 绿色主色
-  - 无渐变
-  - 中间输入区较窄，右侧预览区较宽
-
-#### 4. 类型规范
-- 所有业务数据优先显式定义 TypeScript 类型
-- 接口返回结构单独定义
-- 任务状态、服装类型、策略类型优先使用联合字面量类型
-
-#### 5. 接口调用规范
-- 在 feature 内单独建立 `api` 目录
-- 不在 UI 组件里直接散写 `fetch`
-- 请求层负责：
-  - URL 拼装
-  - 返回值解析
-  - 错误统一抛出
-
-#### 6. 状态管理规范
-- 当前用组件内状态即可
-- 上传状态、排队状态、生成状态、成功失败状态要明确区分
-- 对轮询、定时器、`blob:` URL 要做好清理，防止泄漏
+- 登录：`/login?redirect_uri=...`
+- 退出：`/logout?redirect_uri=...`
 
 ---
 
-### 二、后端开发规范
+## 8. API 概览
 
-#### 1. 分层规范
-严格遵循 GoFrame v2 分层：
+### 8.1 Passport
 
-- `api`：接口定义
-- `controller`：接口适配
-- `service`：服务抽象
-- `logic`：业务实现
-- `dao/entity/do/model`：数据访问与模型映射
+- `GET /login`
+- `GET /login/callback`
+- `GET /logout`
+- `GET /api/passport/me`
 
-不要把 SQL、HTTP、业务逻辑全部混在 controller 中。
+### 8.2 Try-On
 
-#### 2. 命名规范
-- 请求/响应对象使用：
-  - `XXXReq`
-  - `XXXRes`
-- 业务输入输出使用：
-  - `XXXInput`
-  - `XXXOutput`
-- MQ 消息体使用单独 message struct
-- 常量统一放 `internal/consts`
-
-#### 3. 接口规范
-当前 try-on 相关接口统一收敛在同一业务域下：
-
-- `/try-on/file/upload`
-- `/try-on/task/create`
-- `/try-on/task/detail`
-- `/try-on/task/list`
-- `/try-on/task/callback`
-
-接口命名要围绕业务动作，不要过度抽象。
-
-#### 4. 数据模型规范
-当前核心表：
-
-- `ai_try_on_task`
-- `ai_try_on_asset`
-
-建议保持：
-
-- 任务主表记录流程状态
-- 素材表记录输入/输出资产
-- 结果图也作为素材的一种类型处理
-
-#### 5. 状态流转规范
-任务状态必须可追踪、可回写：
-
-- 创建后：`pending`
-- Worker 开始处理：`processing`
-- 成功：`succeeded`
-- 失败：`failed`
-
-不要跳过中间状态，前端依赖这些状态做展示。
-
-#### 6. MQ 规范
-RabbitMQ 负责异步生成流程：
-
-- `CreateTask` 只负责创建任务 + 投递消息
-- 真正生成逻辑由 Worker 执行
-- Worker 负责回写状态和结果
-- 如果投递失败，要及时标记任务失败并记录原因
-
-#### 7. 上传规范
-上传文件当前规则：
-
-- 仅允许图片
-- 限制大小
-- 校验扩展名 / `Content-Type`
-- 保存到日期目录
-- 返回可直接访问的静态 URL
-
-后续若改 OSS，也应保持返回 URL 的调用方式不变。
+- `POST /api/try-on/file/upload`
+- `GET /api/try-on/provider/options`
+- `GET /api/try-on/provider/manage/list`
+- `POST /api/try-on/provider/manage/save`
+- `GET /api/try-on/model/manage/list`
+- `POST /api/try-on/model/manage/save`
+- `POST /api/try-on/task/create`
+- `GET /api/try-on/task/detail`
+- `GET /api/try-on/task/list`
+- `POST /api/try-on/task/callback`
 
 ---
 
-### 三、数据库与配置规范
+## 9. 数据库初始化
 
-#### 1. SQL 文件规范
-- 所有表结构放在 `server/manifest/sql`
-- 建表脚本与业务功能对应清晰
-- 新增字段时优先补 SQL 而不是只改代码
+SQL 文件位于：`server/manifest/sql`
 
-#### 2. 配置规范
-统一使用 `config.yaml` 管理：
+当前包含：
+
+- `ai_provider_model.sql`
+- `ai_try_on.sql`
+- `ai_try_on_provider_model_upgrade.sql`
+- `user_wallet.sql`
+
+### 9.1 全新安装建议顺序
+
+1. `ai_provider_model.sql`
+2. `ai_try_on.sql`
+3. `user_wallet.sql`
+
+说明：
+
+- `ai_provider_model.sql` 负责 `ai_provider` / `ai_model` 基础表及 OpenAI 默认数据
+- `ai_try_on.sql` 负责 try-on 任务表、素材表以及当前默认的 Volcengine 数据
+- `user_wallet.sql` 负责用户、钱包、账本相关表
+
+### 9.2 老库升级建议
+
+如果你手上的库已经有旧版 `ai_try_on_task`，但还没有 provider/model 能力，建议执行：
+
+1. `ai_try_on_provider_model_upgrade.sql`
+2. 最新版 `ai_try_on.sql`
+3. `user_wallet.sql`
+
+---
+
+## 10. 本地开发启动
+
+### 10.1 前置依赖
+
+- Node.js 18+
+- pnpm
+- Go 1.24+
+- MySQL 8+
+- RabbitMQ
+
+### 10.2 后端配置
+
+参考：`server/manifest/config/config.yaml.example`
+
+你至少需要准备：
 
 - 数据库连接
-- RabbitMQ 连接
-- 上传目录
-- 上传 URL 前缀
+- Passport OAuth 配置
+- RabbitMQ 配置
+- 上传目录配置
+- OpenAI 或 Volcengine 的图像生成配置
 
-不要把这些硬编码到业务逻辑中。
+### 10.3 启动后端
 
----
+```bash
+cd server
+go run main.go
+```
 
-### 四、验证规范
+默认监听地址见配置文件示例：`127.0.0.1:8000`
 
-#### 前端
-修改前端后至少执行：
+### 10.4 启动前端
 
-- `pnpm lint`
-- `pnpm build`
+```bash
+pnpm install
+pnpm dev
+```
 
-#### 后端
-修改后端后至少执行：
+默认前端开发地址：`http://localhost:5173`
 
-- `go test ./...`
-
-#### 当前项目已完成的验证
-这次实现我已经跑过：
-
-- `go test ./...` ✅
-- `pnpm lint` ✅
-- `pnpm build` ✅
+> 如果是首次拉项目，需要先安装前端依赖；本仓库当前使用 `pnpm`。
 
 ---
 
-## 一句话概括
+## 11. 前端开发代理
 
-这是一个已经具备 **“上传素材 + 创建试衣任务 + RabbitMQ 异步处理 + 前端轮询展示结果”** 基础能力的 AI 试衣 MVP，前端采用 feature-first 结构，后端遵循 GoFrame v2 标准分层，整体已经具备继续接入真实 AI 模型、对象存储、用户体系和历史管理的扩展基础。
+`vite.config.ts` 已配置开发代理到后端 `http://127.0.0.1:8000`：
 
-## 如果你愿意
-我下一步可以再帮你补一份更正式的：
+- `/login`
+- `/logout`
+- `/api`
+- `/uploads`
 
-- `README.md` 项目说明
-- 接口文档摘要
-- 数据库表设计说明
-- 开发规范文档
+这意味着前端开发时可以直接请求上述路径，而不需要额外处理跨域。
 
-如果要，我可以直接整理成可落库的文档版本。
+---
+
+## 12. 上传与结果图说明
+
+- 上传后的文件默认保存到本地目录
+- 默认上传目录配置：`tryon.uploadDir`
+- 默认访问前缀配置：`tryon.uploadUrlPrefix`
+- 当前结果图也统一保存为本地可访问 URL
+- 前端通过 `/uploads/...` 访问模特图、服装图、结果图
+
+Volcengine adapter 额外支持：
+
+- 处理 `b64_json` 返回
+- 处理 `url` 返回
+- 最终统一转为本地结果图文件，保持前端访问方式一致
+
+---
+
+## 13. 开发约定
+
+### 前端约定
+
+- 路由使用 `react-router`，不是 `react-router-dom`
+- 新功能优先放在 `src/features/<feature>`
+- 优先复用 `shadcn/ui`
+- 视觉风格保持浅色、柔和、轻边框
+- 业务请求集中在 feature 的 `api` 目录中
+
+### 后端约定
+
+- 遵循 GoFrame v2 分层：`api / controller / service / logic / dao / model`
+- 登录接口保留根路径，其他业务接口统一挂在 `/api/...`
+- Provider / Model 选择以数据库记录为准，不做静默 fallback
+- 所有业务规则常量统一放在 `server/internal/consts`
+
+---
+
+## 14. 常用验证命令
+
+### 前端
+
+```bash
+pnpm lint
+pnpm build
+```
+
+### 后端
+
+```bash
+cd server
+go build ./...
+```
+
+---
+
+## 15. 当前项目适合继续扩展的方向
+
+- 接入更多图像服务商 / 模型
+- 增加 provider/model 的后台管理页面
+- 接入对象存储替代本地上传目录
+- 增加更完整的历史筛选与分页体验
+- 增加积分充值、订单与支付能力
+- 增加任务队列监控与失败重试
+
+---
+
+## 16. 一句话总结
+
+这是一个已经具备 **登录态、积分体系、多 provider/model、AI 试衣任务创建、异步生成、结果预览、历史回填再生成** 能力的 AI 试衣项目骨架，适合作为继续迭代真实商业化场景的基础工程。
