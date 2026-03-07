@@ -18,6 +18,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -60,6 +61,12 @@ type ModelFormState = {
   isDefault: string
   sort: string
   configJson: string
+}
+
+type DeleteConfirmState = {
+  target: "provider" | "model"
+  id: number
+  name: string
 }
 
 function createEmptyProviderForm(): ProviderFormState {
@@ -155,12 +162,15 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
   const [isSavingModel, setIsSavingModel] = useState(false)
   const [isDeletingProvider, setIsDeletingProvider] = useState(false)
   const [isDeletingModel, setIsDeletingModel] = useState(false)
+  const [deleteConfirmState, setDeleteConfirmState] = useState<DeleteConfirmState | null>(null)
 
   const effectiveProviderId = selectedProviderId ?? providerForm.id ?? 0
   const canEditModel = effectiveProviderId > 0
   const hasPersistedProvider = providerForm.id > 0
   const hasPersistedModel = modelForm.id > 0
   const selectedProvider = providers.find((item) => item.id === selectedProviderId) ?? null
+  const isDeleteConfirmOpen = deleteConfirmState !== null
+  const isDeleteConfirmSubmitting = isDeletingProvider || isDeletingModel
 
   const loadProviders = useCallback(async (preferredProviderId?: number) => {
     setIsLoadingProviders(true)
@@ -352,44 +362,67 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
     }
   }
 
-  const handleDeleteProvider = async () => {
+  const handleDeleteProvider = () => {
     if (!hasPersistedProvider) {
       setProviderError("请先选择已保存的服务商")
       return
     }
 
-    if (!window.confirm(`确认删除服务商“${providerForm.providerName || providerForm.providerKey}”吗？`)) {
-      return
-    }
-
-    setIsDeletingProvider(true)
-    setProviderError(null)
-    setProviderFeedback(null)
-    setModelError(null)
-    setModelFeedback(null)
-
-    try {
-      await deleteTryOnProvider(providerForm.id)
-      const successMessage = "服务商已删除"
-      setProviderFeedback(successMessage)
-      toast.success(successMessage)
-      await loadProviders()
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "删除服务商失败，请稍后重试"
-      setProviderError(errorMessage)
-      toast.error(errorMessage)
-    } finally {
-      setIsDeletingProvider(false)
-    }
+    setDeleteConfirmState({
+      target: "provider",
+      id: providerForm.id,
+      name: providerForm.providerName || providerForm.providerKey,
+    })
   }
 
-  const handleDeleteModel = async () => {
+  const handleDeleteModel = () => {
     if (!hasPersistedModel) {
       setModelError("请先选择已保存的模型")
       return
     }
 
-    if (!window.confirm(`确认删除模型“${modelForm.modelName || modelForm.modelKey}”吗？`)) {
+    setDeleteConfirmState({
+      target: "model",
+      id: modelForm.id,
+      name: modelForm.modelName || modelForm.modelKey,
+    })
+  }
+
+  const handleDeleteConfirmOpenChange = (nextOpen: boolean) => {
+    if (isDeleteConfirmSubmitting) {
+      return
+    }
+    if (!nextOpen) {
+      setDeleteConfirmState(null)
+    }
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!deleteConfirmState) {
+      return
+    }
+
+    if (deleteConfirmState.target === "provider") {
+      setIsDeletingProvider(true)
+      setProviderError(null)
+      setProviderFeedback(null)
+      setModelError(null)
+      setModelFeedback(null)
+
+      try {
+        await deleteTryOnProvider(deleteConfirmState.id)
+        setDeleteConfirmState(null)
+        const successMessage = "服务商已删除"
+        setProviderFeedback(successMessage)
+        toast.success(successMessage)
+        await loadProviders()
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "删除服务商失败，请稍后重试"
+        setProviderError(errorMessage)
+        toast.error(errorMessage)
+      } finally {
+        setIsDeletingProvider(false)
+      }
       return
     }
 
@@ -398,7 +431,8 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
     setModelFeedback(null)
 
     try {
-      await deleteTryOnModel(modelForm.id)
+      await deleteTryOnModel(deleteConfirmState.id)
+      setDeleteConfirmState(null)
       const successMessage = "模型已删除"
       setModelFeedback(successMessage)
       toast.success(successMessage)
@@ -413,339 +447,375 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[min(88vh,960px)] max-w-6xl flex-col overflow-hidden border-0 p-0 sm:max-w-6xl">
-        <DialogHeader className="border-b border-border/60 px-6 py-5 pr-14">
-          <div className="flex items-center gap-2">
-            <DialogTitle>系统设置</DialogTitle>
-            <Badge variant="secondary" className="bg-primary/10 text-primary">
-              <ShieldCheck className="size-3.5" />
-              Root only
-            </Badge>
-          </div>
-          <DialogDescription>
-            使用本地 provider/model 管理接口维护服务商与模型配置。新建模型前请先保存对应服务商。
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="flex max-h-[min(88vh,960px)] max-w-6xl flex-col overflow-hidden border-0 p-0 sm:max-w-6xl">
+          <DialogHeader className="border-b border-border/60 px-6 py-5 pr-14">
+            <div className="flex items-center gap-2">
+              <DialogTitle>系统设置</DialogTitle>
+              <Badge variant="secondary" className="bg-primary/10 text-primary">
+                <ShieldCheck className="size-3.5" />
+                Root only
+              </Badge>
+            </div>
+            <DialogDescription>
+              使用本地 provider/model 管理接口维护服务商与模型配置。新建模型前请先保存对应服务商。
+            </DialogDescription>
+          </DialogHeader>
 
-        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 pb-6 lg:grid-cols-2">
-          <Card className="flex min-h-0 flex-col ring-1 ring-foreground/8">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                服务商配置
-                {selectedProvider?.hasAdapter ? (
-                  <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600">
-                    已接入适配器
-                  </Badge>
-                ) : null}
-              </CardTitle>
-              <CardDescription>维护 providerKey、名称、状态、排序和 JSON 扩展配置。</CardDescription>
-            </CardHeader>
-            <CardContent className="min-h-0 flex-1 overflow-y-auto pr-1">
-              <form id="provider-settings-form" className="grid gap-4" onSubmit={handleSaveProvider}>
-                <Field label="服务商">
-                  <Select value={selectedProviderId ? String(selectedProviderId) : NEW_PROVIDER_VALUE} onValueChange={handleProviderSelect}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="选择服务商" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NEW_PROVIDER_VALUE}>
-                        <span className="inline-flex items-center gap-2">
-                          <Plus className="size-3.5" />
-                          新建服务商
-                        </span>
-                      </SelectItem>
-                      {providers.map((item) => (
-                        <SelectItem key={item.id} value={String(item.id)}>
-                          {item.providerName} · {item.providerKey}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="providerKey">
-                    <Input
-                      required
-                      value={providerForm.providerKey}
-                      onChange={(event) =>
-                        setProviderForm((current) => ({ ...current, providerKey: event.target.value }))
-                      }
-                    />
-                  </Field>
-                  <Field label="providerName">
-                    <Input
-                      required
-                      value={providerForm.providerName}
-                      onChange={(event) =>
-                        setProviderForm((current) => ({ ...current, providerName: event.target.value }))
-                      }
-                    />
-                  </Field>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="状态">
-                    <Select
-                      value={providerForm.status}
-                      onValueChange={(value) => setProviderForm((current) => ({ ...current, status: value }))}
-                    >
+          <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 pb-6 lg:grid-cols-2">
+            <Card className="flex min-h-0 flex-col ring-1 ring-foreground/8">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  服务商配置
+                  {selectedProvider?.hasAdapter ? (
+                    <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600">
+                      已接入适配器
+                    </Badge>
+                  ) : null}
+                </CardTitle>
+                <CardDescription>维护 providerKey、名称、状态、排序和 JSON 扩展配置。</CardDescription>
+              </CardHeader>
+              <CardContent className="min-h-0 flex-1 overflow-y-auto pr-1">
+                <form id="provider-settings-form" className="grid gap-4" onSubmit={handleSaveProvider}>
+                  <Field label="服务商">
+                    <Select value={selectedProviderId ? String(selectedProviderId) : NEW_PROVIDER_VALUE} onValueChange={handleProviderSelect}>
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="选择状态" />
+                        <SelectValue placeholder="选择服务商" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="1">启用</SelectItem>
-                        <SelectItem value="0">禁用</SelectItem>
+                        <SelectItem value={NEW_PROVIDER_VALUE}>
+                          <span className="inline-flex items-center gap-2">
+                            <Plus className="size-3.5" />
+                            新建服务商
+                          </span>
+                        </SelectItem>
+                        {providers.map((item) => (
+                          <SelectItem key={item.id} value={String(item.id)}>
+                            {item.providerName} · {item.providerKey}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </Field>
-                  <Field label="排序 sort">
-                    <Input
-                      type="number"
-                      value={providerForm.sort}
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="providerKey">
+                      <Input
+                        required
+                        value={providerForm.providerKey}
+                        onChange={(event) =>
+                          setProviderForm((current) => ({ ...current, providerKey: event.target.value }))
+                        }
+                      />
+                    </Field>
+                    <Field label="providerName">
+                      <Input
+                        required
+                        value={providerForm.providerName}
+                        onChange={(event) =>
+                          setProviderForm((current) => ({ ...current, providerName: event.target.value }))
+                        }
+                      />
+                    </Field>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="状态">
+                      <Select
+                        value={providerForm.status}
+                        onValueChange={(value) => setProviderForm((current) => ({ ...current, status: value }))}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="选择状态" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1">启用</SelectItem>
+                          <SelectItem value="0">禁用</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    <Field label="排序 sort">
+                      <Input
+                        type="number"
+                        value={providerForm.sort}
+                        onChange={(event) =>
+                          setProviderForm((current) => ({ ...current, sort: event.target.value }))
+                        }
+                      />
+                    </Field>
+                  </div>
+
+                  <Field label="描述">
+                    <Textarea
+                      rows={3}
+                      value={providerForm.description}
                       onChange={(event) =>
-                        setProviderForm((current) => ({ ...current, sort: event.target.value }))
+                        setProviderForm((current) => ({ ...current, description: event.target.value }))
                       }
                     />
                   </Field>
-                </div>
 
-                <Field label="描述">
-                  <Textarea
-                    rows={3}
-                    value={providerForm.description}
-                    onChange={(event) =>
-                      setProviderForm((current) => ({ ...current, description: event.target.value }))
-                    }
-                  />
-                </Field>
+                  <Field label="configJson">
+                    <Textarea
+                      rows={6}
+                      placeholder='例如：{"baseURL":"https://..."}'
+                      value={providerForm.configJson}
+                      onChange={(event) =>
+                        setProviderForm((current) => ({ ...current, configJson: event.target.value }))
+                      }
+                    />
+                  </Field>
 
-                <Field label="configJson">
-                  <Textarea
-                    rows={6}
-                    placeholder='例如：{"baseURL":"https://..."}'
-                    value={providerForm.configJson}
-                    onChange={(event) =>
-                      setProviderForm((current) => ({ ...current, configJson: event.target.value }))
-                    }
-                  />
-                </Field>
-
-                {providerError ? <p className="text-sm text-destructive">{providerError}</p> : null}
-                {providerFeedback ? (
-                  <p className="inline-flex items-center gap-2 text-sm text-emerald-600">
-                    <CheckCircle2 className="size-4" />
-                    {providerFeedback}
-                  </p>
-                ) : null}
-              </form>
-            </CardContent>
-            <CardFooter className="border-border/60 bg-background/80 backdrop-blur-sm">
-              <div className="flex w-full flex-wrap justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="destructive"
-                  className="rounded-xl"
-                  disabled={!hasPersistedProvider || isSavingProvider || isDeletingProvider || isLoadingProviders}
-                  onClick={handleDeleteProvider}
-                >
-                  {isDeletingProvider ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-                  删除服务商
-                </Button>
-                <Button
-                  type="submit"
-                  form="provider-settings-form"
-                  className="rounded-xl"
-                  disabled={isSavingProvider || isDeletingProvider || isLoadingProviders}
-                >
-                  {isSavingProvider ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
-                  保存服务商
-                </Button>
-              </div>
-            </CardFooter>
-          </Card>
-
-          <Card className="flex min-h-0 flex-col ring-1 ring-foreground/8">
-            <CardHeader>
-              <CardTitle>模型配置</CardTitle>
-              <CardDescription>为选中的服务商维护模型标识、默认模型、能力描述和 JSON 扩展配置。</CardDescription>
-            </CardHeader>
-            <CardContent className="min-h-0 flex-1 overflow-y-auto pr-1">
-              <form id="model-settings-form" className="grid gap-4" onSubmit={handleSaveModel}>
-                <Field label="模型">
-                  <Select
-                    disabled={!canEditModel || isLoadingModels}
-                    value={selectedModelId ? String(selectedModelId) : NEW_MODEL_VALUE}
-                    onValueChange={handleModelSelect}
+                  {providerError ? <p className="text-sm text-destructive">{providerError}</p> : null}
+                  {providerFeedback ? (
+                    <p className="inline-flex items-center gap-2 text-sm text-emerald-600">
+                      <CheckCircle2 className="size-4" />
+                      {providerFeedback}
+                    </p>
+                  ) : null}
+                </form>
+              </CardContent>
+              <CardFooter className="border-border/60 bg-background/80 backdrop-blur-sm">
+                <div className="flex w-full flex-wrap justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    className="rounded-xl"
+                    disabled={!hasPersistedProvider || isSavingProvider || isDeletingProvider || isLoadingProviders}
+                    onClick={handleDeleteProvider}
                   >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder={canEditModel ? "选择模型" : "请先保存服务商"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NEW_MODEL_VALUE}>
-                        <span className="inline-flex items-center gap-2">
-                          <Plus className="size-3.5" />
-                          新建模型
-                        </span>
-                      </SelectItem>
-                      {models.map((item) => (
-                        <SelectItem key={item.id} value={String(item.id)}>
-                          {item.modelName} · {item.modelKey}
+                    {isDeletingProvider ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+                    删除服务商
+                  </Button>
+                  <Button
+                    type="submit"
+                    form="provider-settings-form"
+                    className="rounded-xl"
+                    disabled={isSavingProvider || isDeletingProvider || isLoadingProviders}
+                  >
+                    {isSavingProvider ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
+                    保存服务商
+                  </Button>
+                </div>
+              </CardFooter>
+            </Card>
+
+            <Card className="flex min-h-0 flex-col ring-1 ring-foreground/8">
+              <CardHeader>
+                <CardTitle>模型配置</CardTitle>
+                <CardDescription>为选中的服务商维护模型标识、默认模型、能力描述和 JSON 扩展配置。</CardDescription>
+              </CardHeader>
+              <CardContent className="min-h-0 flex-1 overflow-y-auto pr-1">
+                <form id="model-settings-form" className="grid gap-4" onSubmit={handleSaveModel}>
+                  <Field label="模型">
+                    <Select
+                      disabled={!canEditModel || isLoadingModels}
+                      value={selectedModelId ? String(selectedModelId) : NEW_MODEL_VALUE}
+                      onValueChange={handleModelSelect}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder={canEditModel ? "选择模型" : "请先保存服务商"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NEW_MODEL_VALUE}>
+                          <span className="inline-flex items-center gap-2">
+                            <Plus className="size-3.5" />
+                            新建模型
+                          </span>
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-
-                {!canEditModel ? (
-                  <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
-                    请先保存服务商，再为该服务商创建或编辑模型。
-                  </p>
-                ) : null}
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="modelKey">
-                    <Input
-                      required
-                      disabled={!canEditModel}
-                      value={modelForm.modelKey}
-                      onChange={(event) =>
-                        setModelForm((current) => ({ ...current, modelKey: event.target.value }))
-                      }
-                    />
-                  </Field>
-                  <Field label="modelName">
-                    <Input
-                      required
-                      disabled={!canEditModel}
-                      value={modelForm.modelName}
-                      onChange={(event) =>
-                        setModelForm((current) => ({ ...current, modelName: event.target.value }))
-                      }
-                    />
-                  </Field>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="能力 capability">
-                    <Input
-                      disabled={!canEditModel}
-                      value={modelForm.capability}
-                      onChange={(event) =>
-                        setModelForm((current) => ({ ...current, capability: event.target.value }))
-                      }
-                    />
-                  </Field>
-                  <Field label="排序 sort">
-                    <Input
-                      type="number"
-                      disabled={!canEditModel}
-                      value={modelForm.sort}
-                      onChange={(event) =>
-                        setModelForm((current) => ({ ...current, sort: event.target.value }))
-                      }
-                    />
-                  </Field>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="状态">
-                    <Select
-                      disabled={!canEditModel}
-                      value={modelForm.status}
-                      onValueChange={(value) => setModelForm((current) => ({ ...current, status: value }))}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="选择状态" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="1">启用</SelectItem>
-                        <SelectItem value="0">禁用</SelectItem>
+                        {models.map((item) => (
+                          <SelectItem key={item.id} value={String(item.id)}>
+                            {item.modelName} · {item.modelKey}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </Field>
-                  <Field label="默认模型">
-                    <Select
+
+                  {!canEditModel ? (
+                    <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
+                      请先保存服务商，再为该服务商创建或编辑模型。
+                    </p>
+                  ) : null}
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="modelKey">
+                      <Input
+                        required
+                        disabled={!canEditModel}
+                        value={modelForm.modelKey}
+                        onChange={(event) =>
+                          setModelForm((current) => ({ ...current, modelKey: event.target.value }))
+                        }
+                      />
+                    </Field>
+                    <Field label="modelName">
+                      <Input
+                        required
+                        disabled={!canEditModel}
+                        value={modelForm.modelName}
+                        onChange={(event) =>
+                          setModelForm((current) => ({ ...current, modelName: event.target.value }))
+                        }
+                      />
+                    </Field>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="能力 capability">
+                      <Input
+                        disabled={!canEditModel}
+                        value={modelForm.capability}
+                        onChange={(event) =>
+                          setModelForm((current) => ({ ...current, capability: event.target.value }))
+                        }
+                      />
+                    </Field>
+                    <Field label="排序 sort">
+                      <Input
+                        type="number"
+                        disabled={!canEditModel}
+                        value={modelForm.sort}
+                        onChange={(event) =>
+                          setModelForm((current) => ({ ...current, sort: event.target.value }))
+                        }
+                      />
+                    </Field>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="状态">
+                      <Select
+                        disabled={!canEditModel}
+                        value={modelForm.status}
+                        onValueChange={(value) => setModelForm((current) => ({ ...current, status: value }))}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="选择状态" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1">启用</SelectItem>
+                          <SelectItem value="0">禁用</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    <Field label="默认模型">
+                      <Select
+                        disabled={!canEditModel}
+                        value={modelForm.isDefault}
+                        onValueChange={(value) => setModelForm((current) => ({ ...current, isDefault: value }))}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="选择默认状态" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1">是</SelectItem>
+                          <SelectItem value="0">否</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  </div>
+
+                  <Field label="描述">
+                    <Textarea
+                      rows={3}
                       disabled={!canEditModel}
-                      value={modelForm.isDefault}
-                      onValueChange={(value) => setModelForm((current) => ({ ...current, isDefault: value }))}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="选择默认状态" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="1">是</SelectItem>
-                        <SelectItem value="0">否</SelectItem>
-                      </SelectContent>
-                    </Select>
+                      value={modelForm.description}
+                      onChange={(event) =>
+                        setModelForm((current) => ({ ...current, description: event.target.value }))
+                      }
+                    />
                   </Field>
+
+                  <Field label="configJson">
+                    <Textarea
+                      rows={6}
+                      disabled={!canEditModel}
+                      placeholder='例如：{"model":"gpt-image-1"}'
+                      value={modelForm.configJson}
+                      onChange={(event) =>
+                        setModelForm((current) => ({ ...current, configJson: event.target.value }))
+                      }
+                    />
+                  </Field>
+
+                  {isLoadingModels ? (
+                    <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                      <LoaderCircle className="size-4 animate-spin" />
+                      正在读取模型配置...
+                    </p>
+                  ) : null}
+                  {modelError ? <p className="text-sm text-destructive">{modelError}</p> : null}
+                  {modelFeedback ? (
+                    <p className="inline-flex items-center gap-2 text-sm text-emerald-600">
+                      <CheckCircle2 className="size-4" />
+                      {modelFeedback}
+                    </p>
+                  ) : null}
+                </form>
+              </CardContent>
+              <CardFooter className="border-border/60 bg-background/80 backdrop-blur-sm">
+                <div className="flex w-full flex-wrap justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    className="rounded-xl"
+                    disabled={!canEditModel || !hasPersistedModel || isSavingModel || isDeletingModel || isLoadingModels}
+                    onClick={handleDeleteModel}
+                  >
+                    {isDeletingModel ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+                    删除模型
+                  </Button>
+                  <Button
+                    type="submit"
+                    form="model-settings-form"
+                    className="rounded-xl"
+                    disabled={!canEditModel || isSavingModel || isDeletingModel}
+                  >
+                    {isSavingModel ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
+                    保存模型
+                  </Button>
                 </div>
+              </CardFooter>
+            </Card>
+          </div>
+        </DialogContent>
+      </Dialog>
 
-                <Field label="描述">
-                  <Textarea
-                    rows={3}
-                    disabled={!canEditModel}
-                    value={modelForm.description}
-                    onChange={(event) =>
-                      setModelForm((current) => ({ ...current, description: event.target.value }))
-                    }
-                  />
-                </Field>
-
-                <Field label="configJson">
-                  <Textarea
-                    rows={6}
-                    disabled={!canEditModel}
-                    placeholder='例如：{"model":"gpt-image-1"}'
-                    value={modelForm.configJson}
-                    onChange={(event) =>
-                      setModelForm((current) => ({ ...current, configJson: event.target.value }))
-                    }
-                  />
-                </Field>
-
-                {isLoadingModels ? (
-                  <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-                    <LoaderCircle className="size-4 animate-spin" />
-                    正在读取模型配置...
-                  </p>
-                ) : null}
-                {modelError ? <p className="text-sm text-destructive">{modelError}</p> : null}
-                {modelFeedback ? (
-                  <p className="inline-flex items-center gap-2 text-sm text-emerald-600">
-                    <CheckCircle2 className="size-4" />
-                    {modelFeedback}
-                  </p>
-                ) : null}
-              </form>
-            </CardContent>
-            <CardFooter className="border-border/60 bg-background/80 backdrop-blur-sm">
-              <div className="flex w-full flex-wrap justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="destructive"
-                  className="rounded-xl"
-                  disabled={!canEditModel || !hasPersistedModel || isSavingModel || isDeletingModel || isLoadingModels}
-                  onClick={handleDeleteModel}
-                >
-                  {isDeletingModel ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-                  删除模型
-                </Button>
-                <Button
-                  type="submit"
-                  form="model-settings-form"
-                  className="rounded-xl"
-                  disabled={!canEditModel || isSavingModel || isDeletingModel}
-                >
-                  {isSavingModel ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
-                  保存模型
-                </Button>
-              </div>
-            </CardFooter>
-          </Card>
-        </div>
-      </DialogContent>
-    </Dialog>
+      <Dialog open={isDeleteConfirmOpen} onOpenChange={handleDeleteConfirmOpenChange}>
+        <DialogContent className="max-w-md" showCloseButton={!isDeleteConfirmSubmitting}>
+          <DialogHeader>
+            <DialogTitle>
+              {deleteConfirmState?.target === "provider" ? "确认删除服务商？" : "确认删除模型？"}
+            </DialogTitle>
+            <DialogDescription>
+              {deleteConfirmState?.target === "provider"
+                ? `删除服务商“${deleteConfirmState.name}”后将无法继续在设置中使用它。若该服务商下仍有模型，系统会阻止删除。`
+                : `删除模型“${deleteConfirmState?.name ?? ""}”后，它会从当前服务商配置中移除。请确认是否继续。`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleteConfirmState(null)}
+              disabled={isDeleteConfirmSubmitting}
+            >
+              取消
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleConfirmDelete}
+              disabled={isDeleteConfirmSubmitting}
+            >
+              {isDeleteConfirmSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+              确认删除
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

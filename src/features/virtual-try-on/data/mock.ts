@@ -37,6 +37,7 @@ export const garmentTypeOptions: Array<{ value: GarmentType; label: string }> = 
   { value: "outerwear", label: "外套" },
   { value: "dress", label: "连衣裙" },
   { value: "bottoms", label: "下装" },
+  { value: "accessories", label: "饰品" },
 ]
 
 export const fitPriorityOptions: Array<{ value: FitPriority; label: string }> = [
@@ -50,6 +51,7 @@ export const garmentTypeLabels: Record<GarmentType, string> = {
   outerwear: "外套",
   dress: "连衣裙",
   bottoms: "下装",
+  accessories: "饰品",
 }
 
 export const fitPriorityLabels: Record<FitPriority, string> = {
@@ -82,6 +84,14 @@ export const tryOnPresets: TryOnPreset[] = [
     garmentType: "dress",
     fitPriority: "stylized",
     strength: 74,
+  },
+  {
+    id: "accessory-styling",
+    title: "饰品试穿",
+    prompt: "保持人物主体与现有穿搭稳定，让饰品以自然佩戴方式贴合人物，并突出材质、光泽与细节。",
+    garmentType: "accessories",
+    fitPriority: "balanced",
+    strength: 72,
   },
 ]
 

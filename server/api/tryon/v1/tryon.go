@@ -95,7 +95,7 @@ type CreateTaskReq struct {
 	Prompt           string `json:"prompt" v:"required#提示词不能为空" dc:"试衣提示词"`
 	ProviderKey      string `json:"providerKey" dc:"服务商标识，例如 openai"`
 	ModelKey         string `json:"modelKey" dc:"模型标识，例如 v3"`
-	GarmentType      string `json:"garmentType" v:"required#服装类型不能为空" dc:"服装类型：tops/outerwear/dress/bottoms"`
+	GarmentType      string `json:"garmentType" v:"required#服装类型不能为空" dc:"服装类型：tops/outerwear/dress/bottoms/accessories"`
 	FitPriority      string `json:"fitPriority" v:"required#试衣策略不能为空" dc:"试衣策略：fidelity/balanced/stylized"`
 	Strength         int    `json:"strength" v:"required#服装强度不能为空" dc:"服装保留强度，0-100"`
 	ModelImageName   string `json:"modelImageName" dc:"模特图文件名"`
