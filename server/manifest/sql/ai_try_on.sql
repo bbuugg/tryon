@@ -101,6 +101,28 @@ INSERT INTO `ai_provider` (
   `config_json` = VALUES(`config_json`),
   `deleted_at` = NULL;
 
+INSERT INTO `ai_provider` (
+  `provider_key`,
+  `provider_name`,
+  `description`,
+  `status`,
+  `sort`,
+  `config_json`
+) VALUES (
+  'volcengine',
+  'Volcengine',
+  '默认内置火山引擎服务商',
+  1,
+  10,
+  NULL
+) ON DUPLICATE KEY UPDATE
+  `provider_name` = VALUES(`provider_name`),
+  `description` = VALUES(`description`),
+  `status` = VALUES(`status`),
+  `sort` = VALUES(`sort`),
+  `config_json` = VALUES(`config_json`),
+  `deleted_at` = NULL;
+
 INSERT INTO `ai_model` (
   `provider_id`,
   `model_key`,
@@ -124,6 +146,39 @@ SELECT
   NULL
 FROM `ai_provider` p
 WHERE p.`provider_key` = 'openai'
+ON DUPLICATE KEY UPDATE
+  `model_name` = VALUES(`model_name`),
+  `description` = VALUES(`description`),
+  `capability` = VALUES(`capability`),
+  `status` = VALUES(`status`),
+  `is_default` = VALUES(`is_default`),
+  `sort` = VALUES(`sort`),
+  `config_json` = VALUES(`config_json`),
+  `deleted_at` = NULL;
+
+INSERT INTO `ai_model` (
+  `provider_id`,
+  `model_key`,
+  `model_name`,
+  `description`,
+  `capability`,
+  `status`,
+  `is_default`,
+  `sort`,
+  `config_json`
+)
+SELECT
+  p.`id`,
+  'seedream-4-5',
+  'Doubao Seedream 4.5',
+  '火山引擎默认图像编辑模型',
+  'image-edit',
+  1,
+  1,
+  0,
+  '{"model":"doubao-seedream-4-5-251128","size":"2K","outputFormat":"png","responseFormat":"b64_json","watermark":false}'
+FROM `ai_provider` p
+WHERE p.`provider_key` = 'volcengine'
 ON DUPLICATE KEY UPDATE
   `model_name` = VALUES(`model_name`),
   `description` = VALUES(`description`),
