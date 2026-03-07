@@ -276,6 +276,26 @@ func (s *sTryOn) SaveModel(ctx context.Context, in model.TryOnModelSaveInput) (o
 	return &model.TryOnModelSaveOutput{Id: savedID}, nil
 }
 
+func getProviderRecordByID(ctx context.Context, providerID uint64) (*entity.AiProvider, error) {
+	if providerID == 0 {
+		return nil, nil
+	}
+	providerCols := dao.AiProvider.Columns()
+	var provider entity.AiProvider
+	err := dao.AiProvider.Ctx(ctx).
+		Where(providerCols.Id, providerID).
+		Where(fmt.Sprintf("%s IS NULL", providerCols.DeletedAt)).
+		Limit(1).
+		Scan(&provider)
+	if err != nil {
+		return nil, err
+	}
+	if provider.Id == 0 {
+		return nil, nil
+	}
+	return &provider, nil
+}
+
 func normalizeConfigJSON(value string) (string, error) {
 	value = strings.TrimSpace(value)
 	if value == "" {

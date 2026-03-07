@@ -300,16 +300,14 @@ func buildTaskListModel(ctx context.Context, in model.TryOnTaskListInput) *gdb.M
 }
 
 func buildTaskListItemOutput(task *entity.AiTryOnTask) *model.TryOnTaskListItemOutput {
-	providerKey, modelKey := normalizeStoredProviderSelection(task.ProviderKey, task.ModelKey)
-
 	return &model.TryOnTaskListItemOutput{
 		TaskId:           int64(task.Id),
 		TaskNo:           task.TaskNo,
 		UserId:           int64(task.UserId),
 		Status:           task.Status,
 		Prompt:           task.Prompt,
-		ProviderKey:      providerKey,
-		ModelKey:         modelKey,
+		ProviderKey:      task.ProviderKey,
+		ModelKey:         task.ModelKey,
 		GarmentType:      task.GarmentType,
 		FitPriority:      task.FitPriority,
 		Strength:         int(task.Strength),
@@ -337,16 +335,14 @@ func buildTaskDetailOutput(task *entity.AiTryOnTask, assets []*entity.AiTryOnAss
 		})
 	}
 
-	providerKey, modelKey := normalizeStoredProviderSelection(task.ProviderKey, task.ModelKey)
-
 	return &model.TryOnTaskDetailOutput{
 		TaskId:           int64(task.Id),
 		TaskNo:           task.TaskNo,
 		UserId:           int64(task.UserId),
 		Status:           task.Status,
 		Prompt:           task.Prompt,
-		ProviderKey:      providerKey,
-		ModelKey:         modelKey,
+		ProviderKey:      task.ProviderKey,
+		ModelKey:         task.ModelKey,
 		GarmentType:      task.GarmentType,
 		FitPriority:      task.FitPriority,
 		Strength:         int(task.Strength),

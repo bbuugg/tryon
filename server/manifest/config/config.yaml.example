@@ -28,3 +28,7 @@ tryon:
     url: "amqp://guest:guest@127.0.0.1:5672/"
     queue: "tryon.generate"
     consumerTag: "tryon-worker"
+  openai:
+    apiKey: "sk-your-api-key-here"
+    baseURL: ""                         # optional: custom base URL (e.g. proxy)
+    model: "gpt-image-1"               # gpt-image-1 / gpt-image-1-mini / dall-e-2

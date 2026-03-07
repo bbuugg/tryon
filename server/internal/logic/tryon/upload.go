@@ -2,6 +2,7 @@ package tryon
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -54,6 +55,74 @@ func (s *sTryOn) UploadFile(ctx context.Context, in model.TryOnUploadFileInput) 
 		FileName:  savedName,
 		FileUrl:   fileURL,
 	}, nil
+}
+
+// resolveUploadUrlToLocalPath converts a relative upload URL (e.g. /uploads/try-on/20240101/abc.png)
+// to an absolute local filesystem path under the configured uploadDir.
+func resolveUploadUrlToLocalPath(ctx context.Context, fileUrl string) (string, error) {
+	fileUrl = strings.TrimSpace(fileUrl)
+	if fileUrl == "" {
+		return "", gerror.New("文件URL不能为空")
+	}
+
+	uploadRoot := strings.TrimRight(
+		g.Cfg().MustGet(ctx, "tryon.uploadDir", "resource/public/uploads/try-on").String(),
+		"\\/",
+	)
+	urlPrefix := "/" + strings.Trim(
+		strings.ReplaceAll(
+			g.Cfg().MustGet(ctx, "tryon.uploadUrlPrefix", "/uploads/try-on").String(),
+			"\\", "/",
+		),
+		"/",
+	)
+
+	// Strip the URL prefix to get the relative path under uploadRoot.
+	rel := strings.TrimPrefix(fileUrl, urlPrefix)
+	if rel == fileUrl {
+		// URL doesn't start with the expected prefix; treat the whole URL as a relative path.
+		rel = fileUrl
+	}
+	rel = strings.TrimLeft(strings.ReplaceAll(rel, "\\", "/"), "/")
+	return filepath.Join(uploadRoot, filepath.FromSlash(rel)), nil
+}
+
+// saveGeneratedImage decodes a base64-encoded PNG/JPEG image and saves it to
+// the upload directory. Returns the saved filename and its public URL.
+func saveGeneratedImage(ctx context.Context, b64Data string, taskNo string) (fileName string, fileUrl string, err error) {
+	if b64Data == "" {
+		return "", "", gerror.New("生成图片数据为空")
+	}
+	imgBytes, err := base64.StdEncoding.DecodeString(b64Data)
+	if err != nil {
+		return "", "", gerror.Wrap(err, "解码生成图片失败")
+	}
+
+	uploadRoot := strings.TrimRight(
+		g.Cfg().MustGet(ctx, "tryon.uploadDir", "resource/public/uploads/try-on").String(),
+		"\\/",
+	)
+	datePath := gtime.Now().Format("Ymd")
+	saveDir := filepath.Join(uploadRoot, datePath)
+	if err = os.MkdirAll(saveDir, 0o755); err != nil {
+		return "", "", gerror.Wrap(err, "创建结果图目录失败")
+	}
+
+	fileName = fmt.Sprintf("%s-result.png", taskNo)
+	savePath := filepath.Join(saveDir, fileName)
+	if err = os.WriteFile(savePath, imgBytes, 0o644); err != nil {
+		return "", "", gerror.Wrap(err, "保存结果图失败")
+	}
+
+	urlPrefix := "/" + strings.Trim(
+		strings.ReplaceAll(
+			g.Cfg().MustGet(ctx, "tryon.uploadUrlPrefix", "/uploads/try-on").String(),
+			"\\", "/",
+		),
+		"/",
+	)
+	fileUrl = fmt.Sprintf("%s/%s/%s", urlPrefix, datePath, fileName)
+	return fileName, fileUrl, nil
 }
 
 func validateImageUpload(file *ghttp.UploadFile) error {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/gogf/gf/v2/errors/gerror"
 
@@ -35,26 +34,6 @@ var tryOnProviderAdapters = map[string]tryOnProviderAdapter{
 }
 
 type openAITryOnAdapter struct{}
-
-func (a *openAITryOnAdapter) Generate(ctx context.Context, task *entity.AiTryOnTask, provider *entity.AiProvider, modelItem *entity.AiModel) (*tryOnGenerateResult, error) {
-	time.Sleep(2 * time.Second)
-
-	resultImageUrl := task.ModelImageUrl
-	resultImageName := buildResultImageName(task.ModelImageName)
-	resultSummary := fmt.Sprintf(
-		"服务商 %s / 模型 %s 已完成试衣流程：已基于素材 %s 和 %s 完成 MVP 占位生成。当前结果图先复用已上传素材占位，后续可在 provider adapter 中接入真实 AI 模型输出。",
-		provider.ProviderKey,
-		modelItem.ModelKey,
-		task.ModelImageName,
-		task.GarmentImageName,
-	)
-
-	return &tryOnGenerateResult{
-		ResultImageName: resultImageName,
-		ResultImageUrl:  resultImageUrl,
-		ResultSummary:   resultSummary,
-	}, nil
-}
 
 func loadProviderCatalog(ctx context.Context) ([]*tryOnProviderRuntime, error) {
 	providerCols := dao.AiProvider.Columns()
@@ -175,7 +154,7 @@ func normalizeCreateProviderSelection(ctx context.Context, providerKey string, m
 
 	provider := findProviderRuntime(catalog, providerKey)
 	if provider == nil {
-		return providerKey, modelKey, nil
+		return "", "", gerror.Newf("不支持的AI服务商: %s", providerKey)
 	}
 
 	if modelKey == "" {
@@ -193,20 +172,15 @@ func normalizeCreateProviderSelection(ctx context.Context, providerKey string, m
 	return providerKey, modelKey, nil
 }
 
-func normalizeStoredProviderSelection(providerKey string, modelKey string) (string, string) {
+func resolveProviderModel(ctx context.Context, providerKey string, modelKey string) (*tryOnProviderRuntime, *entity.AiModel, error) {
 	providerKey = strings.TrimSpace(providerKey)
 	modelKey = strings.TrimSpace(modelKey)
 	if providerKey == "" {
-		providerKey = consts.TryOnProviderKeyOpenAI
+		return nil, nil, gerror.New("任务未记录AI服务商")
 	}
 	if modelKey == "" {
-		modelKey = consts.TryOnModelKeyV3
+		return nil, nil, gerror.New("任务未记录AI模型")
 	}
-	return providerKey, modelKey
-}
-
-func resolveProviderModel(ctx context.Context, providerKey string, modelKey string) (*tryOnProviderRuntime, *entity.AiModel, error) {
-	providerKey, modelKey = normalizeStoredProviderSelection(providerKey, modelKey)
 	catalog, err := loadProviderCatalog(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -229,14 +203,6 @@ func resolveProviderModel(ctx context.Context, providerKey string, modelKey stri
 }
 
 func getDefaultProviderModel(catalog []*tryOnProviderRuntime) (string, string) {
-	provider := findProviderRuntime(catalog, consts.TryOnProviderKeyOpenAI)
-	if provider != nil {
-		modelItem := findProviderModel(provider, consts.TryOnModelKeyV3)
-		if modelItem != nil {
-			return provider.Provider.ProviderKey, modelItem.ModelKey
-		}
-	}
-
 	for _, item := range catalog {
 		modelKey := getDefaultModelKey(item)
 		if modelKey == "" {
@@ -252,10 +218,6 @@ func getDefaultModelKey(provider *tryOnProviderRuntime) string {
 		if item.IsDefault > 0 {
 			return item.ModelKey
 		}
-	}
-	modelItem := findProviderModel(provider, consts.TryOnModelKeyV3)
-	if modelItem != nil {
-		return modelItem.ModelKey
 	}
 	if len(provider.Models) == 0 {
 		return ""

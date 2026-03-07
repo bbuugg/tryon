@@ -27,6 +27,7 @@ import {
   tryOnPresets,
 } from "../data/mock"
 import type {
+  ProviderCatalogState,
   TryOnProviderOption,
   SelectedImageAsset,
   TryOnFormState,
@@ -35,6 +36,7 @@ import type {
 
 type TryOnFormProps = {
   formState: TryOnFormState
+  catalogState: ProviderCatalogState
   providerOptions: TryOnProviderOption[]
   modelOptions: TryOnProviderOption["models"]
   modelAsset: SelectedImageAsset | null
@@ -50,6 +52,7 @@ type TryOnFormProps = {
 
 export function TryOnForm({
   formState,
+  catalogState,
   providerOptions,
   modelOptions,
   modelAsset,
@@ -62,7 +65,9 @@ export function TryOnForm({
   onApplyPreset,
   onGenerate,
 }: TryOnFormProps) {
+  const isCatalogReady = catalogState.status === "ready"
   const canGenerate =
+    isCatalogReady &&
     Boolean(modelAsset && garmentAsset) &&
     Boolean(formState.prompt.trim()) &&
     Boolean(formState.providerKey && formState.modelKey) &&
@@ -115,47 +120,62 @@ export function TryOnForm({
           <CardDescription>先用基础参数完成第一版试穿。</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
-	          <div className="grid gap-4 lg:grid-cols-2">
-	            <div>
-	              <label className="mb-2 block text-sm font-medium">AI 服务商</label>
-	              <Select
-	                value={formState.providerKey}
-	                disabled={isGenerating}
-	                onValueChange={(value) => onChange({ providerKey: value })}
-	              >
-	                <SelectTrigger className="h-11 w-full rounded-2xl bg-background px-4">
-	                  <SelectValue placeholder="选择 AI 服务商" />
-	                </SelectTrigger>
-	                <SelectContent>
-	                  {providerOptions.map((option) => (
-	                    <SelectItem key={option.providerKey} value={option.providerKey}>
-	                      {option.label}
-	                    </SelectItem>
-	                  ))}
-	                </SelectContent>
-	              </Select>
-	            </div>
+          {catalogState.status === "loading" && (
+            <p className="text-sm text-muted-foreground">正在加载 AI 服务商列表...</p>
+          )}
+          {catalogState.status === "error" && (
+            <p className="text-sm text-destructive">
+              {catalogState.message}，请刷新页面重试。
+            </p>
+          )}
+          {catalogState.status === "empty" && (
+            <p className="text-sm text-muted-foreground">
+              暂无可用的 AI 服务商，请联系管理员在后台启用。
+            </p>
+          )}
+          {isCatalogReady && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div>
+                <label className="mb-2 block text-sm font-medium">AI 服务商</label>
+                <Select
+                  value={formState.providerKey}
+                  disabled={isGenerating}
+                  onValueChange={(value) => onChange({ providerKey: value })}
+                >
+                  <SelectTrigger className="h-11 w-full rounded-2xl bg-background px-4">
+                    <SelectValue placeholder="选择 AI 服务商" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {providerOptions.map((option) => (
+                      <SelectItem key={option.providerKey} value={option.providerKey}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-	            <div>
-	              <label className="mb-2 block text-sm font-medium">AI 模型</label>
-	              <Select
-	                value={formState.modelKey}
-	                disabled={isGenerating || modelOptions.length === 0}
-	                onValueChange={(value) => onChange({ modelKey: value })}
-	              >
-	                <SelectTrigger className="h-11 w-full rounded-2xl bg-background px-4">
-	                  <SelectValue placeholder="选择 AI 模型" />
-	                </SelectTrigger>
-	                <SelectContent>
-	                  {modelOptions.map((option) => (
-	                    <SelectItem key={option.modelKey} value={option.modelKey}>
-	                      {option.label}
-	                    </SelectItem>
-	                  ))}
-	                </SelectContent>
-	              </Select>
-	            </div>
-	          </div>
+              <div>
+                <label className="mb-2 block text-sm font-medium">AI 模型</label>
+                <Select
+                  value={formState.modelKey}
+                  disabled={isGenerating || modelOptions.length === 0}
+                  onValueChange={(value) => onChange({ modelKey: value })}
+                >
+                  <SelectTrigger className="h-11 w-full rounded-2xl bg-background px-4">
+                    <SelectValue placeholder="选择 AI 模型" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {modelOptions.map((option) => (
+                      <SelectItem key={option.modelKey} value={option.modelKey}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="mb-2 block text-sm font-medium">试穿要求</label>

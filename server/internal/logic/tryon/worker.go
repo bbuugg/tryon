@@ -121,7 +121,6 @@ func processGenerateMessage(ctx context.Context, message model.TryOnGenerateMess
 	if task.Status == consts.TryOnTaskStatusSucceeded || task.Status == consts.TryOnTaskStatusFailed {
 		return nil
 	}
-	task.ProviderKey, task.ModelKey = normalizeStoredProviderSelection(task.ProviderKey, task.ModelKey)
 	provider, modelItem, err := resolveProviderModel(ctx, task.ProviderKey, task.ModelKey)
 	if err != nil {
 		return err

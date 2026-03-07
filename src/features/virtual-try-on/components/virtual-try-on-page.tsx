@@ -13,6 +13,7 @@ import {
 import { tryOnPresets } from "../data/mock"
 import type {
   PreviewState,
+  ProviderCatalogState,
   SelectedImageAsset,
   TryOnFormState,
   TryOnProviderOption,
@@ -26,54 +27,34 @@ import { TryOnSidebar } from "./try-on-sidebar"
 
 const defaultPreset = tryOnPresets[0]
 
-const fallbackProviderOptions: TryOnProviderOption[] = [
-  {
-    providerKey: "openai",
-    label: "OpenAI",
-    description: "默认内置服务商",
-    models: [
-      {
-        modelKey: "v3",
-        label: "V3",
-        description: "默认内置模型",
-      },
-    ],
-  },
-]
-
-const initialProviderOption = fallbackProviderOptions[0]
-const initialModelOption = initialProviderOption.models[0]
-
 const initialFormState: TryOnFormState = {
   prompt: defaultPreset.prompt,
-  providerKey: initialProviderOption.providerKey,
-  modelKey: initialModelOption.modelKey,
+  providerKey: "",
+  modelKey: "",
   garmentType: defaultPreset.garmentType,
   fitPriority: defaultPreset.fitPriority,
   strength: defaultPreset.strength,
 }
 
 function normalizeFormSelection(formState: TryOnFormState, providerOptions: TryOnProviderOption[]) {
-  const providers = providerOptions.length > 0 ? providerOptions : fallbackProviderOptions
+  if (providerOptions.length === 0) {
+    return { ...formState, providerKey: "", modelKey: "" }
+  }
   const provider =
-    providers.find((item) => item.providerKey === formState.providerKey) ??
-    providers[0] ??
-    initialProviderOption
+    providerOptions.find((item) => item.providerKey === formState.providerKey) ?? providerOptions[0]
   const model =
-    provider.models.find((item) => item.modelKey === formState.modelKey) ??
-    provider.models[0] ??
-    initialModelOption
+    provider!.models.find((item) => item.modelKey === formState.modelKey) ?? provider!.models[0]
 
   return {
     ...formState,
-    providerKey: provider.providerKey,
-    modelKey: model.modelKey,
+    providerKey: provider!.providerKey,
+    modelKey: model?.modelKey ?? "",
   }
 }
 
 export function VirtualTryOnPage() {
   const [formState, setFormState] = useState(initialFormState)
-  const [providerOptions, setProviderOptions] = useState<TryOnProviderOption[]>(fallbackProviderOptions)
+  const [catalogState, setCatalogState] = useState<ProviderCatalogState>({ status: "loading" })
   const [modelAsset, setModelAsset] = useState<SelectedImageAsset | null>(null)
   const [garmentAsset, setGarmentAsset] = useState<SelectedImageAsset | null>(null)
   const [preview, setPreview] = useState<PreviewState>({
@@ -84,6 +65,7 @@ export function VirtualTryOnPage() {
   const [history, setHistory] = useState<TryOnTaskListItem[]>([])
   const pollTimerRef = useRef<number | null>(null)
 
+  const providerOptions = catalogState.status === "ready" ? catalogState.providers : []
   const currentProvider =
     providerOptions.find((item) => item.providerKey === formState.providerKey) ?? providerOptions[0]
   const currentModelOptions = currentProvider?.models ?? []
@@ -113,10 +95,21 @@ export function VirtualTryOnPage() {
 	        setHistory([])
 	      }
 
-	      if (providerResult.status === "fulfilled" && providerResult.value.list.length > 0) {
-	        setProviderOptions(providerResult.value.list)
-	        setFormState((current) => normalizeFormSelection(current, providerResult.value.list))
-	      }
+      if (providerResult.status === "fulfilled") {
+        const list = providerResult.value.list
+        if (list.length > 0) {
+          setCatalogState({ status: "ready", providers: list })
+          setFormState((current) => normalizeFormSelection(current, list))
+        } else {
+          setCatalogState({ status: "empty" })
+        }
+      } else {
+        const msg =
+          providerResult.reason instanceof Error
+            ? providerResult.reason.message
+            : "加载 AI 服务商列表失败"
+        setCatalogState({ status: "error", message: msg })
+      }
 	    })
 
     return () => {
@@ -153,22 +146,22 @@ export function VirtualTryOnPage() {
   }, [garmentAsset?.previewUrl])
 
   const handleFormChange = (patch: Partial<TryOnFormState>) => {
-	  setFormState((current) => normalizeFormSelection({ ...current, ...patch }, providerOptions))
+    setFormState((current) => normalizeFormSelection({ ...current, ...patch }, providerOptions))
   }
 
   const handleApplyPreset = (preset: TryOnPreset) => {
-	  setFormState((current) =>
-	    normalizeFormSelection(
-	      {
-	        ...current,
-	        prompt: preset.prompt,
-	        garmentType: preset.garmentType,
-	        fitPriority: preset.fitPriority,
-	        strength: preset.strength,
-	      },
-	      providerOptions,
-	    ),
-	  )
+    setFormState((current) =>
+      normalizeFormSelection(
+        {
+          ...current,
+          prompt: preset.prompt,
+          garmentType: preset.garmentType,
+          fitPriority: preset.fitPriority,
+          strength: preset.strength,
+        },
+        providerOptions,
+      ),
+    )
   }
 
   const handleAssetChange = (slot: "model" | "garment", file: File | null) => {
@@ -352,8 +345,9 @@ export function VirtualTryOnPage() {
         <div className="mx-auto w-full xl:mx-0 xl:max-w-[560px] 2xl:max-w-[600px]">
           <TryOnForm
             formState={formState}
-	            providerOptions={providerOptions}
-	            modelOptions={currentModelOptions}
+            catalogState={catalogState}
+            providerOptions={providerOptions}
+            modelOptions={currentModelOptions}
             modelAsset={modelAsset}
             garmentAsset={garmentAsset}
             isGenerating={isBusy}

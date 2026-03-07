@@ -33,6 +33,12 @@ export type TryOnProviderOption = {
   models: TryOnModelOption[]
 }
 
+export type ProviderCatalogState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "empty" }
+  | { status: "ready"; providers: TryOnProviderOption[] }
+
 export type TryOnFormState = {
   prompt: string
   providerKey: string
