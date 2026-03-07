@@ -7,7 +7,7 @@
 
 :root {
   color-scheme: light;
-  --background: oklch(0.985 0.012 22.893);
+  --background: oklch(1 0 0);
   --foreground: oklch(0.31 0.035 22.893);
   --card: oklch(0.995 0.005 22.893);
   --card-foreground: oklch(0.31 0.035 22.893);

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react"
-import { CheckCircle2, LoaderCircle, Plus, Save, ShieldCheck } from "lucide-react"
+import { CheckCircle2, LoaderCircle, Plus, Save, ShieldCheck, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import {
+  deleteTryOnModel,
+  deleteTryOnProvider,
   getTryOnModelManageList,
   getTryOnProviderManageList,
   saveTryOnModel,
@@ -151,9 +153,13 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
   const [isLoadingModels, setIsLoadingModels] = useState(false)
   const [isSavingProvider, setIsSavingProvider] = useState(false)
   const [isSavingModel, setIsSavingModel] = useState(false)
+  const [isDeletingProvider, setIsDeletingProvider] = useState(false)
+  const [isDeletingModel, setIsDeletingModel] = useState(false)
 
   const effectiveProviderId = selectedProviderId ?? providerForm.id ?? 0
   const canEditModel = effectiveProviderId > 0
+  const hasPersistedProvider = providerForm.id > 0
+  const hasPersistedModel = modelForm.id > 0
   const selectedProvider = providers.find((item) => item.id === selectedProviderId) ?? null
 
   const loadProviders = useCallback(async (preferredProviderId?: number) => {
@@ -346,6 +352,66 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
     }
   }
 
+  const handleDeleteProvider = async () => {
+    if (!hasPersistedProvider) {
+      setProviderError("请先选择已保存的服务商")
+      return
+    }
+
+    if (!window.confirm(`确认删除服务商“${providerForm.providerName || providerForm.providerKey}”吗？`)) {
+      return
+    }
+
+    setIsDeletingProvider(true)
+    setProviderError(null)
+    setProviderFeedback(null)
+    setModelError(null)
+    setModelFeedback(null)
+
+    try {
+      await deleteTryOnProvider(providerForm.id)
+      const successMessage = "服务商已删除"
+      setProviderFeedback(successMessage)
+      toast.success(successMessage)
+      await loadProviders()
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "删除服务商失败，请稍后重试"
+      setProviderError(errorMessage)
+      toast.error(errorMessage)
+    } finally {
+      setIsDeletingProvider(false)
+    }
+  }
+
+  const handleDeleteModel = async () => {
+    if (!hasPersistedModel) {
+      setModelError("请先选择已保存的模型")
+      return
+    }
+
+    if (!window.confirm(`确认删除模型“${modelForm.modelName || modelForm.modelKey}”吗？`)) {
+      return
+    }
+
+    setIsDeletingModel(true)
+    setModelError(null)
+    setModelFeedback(null)
+
+    try {
+      await deleteTryOnModel(modelForm.id)
+      const successMessage = "模型已删除"
+      setModelFeedback(successMessage)
+      toast.success(successMessage)
+      await loadModels(effectiveProviderId)
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "删除模型失败，请稍后重试"
+      setModelError(errorMessage)
+      toast.error(errorMessage)
+    } finally {
+      setIsDeletingModel(false)
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[min(88vh,960px)] max-w-6xl flex-col overflow-hidden border-0 p-0 sm:max-w-6xl">
@@ -475,16 +541,28 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
                 ) : null}
               </form>
             </CardContent>
-            <CardFooter className="justify-end border-border/60 bg-background/80 backdrop-blur-sm">
-              <Button
-                type="submit"
-                form="provider-settings-form"
-                className="rounded-xl"
-                disabled={isSavingProvider || isLoadingProviders}
-              >
-                {isSavingProvider ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
-                保存服务商
-              </Button>
+            <CardFooter className="border-border/60 bg-background/80 backdrop-blur-sm">
+              <div className="flex w-full flex-wrap justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="destructive"
+                  className="rounded-xl"
+                  disabled={!hasPersistedProvider || isSavingProvider || isDeletingProvider || isLoadingProviders}
+                  onClick={handleDeleteProvider}
+                >
+                  {isDeletingProvider ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+                  删除服务商
+                </Button>
+                <Button
+                  type="submit"
+                  form="provider-settings-form"
+                  className="rounded-xl"
+                  disabled={isSavingProvider || isDeletingProvider || isLoadingProviders}
+                >
+                  {isSavingProvider ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
+                  保存服务商
+                </Button>
+              </div>
             </CardFooter>
           </Card>
 
@@ -642,16 +720,28 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
                 ) : null}
               </form>
             </CardContent>
-            <CardFooter className="justify-end border-border/60 bg-background/80 backdrop-blur-sm">
-              <Button
-                type="submit"
-                form="model-settings-form"
-                className="rounded-xl"
-                disabled={!canEditModel || isSavingModel}
-              >
-                {isSavingModel ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
-                保存模型
-              </Button>
+            <CardFooter className="border-border/60 bg-background/80 backdrop-blur-sm">
+              <div className="flex w-full flex-wrap justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="destructive"
+                  className="rounded-xl"
+                  disabled={!canEditModel || !hasPersistedModel || isSavingModel || isDeletingModel || isLoadingModels}
+                  onClick={handleDeleteModel}
+                >
+                  {isDeletingModel ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+                  删除模型
+                </Button>
+                <Button
+                  type="submit"
+                  form="model-settings-form"
+                  className="rounded-xl"
+                  disabled={!canEditModel || isSavingModel || isDeletingModel}
+                >
+                  {isSavingModel ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
+                  保存模型
+                </Button>
+              </div>
             </CardFooter>
           </Card>
         </div>

@@ -64,6 +64,14 @@ func (c *ControllerV1) SaveProvider(ctx context.Context, req *v1.SaveProviderReq
 	return &v1.SaveProviderRes{Id: out.Id}, nil
 }
 
+func (c *ControllerV1) DeleteProvider(ctx context.Context, req *v1.DeleteProviderReq) (res *v1.DeleteProviderRes, err error) {
+	out, err := service.TryOn().DeleteProvider(ctx, model.TryOnProviderDeleteInput{Id: req.Id})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.DeleteProviderRes{Id: out.Id}, nil
+}
+
 func (c *ControllerV1) GetModelManageList(ctx context.Context, req *v1.GetModelManageListReq) (res *v1.GetModelManageListRes, err error) {
 	out, err := service.TryOn().GetModelManageList(ctx, model.TryOnModelManageListInput{ProviderId: req.ProviderId})
 	if err != nil {
@@ -108,6 +116,14 @@ func (c *ControllerV1) SaveModel(ctx context.Context, req *v1.SaveModelReq) (res
 		return nil, err
 	}
 	return &v1.SaveModelRes{Id: out.Id}, nil
+}
+
+func (c *ControllerV1) DeleteModel(ctx context.Context, req *v1.DeleteModelReq) (res *v1.DeleteModelRes, err error) {
+	out, err := service.TryOn().DeleteModel(ctx, model.TryOnModelDeleteInput{Id: req.Id})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.DeleteModelRes{Id: out.Id}, nil
 }
 
 func (c *ControllerV1) CreateTask(ctx context.Context, req *v1.CreateTaskReq) (res *v1.CreateTaskRes, err error) {

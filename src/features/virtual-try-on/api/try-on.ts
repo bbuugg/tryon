@@ -66,6 +66,10 @@ type SaveManageResponse = {
   id: number
 }
 
+type DeleteManagePayload = {
+  id: number
+}
+
 function buildUrl(path: string) {
   return path.startsWith("http") ? path : `${API_BASE_URL}${path}`
 }
@@ -121,6 +125,16 @@ export async function saveTryOnProvider(payload: TryOnProviderSavePayload) {
   })
 }
 
+export async function deleteTryOnProvider(id: number) {
+  return request<SaveManageResponse>("/api/try-on/provider/manage/delete", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ id } satisfies DeleteManagePayload),
+  })
+}
+
 export async function getTryOnModelManageList(providerId?: number) {
   const query = providerId ? `?providerId=${providerId}` : ""
   return request<ModelManageListResponse>(`/api/try-on/model/manage/list${query}`)
@@ -133,6 +147,16 @@ export async function saveTryOnModel(payload: TryOnModelSavePayload) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteTryOnModel(id: number) {
+  return request<SaveManageResponse>("/api/try-on/model/manage/delete", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ id } satisfies DeleteManagePayload),
   })
 }
 

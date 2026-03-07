@@ -114,6 +114,54 @@ func (s *sTryOn) SaveProvider(ctx context.Context, in model.TryOnProviderSaveInp
 	return &model.TryOnProviderSaveOutput{Id: id}, nil
 }
 
+func (s *sTryOn) DeleteProvider(ctx context.Context, in model.TryOnProviderDeleteInput) (out *model.TryOnProviderDeleteOutput, err error) {
+	if in.Id <= 0 {
+		return nil, gerror.New("服务商ID不能为空")
+	}
+
+	providerCols := dao.AiProvider.Columns()
+	modelCols := dao.AiModel.Columns()
+	now := gtime.Now()
+
+	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		count, err := tx.Model(dao.AiProvider.Table()).
+			Where(providerCols.Id, in.Id).
+			Where(fmt.Sprintf("%s IS NULL", providerCols.DeletedAt)).
+			Count()
+		if err != nil {
+			return err
+		}
+		if count == 0 {
+			return gerror.New("AI 服务商不存在")
+		}
+
+		modelCount, err := tx.Model(dao.AiModel.Table()).
+			Where(modelCols.ProviderId, in.Id).
+			Where(fmt.Sprintf("%s IS NULL", modelCols.DeletedAt)).
+			Count()
+		if err != nil {
+			return err
+		}
+		if modelCount > 0 {
+			return gerror.New("请先删除该服务商下的模型")
+		}
+
+		_, err = tx.Model(dao.AiProvider.Table()).Data(g.Map{
+			providerCols.DeletedAt: now,
+			providerCols.UpdatedAt: now,
+		}).
+			Where(providerCols.Id, in.Id).
+			Where(fmt.Sprintf("%s IS NULL", providerCols.DeletedAt)).
+			Update()
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.TryOnProviderDeleteOutput{Id: in.Id}, nil
+}
+
 func (s *sTryOn) GetModelManageList(ctx context.Context, in model.TryOnModelManageListInput) (out *model.TryOnModelManageListOutput, err error) {
 	modelCols := dao.AiModel.Columns()
 	providerCols := dao.AiProvider.Columns()
@@ -274,6 +322,39 @@ func (s *sTryOn) SaveModel(ctx context.Context, in model.TryOnModelSaveInput) (o
 	}
 
 	return &model.TryOnModelSaveOutput{Id: savedID}, nil
+}
+
+func (s *sTryOn) DeleteModel(ctx context.Context, in model.TryOnModelDeleteInput) (out *model.TryOnModelDeleteOutput, err error) {
+	if in.Id <= 0 {
+		return nil, gerror.New("模型ID不能为空")
+	}
+
+	modelCols := dao.AiModel.Columns()
+	now := gtime.Now()
+
+	count, err := dao.AiModel.Ctx(ctx).
+		Where(modelCols.Id, in.Id).
+		Where(fmt.Sprintf("%s IS NULL", modelCols.DeletedAt)).
+		Count()
+	if err != nil {
+		return nil, err
+	}
+	if count == 0 {
+		return nil, gerror.New("AI 模型不存在")
+	}
+
+	_, err = dao.AiModel.Ctx(ctx).Data(g.Map{
+		modelCols.DeletedAt: now,
+		modelCols.UpdatedAt: now,
+	}).
+		Where(modelCols.Id, in.Id).
+		Where(fmt.Sprintf("%s IS NULL", modelCols.DeletedAt)).
+		Update()
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.TryOnModelDeleteOutput{Id: in.Id}, nil
 }
 
 func getProviderRecordByID(ctx context.Context, providerID uint64) (*entity.AiProvider, error) {

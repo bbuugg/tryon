@@ -7,7 +7,7 @@ package tryon
 import (
 	"context"
 
-	"server/api/tryon/v1"
+	v1 "server/api/tryon/v1"
 )
 
 type ITryonV1 interface {
@@ -15,8 +15,10 @@ type ITryonV1 interface {
 	GetProviderOptions(ctx context.Context, req *v1.GetProviderOptionsReq) (res *v1.GetProviderOptionsRes, err error)
 	GetProviderManageList(ctx context.Context, req *v1.GetProviderManageListReq) (res *v1.GetProviderManageListRes, err error)
 	SaveProvider(ctx context.Context, req *v1.SaveProviderReq) (res *v1.SaveProviderRes, err error)
+	DeleteProvider(ctx context.Context, req *v1.DeleteProviderReq) (res *v1.DeleteProviderRes, err error)
 	GetModelManageList(ctx context.Context, req *v1.GetModelManageListReq) (res *v1.GetModelManageListRes, err error)
 	SaveModel(ctx context.Context, req *v1.SaveModelReq) (res *v1.SaveModelRes, err error)
+	DeleteModel(ctx context.Context, req *v1.DeleteModelReq) (res *v1.DeleteModelRes, err error)
 	CreateTask(ctx context.Context, req *v1.CreateTaskReq) (res *v1.CreateTaskRes, err error)
 	GetTaskDetail(ctx context.Context, req *v1.GetTaskDetailReq) (res *v1.GetTaskDetailRes, err error)
 	GetTaskList(ctx context.Context, req *v1.GetTaskListReq) (res *v1.GetTaskListRes, err error)

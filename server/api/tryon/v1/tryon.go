@@ -44,6 +44,15 @@ type SaveProviderRes struct {
 	Id int64 `json:"id"`
 }
 
+type DeleteProviderReq struct {
+	g.Meta `path:"/api/try-on/provider/manage/delete" tags:"TryOn" method:"post" summary:"删除AI服务商"`
+	Id     int64 `json:"id" v:"required#服务商ID不能为空" dc:"服务商ID"`
+}
+
+type DeleteProviderRes struct {
+	Id int64 `json:"id"`
+}
+
 type GetModelManageListReq struct {
 	g.Meta     `path:"/api/try-on/model/manage/list" tags:"TryOn" method:"get" summary:"获取AI模型管理列表"`
 	ProviderId int64 `json:"providerId" dc:"按服务商ID过滤"`
@@ -68,6 +77,15 @@ type SaveModelReq struct {
 }
 
 type SaveModelRes struct {
+	Id int64 `json:"id"`
+}
+
+type DeleteModelReq struct {
+	g.Meta `path:"/api/try-on/model/manage/delete" tags:"TryOn" method:"post" summary:"删除AI模型"`
+	Id     int64 `json:"id" v:"required#模型ID不能为空" dc:"模型ID"`
+}
+
+type DeleteModelRes struct {
 	Id int64 `json:"id"`
 }
 

@@ -49,6 +49,14 @@ type TryOnProviderSaveOutput struct {
 	Id int64
 }
 
+type TryOnProviderDeleteInput struct {
+	Id int64
+}
+
+type TryOnProviderDeleteOutput struct {
+	Id int64
+}
+
 type TryOnProviderOptionOutput struct {
 	ProviderKey string
 	Label       string
@@ -93,6 +101,14 @@ type TryOnModelSaveInput struct {
 }
 
 type TryOnModelSaveOutput struct {
+	Id int64
+}
+
+type TryOnModelDeleteInput struct {
+	Id int64
+}
+
+type TryOnModelDeleteOutput struct {
 	Id int64
 }
 
