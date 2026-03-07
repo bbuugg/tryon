@@ -93,7 +93,7 @@ export function TryOnForm({
           onChange={handleFileInput("model")}
         />
         <UploadField
-          title="服装图"
+          title="服饰图"
           description="建议白底平铺图或人台图，利于服装对齐。"
           icon={<Shirt className="size-4" />}
           asset={garmentAsset}

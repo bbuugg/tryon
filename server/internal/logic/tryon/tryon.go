@@ -416,7 +416,7 @@ func validateCreateInput(ctx context.Context, in model.TryOnTaskCreateInput) err
 		return gerror.New("模特图地址不能为空")
 	}
 	if in.GarmentImageUrl == "" {
-		return gerror.New("服装图地址不能为空")
+		return gerror.New("服饰图地址不能为空")
 	}
 	if _, _, err := resolveProviderModel(ctx, in.ProviderKey, in.ModelKey); err != nil {
 		return err

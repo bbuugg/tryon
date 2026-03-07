@@ -82,7 +82,7 @@ func (a *volcengineTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 	}
 	garmentImagePath, err := resolveUploadUrlToLocalPath(ctx, task.GarmentImageUrl)
 	if err != nil {
-		return nil, gerror.Wrap(err, "解析服装图路径失败")
+		return nil, gerror.Wrap(err, "解析服饰图路径失败")
 	}
 
 	modelImageDataURL, err := encodeLocalImageAsDataURL(modelImagePath)
@@ -91,7 +91,7 @@ func (a *volcengineTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 	}
 	garmentImageDataURL, err := encodeLocalImageAsDataURL(garmentImagePath)
 	if err != nil {
-		return nil, gerror.Wrap(err, "编码服装图失败")
+		return nil, gerror.Wrap(err, "编码服饰图失败")
 	}
 
 	responseFormat, err := normalizeVolcengineResponseFormat(mCfg.ResponseFormat)

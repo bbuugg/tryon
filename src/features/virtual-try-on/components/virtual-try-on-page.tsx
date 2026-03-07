@@ -80,7 +80,7 @@ export function VirtualTryOnPage() {
   const [garmentAsset, setGarmentAsset] = useState<SelectedImageAsset | null>(null)
   const [preview, setPreview] = useState<PreviewState>({
     status: "idle",
-    summary: "上传素材后即可开始试穿。创建任务后会进入 RabbitMQ 队列等待 worker 处理。",
+    summary: "上传素材后即可开始试穿。创建任务后会进入队列等待处理。",
     lastGeneratedAt: null,
   })
   const [history, setHistory] = useState<TryOnTaskListItem[]>([])
@@ -248,8 +248,8 @@ export function VirtualTryOnPage() {
         detail.failReason ||
         detail.resultSummary ||
         (detail.status === "pending"
-          ? "任务已进入 RabbitMQ 队列，等待 worker 消费。"
-          : "RabbitMQ worker 正在执行试衣生成流程。"),
+          ? "任务已进入队列，等待处理。"
+          : "正在执行试穿生成流程。"),
       lastGeneratedAt: detail.finishedAt || detail.updatedAt || null,
       taskId: detail.taskId,
       taskNo: detail.taskNo,
@@ -322,7 +322,7 @@ export function VirtualTryOnPage() {
     try {
       setPreview({
         status: "uploading",
-        summary: "正在上传模特图和服装图，请稍候...",
+        summary: "正在上传模特图和服饰图，请稍候...",
         lastGeneratedAt: null,
         resultImageUrl: null,
         failReason: null,
@@ -346,7 +346,7 @@ export function VirtualTryOnPage() {
       ])
 
       if (!uploadedModel.fileName || !uploadedModel.fileUrl || !uploadedGarment.fileName || !uploadedGarment.fileUrl) {
-        throw new Error("历史素材地址缺失，请重新上传模特图和服装图后再试")
+        throw new Error("历史素材地址缺失，请重新上传模特图和服饰图后再试")
       }
 
       setModelAsset((current) =>
@@ -370,7 +370,7 @@ export function VirtualTryOnPage() {
 
       setPreview({
         status: "queued",
-        summary: "素材上传完成，正在创建试衣任务并投递 RabbitMQ 队列...",
+        summary: "素材上传完成，正在创建试穿任务并投递队列...",
         lastGeneratedAt: null,
       })
 
@@ -389,7 +389,7 @@ export function VirtualTryOnPage() {
 
       setPreview({
         status: "queued",
-        summary: `任务 ${createdTask.taskNo} 已创建，正在等待 RabbitMQ worker 消费。`,
+        summary: `任务 ${createdTask.taskNo} 已创建，正在等待处理。`,
         lastGeneratedAt: null,
         taskId: createdTask.taskId,
         taskNo: createdTask.taskNo,
@@ -403,9 +403,9 @@ export function VirtualTryOnPage() {
       }
       setPreview({
         status: "failed",
-        summary: error instanceof Error ? error.message : "创建试衣任务失败",
+        summary: error instanceof Error ? error.message : "创建试穿任务失败",
         lastGeneratedAt: null,
-        failReason: error instanceof Error ? error.message : "创建试衣任务失败",
+        failReason: error instanceof Error ? error.message : "创建试穿任务失败",
         resultImageUrl: null,
       })
     }

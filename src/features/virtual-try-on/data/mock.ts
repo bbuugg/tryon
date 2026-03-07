@@ -9,7 +9,7 @@ export const featureNavItems: FeatureNavItem[] = [
   {
     key: "virtual-try-on",
     title: "AI 试穿",
-    description: "上传模特图与服装图，生成试穿预览。",
+    description: "上传模特图与服饰图，生成试穿预览。",
     status: "active",
   },
   {

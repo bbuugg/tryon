@@ -270,15 +270,15 @@ function getPreviewHeading(preview: PreviewState) {
     case "uploading":
       return "正在上传素材..."
     case "queued":
-      return "任务已进入 RabbitMQ 队列..."
+      return "任务已进入队列..."
     case "generating":
-      return "RabbitMQ worker 正在执行试衣生成..."
+      return "正在生成结果..."
     case "failed":
-      return "试衣任务执行失败"
+      return "试穿任务执行失败"
     case "ready":
-      return "试衣结果已生成"
+      return "试穿结果已生成"
     default:
-      return "等待创建试衣任务"
+      return "等待创建试穿任务"
   }
 }
 

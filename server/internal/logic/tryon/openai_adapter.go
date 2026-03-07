@@ -77,7 +77,7 @@ func (a *openAITryOnAdapter) Generate(
 	}
 	garmentImagePath, err := resolveUploadUrlToLocalPath(ctx, task.GarmentImageUrl)
 	if err != nil {
-		return nil, gerror.Wrap(err, "解析服装图路径失败")
+		return nil, gerror.Wrap(err, "解析服饰图路径失败")
 	}
 
 	modelFile, err := os.Open(modelImagePath)
@@ -88,7 +88,7 @@ func (a *openAITryOnAdapter) Generate(
 
 	garmentFile, err := os.Open(garmentImagePath)
 	if err != nil {
-		return nil, gerror.Wrapf(err, "打开服装图失败: %s", garmentImagePath)
+		return nil, gerror.Wrapf(err, "打开服饰图失败: %s", garmentImagePath)
 	}
 	defer garmentFile.Close()
 
