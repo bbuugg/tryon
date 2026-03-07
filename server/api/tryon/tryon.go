@@ -1,12 +1,16 @@
+// =================================================================================
+// Code generated and maintained by GoFrame CLI tool. DO NOT EDIT.
+// =================================================================================
+
 package tryon
 
 import (
 	"context"
 
-	v1 "server/api/tryon/v1"
+	"server/api/tryon/v1"
 )
 
-type ITryOnV1 interface {
+type ITryonV1 interface {
 	UploadFile(ctx context.Context, req *v1.UploadFileReq) (res *v1.UploadFileRes, err error)
 	GetProviderOptions(ctx context.Context, req *v1.GetProviderOptionsReq) (res *v1.GetProviderOptionsRes, err error)
 	GetProviderManageList(ctx context.Context, req *v1.GetProviderManageListReq) (res *v1.GetProviderManageListRes, err error)
