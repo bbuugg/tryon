@@ -21,6 +21,56 @@ type GetProviderOptionsRes struct {
 	List []*TryOnProviderOptionDTO `json:"list"`
 }
 
+type GetProviderManageListReq struct {
+	g.Meta `path:"/try-on/provider/manage/list" tags:"TryOn" method:"get" summary:"获取AI服务商管理列表"`
+}
+
+type GetProviderManageListRes struct {
+	List []*TryOnProviderManageItemDTO `json:"list"`
+}
+
+type SaveProviderReq struct {
+	g.Meta       `path:"/try-on/provider/manage/save" tags:"TryOn" method:"post" summary:"保存AI服务商"`
+	Id           int64  `json:"id" dc:"服务商ID，新增时不传"`
+	ProviderKey  string `json:"providerKey" v:"required#服务商标识不能为空" dc:"服务商标识，例如 openai"`
+	ProviderName string `json:"providerName" v:"required#服务商名称不能为空" dc:"服务商名称"`
+	Description  string `json:"description" dc:"服务商描述"`
+	Status       int    `json:"status" v:"required|in:0,1#服务商状态不能为空|服务商状态非法" dc:"状态：0禁用/1启用"`
+	Sort         int    `json:"sort" dc:"排序值，越小越靠前"`
+	ConfigJson   string `json:"configJson" dc:"扩展配置JSON"`
+}
+
+type SaveProviderRes struct {
+	Id int64 `json:"id"`
+}
+
+type GetModelManageListReq struct {
+	g.Meta     `path:"/try-on/model/manage/list" tags:"TryOn" method:"get" summary:"获取AI模型管理列表"`
+	ProviderId int64 `json:"providerId" dc:"按服务商ID过滤"`
+}
+
+type GetModelManageListRes struct {
+	List []*TryOnModelManageItemDTO `json:"list"`
+}
+
+type SaveModelReq struct {
+	g.Meta      `path:"/try-on/model/manage/save" tags:"TryOn" method:"post" summary:"保存AI模型"`
+	Id          int64  `json:"id" dc:"模型ID，新增时不传"`
+	ProviderId  int64  `json:"providerId" v:"required#服务商ID不能为空" dc:"服务商ID"`
+	ModelKey    string `json:"modelKey" v:"required#模型标识不能为空" dc:"模型标识，例如 v3"`
+	ModelName   string `json:"modelName" v:"required#模型名称不能为空" dc:"模型名称"`
+	Description string `json:"description" dc:"模型描述"`
+	Capability  string `json:"capability" dc:"能力类型，例如 image-edit"`
+	Status      int    `json:"status" v:"required|in:0,1#模型状态不能为空|模型状态非法" dc:"状态：0禁用/1启用"`
+	IsDefault   int    `json:"isDefault" v:"required|in:0,1#默认状态不能为空|默认状态非法" dc:"是否默认模型：0否/1是"`
+	Sort        int    `json:"sort" dc:"排序值，越小越靠前"`
+	ConfigJson  string `json:"configJson" dc:"扩展配置JSON"`
+}
+
+type SaveModelRes struct {
+	Id int64 `json:"id"`
+}
+
 type CreateTaskReq struct {
 	g.Meta           `path:"/try-on/task/create" tags:"TryOn" method:"post" summary:"创建AI试衣任务"`
 	UserId           int64  `json:"userId" dc:"用户ID，当前未接鉴权时可选传"`
@@ -115,10 +165,36 @@ type TryOnProviderOptionDTO struct {
 	Models      []*TryOnModelOptionDTO `json:"models"`
 }
 
+type TryOnProviderManageItemDTO struct {
+	Id           int64  `json:"id"`
+	ProviderKey  string `json:"providerKey"`
+	ProviderName string `json:"providerName"`
+	Description  string `json:"description"`
+	Status       int    `json:"status"`
+	Sort         int    `json:"sort"`
+	ConfigJson   string `json:"configJson"`
+	HasAdapter   bool   `json:"hasAdapter"`
+}
+
 type TryOnModelOptionDTO struct {
 	ModelKey    string `json:"modelKey"`
 	Label       string `json:"label"`
 	Description string `json:"description"`
+}
+
+type TryOnModelManageItemDTO struct {
+	Id           int64  `json:"id"`
+	ProviderId   int64  `json:"providerId"`
+	ProviderKey  string `json:"providerKey"`
+	ProviderName string `json:"providerName"`
+	ModelKey     string `json:"modelKey"`
+	ModelName    string `json:"modelName"`
+	Description  string `json:"description"`
+	Capability   string `json:"capability"`
+	Status       int    `json:"status"`
+	IsDefault    int    `json:"isDefault"`
+	Sort         int    `json:"sort"`
+	ConfigJson   string `json:"configJson"`
 }
 
 type TryOnTaskListItem struct {

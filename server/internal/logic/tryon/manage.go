@@ -1,0 +1,303 @@
+package tryon
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/gogf/gf/v2/database/gdb"
+	"github.com/gogf/gf/v2/errors/gerror"
+	"github.com/gogf/gf/v2/frame/g"
+	"github.com/gogf/gf/v2/os/gtime"
+
+	"server/internal/dao"
+	"server/internal/model"
+	"server/internal/model/entity"
+)
+
+func (s *sTryOn) GetProviderManageList(ctx context.Context, in model.TryOnProviderManageListInput) (out *model.TryOnProviderManageListOutput, err error) {
+	providerCols := dao.AiProvider.Columns()
+	var providers []*entity.AiProvider
+	err = dao.AiProvider.Ctx(ctx).
+		Where(fmt.Sprintf("%s IS NULL", providerCols.DeletedAt)).
+		OrderAsc(providerCols.Sort).
+		OrderAsc(providerCols.Id).
+		Scan(&providers)
+	if err != nil {
+		return nil, err
+	}
+
+	list := make([]*model.TryOnProviderManageItemOutput, 0, len(providers))
+	for _, item := range providers {
+		list = append(list, &model.TryOnProviderManageItemOutput{
+			Id:           int64(item.Id),
+			ProviderKey:  item.ProviderKey,
+			ProviderName: item.ProviderName,
+			Description:  item.Description,
+			Status:       item.Status,
+			Sort:         item.Sort,
+			ConfigJson:   item.ConfigJson,
+			HasAdapter:   getTryOnProviderAdapter(item.ProviderKey) != nil,
+		})
+	}
+
+	return &model.TryOnProviderManageListOutput{List: list}, nil
+}
+
+func (s *sTryOn) SaveProvider(ctx context.Context, in model.TryOnProviderSaveInput) (out *model.TryOnProviderSaveOutput, err error) {
+	in.ProviderKey = strings.TrimSpace(in.ProviderKey)
+	in.ProviderName = strings.TrimSpace(in.ProviderName)
+	in.Description = strings.TrimSpace(in.Description)
+	in.ConfigJson, err = normalizeConfigJSON(in.ConfigJson)
+	if err != nil {
+		return nil, err
+	}
+	if in.ProviderKey == "" {
+		return nil, gerror.New("服务商标识不能为空")
+	}
+	if in.ProviderName == "" {
+		return nil, gerror.New("服务商名称不能为空")
+	}
+	if !isValidEnableStatus(in.Status) {
+		return nil, gerror.New("服务商状态仅支持 0 或 1")
+	}
+
+	providerCols := dao.AiProvider.Columns()
+	exists, err := dao.AiProvider.Ctx(ctx).
+		Where(providerCols.ProviderKey, in.ProviderKey).
+		Where(fmt.Sprintf("%s IS NULL", providerCols.DeletedAt)).
+		WhereNot(providerCols.Id, in.Id).
+		Count()
+	if err != nil {
+		return nil, err
+	}
+	if exists > 0 {
+		return nil, gerror.Newf("服务商标识已存在: %s", in.ProviderKey)
+	}
+
+	now := gtime.Now()
+	data := g.Map{
+		providerCols.ProviderKey:  in.ProviderKey,
+		providerCols.ProviderName: in.ProviderName,
+		providerCols.Description:  in.Description,
+		providerCols.Status:       in.Status,
+		providerCols.Sort:         in.Sort,
+		providerCols.ConfigJson:   nullableJSONString(in.ConfigJson),
+		providerCols.UpdatedAt:    now,
+	}
+
+	if in.Id > 0 {
+		count, err := dao.AiProvider.Ctx(ctx).
+			Where(providerCols.Id, in.Id).
+			Where(fmt.Sprintf("%s IS NULL", providerCols.DeletedAt)).
+			Count()
+		if err != nil {
+			return nil, err
+		}
+		if count == 0 {
+			return nil, gerror.New("AI 服务商不存在")
+		}
+
+		_, err = dao.AiProvider.Ctx(ctx).Data(data).Where(providerCols.Id, in.Id).Update()
+		if err != nil {
+			return nil, err
+		}
+		return &model.TryOnProviderSaveOutput{Id: in.Id}, nil
+	}
+
+	data[providerCols.CreatedAt] = now
+	id, err := dao.AiProvider.Ctx(ctx).Data(data).InsertAndGetId()
+	if err != nil {
+		return nil, err
+	}
+	return &model.TryOnProviderSaveOutput{Id: id}, nil
+}
+
+func (s *sTryOn) GetModelManageList(ctx context.Context, in model.TryOnModelManageListInput) (out *model.TryOnModelManageListOutput, err error) {
+	modelCols := dao.AiModel.Columns()
+	providerCols := dao.AiProvider.Columns()
+	query := dao.AiModel.Ctx(ctx).
+		LeftJoin(fmt.Sprintf("%s p", dao.AiProvider.Table()), fmt.Sprintf("p.%s=%s.%s", providerCols.Id, dao.AiModel.Table(), modelCols.ProviderId)).
+		Where(fmt.Sprintf("%s.%s IS NULL", dao.AiModel.Table(), modelCols.DeletedAt)).
+		Where(fmt.Sprintf("p.%s IS NULL", providerCols.DeletedAt))
+	if in.ProviderId > 0 {
+		query = query.Where(fmt.Sprintf("%s.%s", dao.AiModel.Table(), modelCols.ProviderId), in.ProviderId)
+	}
+
+	var rows []struct {
+		entity.AiModel
+		ProviderKey  string `json:"providerKey"`
+		ProviderName string `json:"providerName"`
+	}
+	err = query.Fields(
+		fmt.Sprintf("%s.*", dao.AiModel.Table()),
+		fmt.Sprintf("p.%s AS provider_key", providerCols.ProviderKey),
+		fmt.Sprintf("p.%s AS provider_name", providerCols.ProviderName),
+	).
+		OrderAsc(fmt.Sprintf("%s.%s", dao.AiModel.Table(), modelCols.ProviderId)).
+		OrderAsc(fmt.Sprintf("%s.%s", dao.AiModel.Table(), modelCols.Sort)).
+		OrderAsc(fmt.Sprintf("%s.%s", dao.AiModel.Table(), modelCols.Id)).
+		Scan(&rows)
+	if err != nil {
+		return nil, err
+	}
+
+	list := make([]*model.TryOnModelManageItemOutput, 0, len(rows))
+	for _, item := range rows {
+		list = append(list, &model.TryOnModelManageItemOutput{
+			Id:           int64(item.Id),
+			ProviderId:   int64(item.ProviderId),
+			ProviderKey:  item.ProviderKey,
+			ProviderName: item.ProviderName,
+			ModelKey:     item.ModelKey,
+			ModelName:    item.ModelName,
+			Description:  item.Description,
+			Capability:   item.Capability,
+			Status:       item.Status,
+			IsDefault:    item.IsDefault,
+			Sort:         item.Sort,
+			ConfigJson:   item.ConfigJson,
+		})
+	}
+
+	return &model.TryOnModelManageListOutput{List: list}, nil
+}
+
+func (s *sTryOn) SaveModel(ctx context.Context, in model.TryOnModelSaveInput) (out *model.TryOnModelSaveOutput, err error) {
+	in.ModelKey = strings.TrimSpace(in.ModelKey)
+	in.ModelName = strings.TrimSpace(in.ModelName)
+	in.Description = strings.TrimSpace(in.Description)
+	in.Capability = strings.TrimSpace(in.Capability)
+	in.ConfigJson, err = normalizeConfigJSON(in.ConfigJson)
+	if err != nil {
+		return nil, err
+	}
+	if in.ProviderId <= 0 {
+		return nil, gerror.New("服务商ID不能为空")
+	}
+	if in.ModelKey == "" {
+		return nil, gerror.New("模型标识不能为空")
+	}
+	if in.ModelName == "" {
+		return nil, gerror.New("模型名称不能为空")
+	}
+	if !isValidEnableStatus(in.Status) {
+		return nil, gerror.New("模型状态仅支持 0 或 1")
+	}
+	if !isValidBinaryFlag(in.IsDefault) {
+		return nil, gerror.New("默认模型标记仅支持 0 或 1")
+	}
+	if in.Status == 0 && in.IsDefault > 0 {
+		return nil, gerror.New("禁用模型不能设置为默认模型")
+	}
+	if in.Capability == "" {
+		in.Capability = "image-edit"
+	}
+
+	providerItem, err := getProviderRecordByID(ctx, uint64(in.ProviderId))
+	if err != nil {
+		return nil, err
+	}
+	if providerItem == nil {
+		return nil, gerror.New("所属服务商不存在")
+	}
+
+	modelCols := dao.AiModel.Columns()
+	exists, err := dao.AiModel.Ctx(ctx).
+		Where(modelCols.ProviderId, in.ProviderId).
+		Where(modelCols.ModelKey, in.ModelKey).
+		Where(fmt.Sprintf("%s IS NULL", modelCols.DeletedAt)).
+		WhereNot(modelCols.Id, in.Id).
+		Count()
+	if err != nil {
+		return nil, err
+	}
+	if exists > 0 {
+		return nil, gerror.Newf("模型标识已存在: %s/%s", providerItem.ProviderKey, in.ModelKey)
+	}
+
+	now := gtime.Now()
+	data := g.Map{
+		modelCols.ProviderId:  in.ProviderId,
+		modelCols.ModelKey:    in.ModelKey,
+		modelCols.ModelName:   in.ModelName,
+		modelCols.Description: in.Description,
+		modelCols.Capability:  in.Capability,
+		modelCols.Status:      in.Status,
+		modelCols.IsDefault:   in.IsDefault,
+		modelCols.Sort:        in.Sort,
+		modelCols.ConfigJson:  nullableJSONString(in.ConfigJson),
+		modelCols.UpdatedAt:   now,
+	}
+
+	var savedID int64
+	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		if in.Id > 0 {
+			count, err := tx.Model(dao.AiModel.Table()).
+				Where(modelCols.Id, in.Id).
+				Where(fmt.Sprintf("%s IS NULL", modelCols.DeletedAt)).
+				Count()
+			if err != nil {
+				return err
+			}
+			if count == 0 {
+				return gerror.New("AI 模型不存在")
+			}
+			_, err = tx.Model(dao.AiModel.Table()).Data(data).Where(modelCols.Id, in.Id).Update()
+			if err != nil {
+				return err
+			}
+			savedID = in.Id
+		} else {
+			data[modelCols.CreatedAt] = now
+			insertID, err := tx.Model(dao.AiModel.Table()).Data(data).InsertAndGetId()
+			if err != nil {
+				return err
+			}
+			savedID = insertID
+		}
+
+		if in.IsDefault > 0 {
+			_, err := tx.Model(dao.AiModel.Table()).Data(g.Map{modelCols.IsDefault: 0}).
+				Where(modelCols.ProviderId, in.ProviderId).
+				WhereNot(modelCols.Id, savedID).
+				Update()
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.TryOnModelSaveOutput{Id: savedID}, nil
+}
+
+func normalizeConfigJSON(value string) (string, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return "", nil
+	}
+	if !json.Valid([]byte(value)) {
+		return "", gerror.New("configJson 必须是合法 JSON")
+	}
+	return value, nil
+}
+
+func nullableJSONString(value string) any {
+	if strings.TrimSpace(value) == "" {
+		return nil
+	}
+	return value
+}
+
+func isValidEnableStatus(value int) bool {
+	return value == 0 || value == 1
+}
+
+func isValidBinaryFlag(value int) bool {
+	return value == 0 || value == 1
+}

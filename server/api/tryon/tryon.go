@@ -9,6 +9,10 @@ import (
 type ITryOnV1 interface {
 	UploadFile(ctx context.Context, req *v1.UploadFileReq) (res *v1.UploadFileRes, err error)
 	GetProviderOptions(ctx context.Context, req *v1.GetProviderOptionsReq) (res *v1.GetProviderOptionsRes, err error)
+	GetProviderManageList(ctx context.Context, req *v1.GetProviderManageListReq) (res *v1.GetProviderManageListRes, err error)
+	SaveProvider(ctx context.Context, req *v1.SaveProviderReq) (res *v1.SaveProviderRes, err error)
+	GetModelManageList(ctx context.Context, req *v1.GetModelManageListReq) (res *v1.GetModelManageListRes, err error)
+	SaveModel(ctx context.Context, req *v1.SaveModelReq) (res *v1.SaveModelRes, err error)
 	CreateTask(ctx context.Context, req *v1.CreateTaskReq) (res *v1.CreateTaskRes, err error)
 	GetTaskDetail(ctx context.Context, req *v1.GetTaskDetailReq) (res *v1.GetTaskDetailRes, err error)
 	GetTaskList(ctx context.Context, req *v1.GetTaskListReq) (res *v1.GetTaskListRes, err error)

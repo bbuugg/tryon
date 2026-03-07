@@ -18,11 +18,82 @@ type TryOnProviderCatalogOutput struct {
 	List []*TryOnProviderOptionOutput
 }
 
+type TryOnProviderManageListInput struct{}
+
+type TryOnProviderManageListOutput struct {
+	List []*TryOnProviderManageItemOutput
+}
+
+type TryOnProviderManageItemOutput struct {
+	Id           int64
+	ProviderKey  string
+	ProviderName string
+	Description  string
+	Status       int
+	Sort         int
+	ConfigJson   string
+	HasAdapter   bool
+}
+
+type TryOnProviderSaveInput struct {
+	Id           int64
+	ProviderKey  string
+	ProviderName string
+	Description  string
+	Status       int
+	Sort         int
+	ConfigJson   string
+}
+
+type TryOnProviderSaveOutput struct {
+	Id int64
+}
+
 type TryOnProviderOptionOutput struct {
 	ProviderKey string
 	Label       string
 	Description string
 	Models      []*TryOnModelOptionOutput
+}
+
+type TryOnModelManageListInput struct {
+	ProviderId int64
+}
+
+type TryOnModelManageListOutput struct {
+	List []*TryOnModelManageItemOutput
+}
+
+type TryOnModelManageItemOutput struct {
+	Id           int64
+	ProviderId   int64
+	ProviderKey  string
+	ProviderName string
+	ModelKey     string
+	ModelName    string
+	Description  string
+	Capability   string
+	Status       int
+	IsDefault    int
+	Sort         int
+	ConfigJson   string
+}
+
+type TryOnModelSaveInput struct {
+	Id          int64
+	ProviderId  int64
+	ModelKey    string
+	ModelName   string
+	Description string
+	Capability  string
+	Status      int
+	IsDefault   int
+	Sort        int
+	ConfigJson  string
+}
+
+type TryOnModelSaveOutput struct {
+	Id int64
 }
 
 type TryOnModelOptionOutput struct {

@@ -21,27 +21,92 @@ func (c *ControllerV1) GetProviderOptions(ctx context.Context, req *v1.GetProvid
 	if err != nil {
 		return nil, err
 	}
+	return &v1.GetProviderOptionsRes{List: buildProviderOptionDTOs(out.List)}, nil
+}
 
-	list := make([]*v1.TryOnProviderOptionDTO, 0, len(out.List))
+func (c *ControllerV1) GetProviderManageList(ctx context.Context, req *v1.GetProviderManageListReq) (res *v1.GetProviderManageListRes, err error) {
+	out, err := service.TryOn().GetProviderManageList(ctx, model.TryOnProviderManageListInput{})
+	if err != nil {
+		return nil, err
+	}
+
+	list := make([]*v1.TryOnProviderManageItemDTO, 0, len(out.List))
 	for _, item := range out.List {
-		models := make([]*v1.TryOnModelOptionDTO, 0, len(item.Models))
-		for _, modelItem := range item.Models {
-			models = append(models, &v1.TryOnModelOptionDTO{
-				ModelKey:    modelItem.ModelKey,
-				Label:       modelItem.Label,
-				Description: modelItem.Description,
-			})
-		}
-
-		list = append(list, &v1.TryOnProviderOptionDTO{
-			ProviderKey: item.ProviderKey,
-			Label:       item.Label,
-			Description: item.Description,
-			Models:      models,
+		list = append(list, &v1.TryOnProviderManageItemDTO{
+			Id:           item.Id,
+			ProviderKey:  item.ProviderKey,
+			ProviderName: item.ProviderName,
+			Description:  item.Description,
+			Status:       item.Status,
+			Sort:         item.Sort,
+			ConfigJson:   item.ConfigJson,
+			HasAdapter:   item.HasAdapter,
 		})
 	}
 
-	return &v1.GetProviderOptionsRes{List: list}, nil
+	return &v1.GetProviderManageListRes{List: list}, nil
+}
+
+func (c *ControllerV1) SaveProvider(ctx context.Context, req *v1.SaveProviderReq) (res *v1.SaveProviderRes, err error) {
+	out, err := service.TryOn().SaveProvider(ctx, model.TryOnProviderSaveInput{
+		Id:           req.Id,
+		ProviderKey:  req.ProviderKey,
+		ProviderName: req.ProviderName,
+		Description:  req.Description,
+		Status:       req.Status,
+		Sort:         req.Sort,
+		ConfigJson:   req.ConfigJson,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.SaveProviderRes{Id: out.Id}, nil
+}
+
+func (c *ControllerV1) GetModelManageList(ctx context.Context, req *v1.GetModelManageListReq) (res *v1.GetModelManageListRes, err error) {
+	out, err := service.TryOn().GetModelManageList(ctx, model.TryOnModelManageListInput{ProviderId: req.ProviderId})
+	if err != nil {
+		return nil, err
+	}
+
+	list := make([]*v1.TryOnModelManageItemDTO, 0, len(out.List))
+	for _, item := range out.List {
+		list = append(list, &v1.TryOnModelManageItemDTO{
+			Id:           item.Id,
+			ProviderId:   item.ProviderId,
+			ProviderKey:  item.ProviderKey,
+			ProviderName: item.ProviderName,
+			ModelKey:     item.ModelKey,
+			ModelName:    item.ModelName,
+			Description:  item.Description,
+			Capability:   item.Capability,
+			Status:       item.Status,
+			IsDefault:    item.IsDefault,
+			Sort:         item.Sort,
+			ConfigJson:   item.ConfigJson,
+		})
+	}
+
+	return &v1.GetModelManageListRes{List: list}, nil
+}
+
+func (c *ControllerV1) SaveModel(ctx context.Context, req *v1.SaveModelReq) (res *v1.SaveModelRes, err error) {
+	out, err := service.TryOn().SaveModel(ctx, model.TryOnModelSaveInput{
+		Id:          req.Id,
+		ProviderId:  req.ProviderId,
+		ModelKey:    req.ModelKey,
+		ModelName:   req.ModelName,
+		Description: req.Description,
+		Capability:  req.Capability,
+		Status:      req.Status,
+		IsDefault:   req.IsDefault,
+		Sort:        req.Sort,
+		ConfigJson:  req.ConfigJson,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.SaveModelRes{Id: out.Id}, nil
 }
 
 func (c *ControllerV1) CreateTask(ctx context.Context, req *v1.CreateTaskReq) (res *v1.CreateTaskRes, err error) {
@@ -159,4 +224,26 @@ func (c *ControllerV1) CallbackTask(ctx context.Context, req *v1.CallbackTaskReq
 		return nil, err
 	}
 	return &v1.CallbackTaskRes{TaskId: out.TaskId, Status: out.Status}, nil
+}
+
+func buildProviderOptionDTOs(items []*model.TryOnProviderOptionOutput) []*v1.TryOnProviderOptionDTO {
+	list := make([]*v1.TryOnProviderOptionDTO, 0, len(items))
+	for _, item := range items {
+		models := make([]*v1.TryOnModelOptionDTO, 0, len(item.Models))
+		for _, modelItem := range item.Models {
+			models = append(models, &v1.TryOnModelOptionDTO{
+				ModelKey:    modelItem.ModelKey,
+				Label:       modelItem.Label,
+				Description: modelItem.Description,
+			})
+		}
+
+		list = append(list, &v1.TryOnProviderOptionDTO{
+			ProviderKey: item.ProviderKey,
+			Label:       item.Label,
+			Description: item.Description,
+			Models:      models,
+		})
+	}
+	return list
 }
