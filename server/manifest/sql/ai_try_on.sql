@@ -4,6 +4,8 @@ CREATE TABLE IF NOT EXISTS `ai_try_on_task` (
   `user_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '用户ID',
   `status` VARCHAR(16) NOT NULL DEFAULT 'pending' COMMENT '任务状态：pending/processing/succeeded/failed',
   `prompt` TEXT NOT NULL COMMENT '试衣提示词',
+  `provider_key` VARCHAR(64) NOT NULL DEFAULT 'openai' COMMENT '服务商标识',
+  `model_key` VARCHAR(64) NOT NULL DEFAULT 'v3' COMMENT '模型标识',
   `garment_type` VARCHAR(32) NOT NULL COMMENT '服装类型',
   `fit_priority` VARCHAR(32) NOT NULL COMMENT '试衣优先策略',
   `strength` TINYINT UNSIGNED NOT NULL DEFAULT 70 COMMENT '服装保留强度，范围0-100',
@@ -21,6 +23,7 @@ CREATE TABLE IF NOT EXISTS `ai_try_on_task` (
   `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_task_no` (`task_no`),
+  KEY `idx_provider_model` (`provider_key`, `model_key`),
   KEY `idx_user_status` (`user_id`, `status`),
   KEY `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI试衣任务表';

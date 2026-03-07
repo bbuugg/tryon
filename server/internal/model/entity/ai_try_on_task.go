@@ -8,6 +8,8 @@ type AiTryOnTask struct {
 	UserId           int64       `json:"userId" orm:"user_id"`
 	Status           string      `json:"status" orm:"status"`
 	Prompt           string      `json:"prompt" orm:"prompt"`
+	ProviderKey      string      `json:"providerKey" orm:"provider_key"`
+	ModelKey         string      `json:"modelKey" orm:"model_key"`
 	GarmentType      string      `json:"garmentType" orm:"garment_type"`
 	FitPriority      string      `json:"fitPriority" orm:"fit_priority"`
 	Strength         int         `json:"strength" orm:"strength"`

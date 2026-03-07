@@ -13,6 +13,8 @@ type AiTryOnTaskColumns struct {
 	UserId           string
 	Status           string
 	Prompt           string
+	ProviderKey      string
+	ModelKey         string
 	GarmentType      string
 	FitPriority      string
 	Strength         string
@@ -48,6 +50,8 @@ func NewAiTryOnTaskDao() *AiTryOnTaskDao {
 			UserId:           "user_id",
 			Status:           "status",
 			Prompt:           "prompt",
+			ProviderKey:      "provider_key",
+			ModelKey:         "model_key",
 			GarmentType:      "garment_type",
 			FitPriority:      "fit_priority",
 			Strength:         "strength",

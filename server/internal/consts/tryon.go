@@ -8,6 +8,11 @@ const (
 )
 
 const (
+	TryOnProviderKeyOpenAI = "openai"
+	TryOnModelKeyV3        = "v3"
+)
+
+const (
 	TryOnAssetTypeModel   = "model"
 	TryOnAssetTypeGarment = "garment"
 	TryOnAssetTypeResult  = "result"

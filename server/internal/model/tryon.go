@@ -14,9 +14,28 @@ type TryOnGenerateMessage struct {
 	TaskId int64 `json:"taskId"`
 }
 
+type TryOnProviderCatalogOutput struct {
+	List []*TryOnProviderOptionOutput
+}
+
+type TryOnProviderOptionOutput struct {
+	ProviderKey string
+	Label       string
+	Description string
+	Models      []*TryOnModelOptionOutput
+}
+
+type TryOnModelOptionOutput struct {
+	ModelKey    string
+	Label       string
+	Description string
+}
+
 type TryOnTaskCreateInput struct {
 	UserId           int64
 	Prompt           string
+	ProviderKey      string
+	ModelKey         string
 	GarmentType      string
 	FitPriority      string
 	Strength         int
@@ -52,6 +71,8 @@ type TryOnTaskListItemOutput struct {
 	UserId           int64
 	Status           string
 	Prompt           string
+	ProviderKey      string
+	ModelKey         string
 	GarmentType      string
 	FitPriority      string
 	Strength         int
@@ -78,6 +99,8 @@ type TryOnTaskDetailOutput struct {
 	UserId           int64
 	Status           string
 	Prompt           string
+	ProviderKey      string
+	ModelKey         string
 	GarmentType      string
 	FitPriority      string
 	Strength         int

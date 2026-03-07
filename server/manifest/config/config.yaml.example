@@ -14,6 +14,12 @@ database:
   default:
     link: "mysql:root:123456@tcp(127.0.0.1:3306)/try_on?charset=utf8mb4&parseTime=True&loc=Local"
 
+passport:
+  baseURL: "https://www.codeemo.cn"
+  clientId: "9aef0e68-6fdf-430f-811a-21da4195588d"
+  clientSecret: "Z6aX7mepjJQSe6kIMa6dho65CDf81SIciP3ak3Yo"
+  redirectURL: "http://localhost:5173/login/callback"
+
 tryon:
   uploadDir: "resource/public/uploads/try-on"
   uploadUrlPrefix: "/uploads/try-on"

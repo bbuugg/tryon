@@ -9,6 +9,8 @@ type AiTryOnTask struct {
 	UserId           interface{}
 	Status           interface{}
 	Prompt           interface{}
+	ProviderKey      interface{}
+	ModelKey         interface{}
 	GarmentType      interface{}
 	FitPriority      interface{}
 	Strength         interface{}
