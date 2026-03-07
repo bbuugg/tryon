@@ -27,3 +27,20 @@ type LogoutReq struct {
 type LogoutRes struct {
 	g.Meta `mime:"text/html" example:"string"`
 }
+
+type CurrentUserReq struct {
+	g.Meta `path:"/api/passport/me" tags:"Passport" method:"get" summary:"Get current login user and points"`
+}
+
+type PassportCurrentUser struct {
+	Uuid   string `json:"uuid"`
+	Name   string `json:"name"`
+	Email  string `json:"email"`
+	Avatar string `json:"avatar"`
+	Points int64  `json:"points"`
+}
+
+type CurrentUserRes struct {
+	LoggedIn bool                 `json:"loggedIn"`
+	User     *PassportCurrentUser `json:"user,omitempty"`
+}

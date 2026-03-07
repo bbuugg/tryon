@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react"
+import { useOutletContext } from "react-router"
 
 import { ThreePanelWorkspace } from "@/app/layout/three-panel-workspace"
+import type { AppShellOutletContext } from "@/app/layout/app-shell-layout"
 
 import {
   createTryOnTask,
@@ -52,6 +54,7 @@ function normalizeFormSelection(formState: TryOnFormState, providerOptions: TryO
 }
 
 export function VirtualTryOnPage() {
+  const { refreshSession } = useOutletContext<AppShellOutletContext>()
   const [formState, setFormState] = useState(initialFormState)
   const [catalogState, setCatalogState] = useState<ProviderCatalogState>({ status: "loading" })
   const [modelAsset, setModelAsset] = useState<SelectedImageAsset | null>(null)
@@ -312,9 +315,12 @@ export function VirtualTryOnPage() {
         taskNo: createdTask.taskNo,
       })
 
-      await refreshHistory()
+	      await Promise.all([refreshHistory(), refreshSession()])
       void pollTask(createdTask.taskId)
     } catch (error) {
+	      if (error instanceof Error && error.message.includes("请先登录")) {
+	        void refreshSession()
+	      }
       setPreview({
         status: "failed",
         summary: error instanceof Error ? error.message : "创建试衣任务失败",

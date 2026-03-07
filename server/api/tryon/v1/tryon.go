@@ -3,7 +3,7 @@ package v1
 import "github.com/gogf/gf/v2/frame/g"
 
 type UploadFileReq struct {
-	g.Meta    `path:"/try-on/file/upload" tags:"TryOn" method:"post" summary:"上传AI试衣素材图片"`
+	g.Meta    `path:"/api/try-on/file/upload" tags:"TryOn" method:"post" summary:"上传AI试衣素材图片"`
 	AssetType string `json:"assetType" v:"required|in:model,garment,result#素材类型不能为空|素材类型非法" dc:"素材类型：model/garment/result"`
 }
 
@@ -14,7 +14,7 @@ type UploadFileRes struct {
 }
 
 type GetProviderOptionsReq struct {
-	g.Meta `path:"/try-on/provider/options" tags:"TryOn" method:"get" summary:"获取AI服务商与模型选项"`
+	g.Meta `path:"/api/try-on/provider/options" tags:"TryOn" method:"get" summary:"获取AI服务商与模型选项"`
 }
 
 type GetProviderOptionsRes struct {
@@ -22,7 +22,7 @@ type GetProviderOptionsRes struct {
 }
 
 type GetProviderManageListReq struct {
-	g.Meta `path:"/try-on/provider/manage/list" tags:"TryOn" method:"get" summary:"获取AI服务商管理列表"`
+	g.Meta `path:"/api/try-on/provider/manage/list" tags:"TryOn" method:"get" summary:"获取AI服务商管理列表"`
 }
 
 type GetProviderManageListRes struct {
@@ -30,7 +30,7 @@ type GetProviderManageListRes struct {
 }
 
 type SaveProviderReq struct {
-	g.Meta       `path:"/try-on/provider/manage/save" tags:"TryOn" method:"post" summary:"保存AI服务商"`
+	g.Meta       `path:"/api/try-on/provider/manage/save" tags:"TryOn" method:"post" summary:"保存AI服务商"`
 	Id           int64  `json:"id" dc:"服务商ID，新增时不传"`
 	ProviderKey  string `json:"providerKey" v:"required#服务商标识不能为空" dc:"服务商标识，例如 openai"`
 	ProviderName string `json:"providerName" v:"required#服务商名称不能为空" dc:"服务商名称"`
@@ -45,7 +45,7 @@ type SaveProviderRes struct {
 }
 
 type GetModelManageListReq struct {
-	g.Meta     `path:"/try-on/model/manage/list" tags:"TryOn" method:"get" summary:"获取AI模型管理列表"`
+	g.Meta     `path:"/api/try-on/model/manage/list" tags:"TryOn" method:"get" summary:"获取AI模型管理列表"`
 	ProviderId int64 `json:"providerId" dc:"按服务商ID过滤"`
 }
 
@@ -54,7 +54,7 @@ type GetModelManageListRes struct {
 }
 
 type SaveModelReq struct {
-	g.Meta      `path:"/try-on/model/manage/save" tags:"TryOn" method:"post" summary:"保存AI模型"`
+	g.Meta      `path:"/api/try-on/model/manage/save" tags:"TryOn" method:"post" summary:"保存AI模型"`
 	Id          int64  `json:"id" dc:"模型ID，新增时不传"`
 	ProviderId  int64  `json:"providerId" v:"required#服务商ID不能为空" dc:"服务商ID"`
 	ModelKey    string `json:"modelKey" v:"required#模型标识不能为空" dc:"模型标识，例如 v3"`
@@ -72,7 +72,7 @@ type SaveModelRes struct {
 }
 
 type CreateTaskReq struct {
-	g.Meta           `path:"/try-on/task/create" tags:"TryOn" method:"post" summary:"创建AI试衣任务"`
+	g.Meta           `path:"/api/try-on/task/create" tags:"TryOn" method:"post" summary:"创建AI试衣任务"`
 	UserId           int64  `json:"userId" dc:"用户ID，当前未接鉴权时可选传"`
 	Prompt           string `json:"prompt" v:"required#提示词不能为空" dc:"试衣提示词"`
 	ProviderKey      string `json:"providerKey" dc:"服务商标识，例如 openai"`
@@ -93,7 +93,7 @@ type CreateTaskRes struct {
 }
 
 type GetTaskDetailReq struct {
-	g.Meta `path:"/try-on/task/detail" tags:"TryOn" method:"get" summary:"获取AI试衣任务详情"`
+	g.Meta `path:"/api/try-on/task/detail" tags:"TryOn" method:"get" summary:"获取AI试衣任务详情"`
 	TaskId int64 `json:"taskId" v:"required#任务ID不能为空" dc:"任务ID"`
 }
 
@@ -123,7 +123,7 @@ type GetTaskDetailRes struct {
 }
 
 type GetTaskListReq struct {
-	g.Meta   `path:"/try-on/task/list" tags:"TryOn" method:"get" summary:"分页查询AI试衣任务"`
+	g.Meta   `path:"/api/try-on/task/list" tags:"TryOn" method:"get" summary:"分页查询AI试衣任务"`
 	UserId   int64  `json:"userId" dc:"用户ID"`
 	Status   string `json:"status" dc:"任务状态过滤"`
 	Page     int    `json:"page" dc:"页码，默认1"`
@@ -138,7 +138,7 @@ type GetTaskListRes struct {
 }
 
 type CallbackTaskReq struct {
-	g.Meta          `path:"/try-on/task/callback" tags:"TryOn" method:"post" summary:"回写AI试衣任务结果"`
+	g.Meta          `path:"/api/try-on/task/callback" tags:"TryOn" method:"post" summary:"回写AI试衣任务结果"`
 	TaskId          int64  `json:"taskId" v:"required#任务ID不能为空" dc:"任务ID"`
 	Status          string `json:"status" v:"required#任务状态不能为空" dc:"任务状态：processing/succeeded/failed"`
 	ResultImageName string `json:"resultImageName" dc:"结果图文件名"`

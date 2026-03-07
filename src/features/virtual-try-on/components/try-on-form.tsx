@@ -101,7 +101,7 @@ export function TryOnForm({
         />
       </div>
 
-      <Card className="rounded-3xl border-border/80 shadow-sm">
+      <Card className="rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
             <CardTitle className="text-base">生成参数</CardTitle>
@@ -127,7 +127,7 @@ export function TryOnForm({
                   disabled={isGenerating}
                   onValueChange={(value) => onChange({ providerKey: value })}
                 >
-                  <SelectTrigger className="h-10 w-full rounded-xl bg-background px-3">
+                  <SelectTrigger className="h-10 w-full rounded-xl border-transparent bg-muted/55 px-3 shadow-none focus-visible:border-transparent focus-visible:ring-primary/15">
                     <SelectValue placeholder="选择 AI 服务商" />
                   </SelectTrigger>
                   <SelectContent>
@@ -146,7 +146,7 @@ export function TryOnForm({
                   disabled={isGenerating || modelOptions.length === 0}
                   onValueChange={(value) => onChange({ modelKey: value })}
                 >
-                  <SelectTrigger className="h-10 w-full rounded-xl bg-background px-3">
+                  <SelectTrigger className="h-10 w-full rounded-xl border-transparent bg-muted/55 px-3 shadow-none focus-visible:border-transparent focus-visible:ring-primary/15">
                     <SelectValue placeholder="选择 AI 模型" />
                   </SelectTrigger>
                   <SelectContent>
@@ -169,7 +169,7 @@ export function TryOnForm({
               onChange={(event) => onChange({ prompt: event.target.value })}
               rows={4}
               placeholder="例如：保持人物脸部和姿态不变，让服装自然贴合身体，保留服装纹理与版型。"
-              className="min-h-[100px] rounded-xl bg-background px-3 py-2.5 text-sm"
+              className="min-h-[100px] rounded-xl border-transparent bg-muted/55 px-3 py-2.5 text-sm shadow-none focus-visible:border-transparent focus-visible:ring-primary/15"
             />
           </div>
 
@@ -183,7 +183,7 @@ export function TryOnForm({
                   onChange({ garmentType: value as TryOnFormState["garmentType"] })
                 }
               >
-                <SelectTrigger className="h-10 w-full rounded-xl bg-background px-3">
+                <SelectTrigger className="h-10 w-full rounded-xl border-transparent bg-muted/55 px-3 shadow-none focus-visible:border-transparent focus-visible:ring-primary/15">
                   <SelectValue placeholder="选择服装类型" />
                 </SelectTrigger>
                 <SelectContent>
@@ -204,7 +204,7 @@ export function TryOnForm({
                   onChange({ fitPriority: value as TryOnFormState["fitPriority"] })
                 }
               >
-                <SelectTrigger className="h-10 w-full rounded-xl bg-background px-3">
+                <SelectTrigger className="h-10 w-full rounded-xl border-transparent bg-muted/55 px-3 shadow-none focus-visible:border-transparent focus-visible:ring-primary/15">
                   <SelectValue placeholder="选择生成策略" />
                 </SelectTrigger>
                 <SelectContent>
@@ -221,7 +221,7 @@ export function TryOnForm({
           <div>
             <div className="mb-2 flex items-center justify-between text-xs">
               <label className="font-medium text-muted-foreground">服装保留强度</label>
-              <Badge variant="outline" className="text-xs">{formState.strength}%</Badge>
+              <Badge variant="secondary" className="bg-background/80 text-xs text-foreground">{formState.strength}%</Badge>
             </div>
             <Slider
               min={0}
@@ -244,11 +244,11 @@ export function TryOnForm({
                 <Button
                   key={preset.id}
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   disabled={isGenerating}
                   onClick={() => onApplyPreset(preset)}
-                  className="rounded-xl text-xs"
+                  className="rounded-xl bg-muted/60 text-xs shadow-none hover:bg-muted"
                 >
                   {preset.title}
                 </Button>
@@ -257,7 +257,7 @@ export function TryOnForm({
           </div>
 
         </CardContent>
-        <CardFooter className="flex flex-col gap-3 rounded-b-3xl border-t bg-muted/40 px-5 py-4">
+        <CardFooter className="flex flex-col gap-3 rounded-b-3xl bg-transparent px-5 py-4">
           {statusMessage && (
             <p className="w-full text-xs text-muted-foreground">{statusMessage}</p>
           )}
@@ -326,11 +326,11 @@ function UploadField({ title, description, icon, asset, onChange }: UploadFieldP
           <div
             className={cn(
               "flex aspect-[3/4] flex-col items-center justify-center gap-4 rounded-2xl",
-              "border-2 border-dashed border-border bg-muted/30 p-6 text-center",
-              "transition-colors duration-200 hover:border-primary hover:bg-primary/5",
+              "border border-dashed border-border/50 bg-muted/35 p-6 text-center",
+              "transition-colors duration-200 hover:border-primary/35 hover:bg-primary/5",
             )}
           >
-            <div className="rounded-2xl bg-background p-4 shadow-sm transition-shadow group-hover:shadow-md">
+            <div className="rounded-2xl bg-background/90 p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] transition-shadow group-hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)]">
               <ImagePlus className="size-7 text-muted-foreground transition-colors group-hover:text-primary" />
             </div>
             <div className="space-y-1">

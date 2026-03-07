@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react"
-import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom"
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router"
 
 import { AppShellLayout } from "@/app/layout/app-shell-layout"
 import { Button } from "@/components/ui/button"
@@ -61,7 +61,7 @@ type FeaturePlaceholderPageProps = {
 function FeaturePlaceholderPage({ title, description }: FeaturePlaceholderPageProps) {
   return (
     <div className="mx-auto flex min-h-[calc(100vh-10rem)] max-w-3xl items-center justify-center">
-      <Card className="w-full rounded-3xl border-border/80 shadow-sm">
+      <Card className="w-full rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
         <CardHeader>
           <div className="flex items-center gap-2 text-primary">
             <Sparkles className="size-4" />

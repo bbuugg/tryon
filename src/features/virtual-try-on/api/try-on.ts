@@ -55,7 +55,10 @@ function buildUrl(path: string) {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(buildUrl(path), init)
+  const response = await fetch(buildUrl(path), {
+    credentials: "include",
+    ...init,
+  })
   const json = (await response.json()) as ApiEnvelope<T> | T
 
   if (!response.ok) {
@@ -78,18 +81,18 @@ export async function uploadTryOnFile(file: File, assetType: "model" | "garment"
   formData.append("assetType", assetType)
   formData.append("file", file)
 
-  return request<UploadFileResponse>("/try-on/file/upload", {
+	return request<UploadFileResponse>("/api/try-on/file/upload", {
     method: "POST",
     body: formData,
   })
 }
 
 export async function getTryOnProviderOptions() {
-  return request<ProviderOptionsResponse>("/try-on/provider/options")
+	return request<ProviderOptionsResponse>("/api/try-on/provider/options")
 }
 
 export async function createTryOnTask(payload: CreateTaskPayload) {
-  return request<CreateTaskResponse>("/try-on/task/create", {
+	return request<CreateTaskResponse>("/api/try-on/task/create", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -99,11 +102,11 @@ export async function createTryOnTask(payload: CreateTaskPayload) {
 }
 
 export async function getTryOnTaskDetail(taskId: number) {
-  return request<TryOnTaskDetail>(`/try-on/task/detail?taskId=${taskId}`)
+	return request<TryOnTaskDetail>(`/api/try-on/task/detail?taskId=${taskId}`)
 }
 
 export async function getTryOnTaskList(pageSize = 5) {
-  return request<ListTaskResponse>(`/try-on/task/list?page=1&pageSize=${pageSize}`)
+	return request<ListTaskResponse>(`/api/try-on/task/list?page=1&pageSize=${pageSize}`)
 }
 
 export function resolveTryOnFileUrl(fileUrl: string) {

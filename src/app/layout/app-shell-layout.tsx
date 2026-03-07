@@ -1,27 +1,83 @@
-import { LogIn, LogOut, Sparkles, UserRound } from "lucide-react"
-import { Outlet, useLocation } from "react-router-dom"
+import { useCallback, useEffect, useState } from "react"
+
+import { Coins, LogIn, LogOut, Sparkles, UserRound } from "lucide-react"
+import { Outlet, useLocation } from "react-router"
 
 import {
   createPassportLoginUrl,
   createPassportLogoutUrl,
   getAppNavItemByPath,
 } from "@/app/navigation"
+import type { CurrentSessionResponse, SessionUser } from "@/features/auth/api/session"
+import { getCurrentSession } from "@/features/auth/api/session"
 import { Badge } from "@/components/ui/badge"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { TryOnSidebar } from "@/features/virtual-try-on/components/try-on-sidebar"
+
+const emptySession: CurrentSessionResponse = {
+  loggedIn: false,
+  user: null,
+}
+
+export type AppShellOutletContext = {
+  refreshSession: () => Promise<void>
+}
+
+function getDisplayName(user: SessionUser | null | undefined) {
+  return user?.name || user?.email || (user?.uuid ? `用户 ${user.uuid.slice(0, 8)}` : "未登录")
+}
+
+function getUserSubline(user: SessionUser | null | undefined) {
+  return user?.email || (user?.uuid ? `UID ${user.uuid.slice(0, 8)}` : "登录后显示头像、昵称与积分信息")
+}
 
 export function AppShellLayout() {
   const { pathname, search, hash } = useLocation()
   const currentItem = getAppNavItemByPath(pathname)
   const redirectURI = `${pathname}${search}${hash}` || "/try-on"
+  const [session, setSession] = useState<CurrentSessionResponse>(emptySession)
+  const [isSessionLoading, setIsSessionLoading] = useState(true)
+  const [sessionHint, setSessionHint] = useState("登录后显示头像、昵称与积分信息")
+
+  const refreshSession = useCallback(async () => {
+    try {
+      const nextSession = await getCurrentSession()
+      setSession(nextSession)
+      setSessionHint(
+        nextSession.loggedIn
+          ? getUserSubline(nextSession.user)
+          : "登录后显示头像、昵称与积分信息",
+      )
+    } catch (error) {
+      setSession(emptySession)
+      setSessionHint(error instanceof Error ? error.message : "登录态读取失败，请稍后重试")
+    } finally {
+      setIsSessionLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshSession()
+  }, [refreshSession])
+
+  const sessionUser = session.user ?? null
+  const isLoggedIn = session.loggedIn && !!sessionUser
+  const displayName = isSessionLoading ? "正在同步..." : getDisplayName(sessionUser)
+  const userSubline = isSessionLoading
+    ? "正在同步 Passport 登录态..."
+    : isLoggedIn
+      ? getUserSubline(sessionUser)
+      : sessionHint
+  const userInitial = displayName.trim().slice(0, 1).toUpperCase() || "U"
 
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto grid min-h-screen max-w-[1920px] xl:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="border-b bg-card/35 xl:sticky xl:top-0 xl:h-screen xl:border-r xl:border-b-0">
+        <aside className="bg-muted/35 xl:sticky xl:top-0 xl:h-screen">
           <div className="flex h-full flex-col gap-5 p-4">
             <div className="flex items-center gap-3 px-2 pt-1">
-              <span className="flex size-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+              <span className="flex size-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_10px_24px_rgba(16,185,129,0.22)]">
                 <Sparkles className="size-5" />
               </span>
               <div>
@@ -29,12 +85,17 @@ export function AppShellLayout() {
                 <p className="text-xs text-muted-foreground">虚拟试衣工作台</p>
               </div>
             </div>
-            <TryOnSidebar />
+            <TryOnSidebar
+              isSessionLoading={isSessionLoading}
+              isLoggedIn={isLoggedIn}
+              points={sessionUser?.points ?? null}
+              sessionHint={sessionHint}
+            />
           </div>
         </aside>
 
         <div className="min-w-0">
-          <header className="sticky top-0 z-40 border-b bg-background/92 backdrop-blur-sm">
+          <header className="sticky top-0 z-40 bg-background/80 shadow-[0_1px_0_rgba(15,23,42,0.05)] backdrop-blur-xl">
             <div className="flex min-h-16 items-center justify-between gap-4 px-4 py-3 md:px-6">
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
@@ -44,7 +105,7 @@ export function AppShellLayout() {
                   <h1 className="truncate text-lg font-semibold tracking-tight">
                     {currentItem.title}
                   </h1>
-                  <Badge variant={currentItem.status === "active" ? "secondary" : "outline"}>
+                  <Badge variant="secondary" className="bg-primary/8 text-foreground">
                     {currentItem.status === "active" ? "当前功能" : "即将上线"}
                   </Badge>
                 </div>
@@ -54,46 +115,60 @@ export function AppShellLayout() {
               </div>
 
               <div className="flex items-center gap-2 md:gap-3">
-                <div className="hidden items-center gap-3 rounded-2xl border bg-card/80 px-3 py-2 shadow-sm sm:flex">
-                  <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <UserRound className="size-5" />
-                  </span>
+                <div className="hidden items-center gap-3 rounded-2xl bg-muted/55 px-3 py-2 sm:flex">
+                  <Avatar size="lg" className="bg-primary/10">
+                    <AvatarImage src={sessionUser?.avatar || undefined} alt={displayName} />
+                    <AvatarFallback className="bg-primary/10 text-primary">
+                      {isLoggedIn ? userInitial : <UserRound className="size-5" />}
+                    </AvatarFallback>
+                  </Avatar>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium">未登录</p>
-                      <Badge variant="outline" className="text-[11px]">
+                      <p className="max-w-[180px] truncate text-sm font-medium">{displayName}</p>
+                      <Badge variant="secondary" className="bg-background/80 text-[11px] text-muted-foreground">
                         Passport
                       </Badge>
+                      {isLoggedIn && sessionUser ? (
+                        <Badge variant="secondary" className="bg-primary/10 text-[11px] text-primary">
+                          <Coins className="size-3.5" />
+                          {sessionUser.points.toLocaleString()} 积分
+                        </Badge>
+                      ) : null}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      登录后显示头像、昵称与积分信息
-                    </p>
+                    <p className="max-w-[240px] truncate text-xs text-muted-foreground">{userSubline}</p>
                   </div>
                 </div>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="rounded-xl"
-                  onClick={() => window.location.assign(createPassportLogoutUrl(redirectURI))}
-                >
-                  <LogOut className="size-4" />
-                  退出
-                </Button>
-                <Button
-                  type="button"
-                  className="rounded-xl"
-                  onClick={() => window.location.assign(createPassportLoginUrl(redirectURI))}
-                >
-                  <LogIn className="size-4" />
-                  登录
-                </Button>
+                {isSessionLoading ? (
+                  <Button type="button" variant="ghost" className="rounded-xl" disabled>
+                    正在同步
+                  </Button>
+                ) : isLoggedIn ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="rounded-xl"
+                    onClick={() => window.location.assign(createPassportLogoutUrl(redirectURI))}
+                  >
+                    <LogOut className="size-4" />
+                    退出
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    className="rounded-xl"
+                    onClick={() => window.location.assign(createPassportLoginUrl(redirectURI))}
+                  >
+                    <LogIn className="size-4" />
+                    登录
+                  </Button>
+                )}
               </div>
             </div>
           </header>
 
           <main className="px-4 py-4 md:px-6 md:py-5">
-            <Outlet />
+            <Outlet context={{ refreshSession }} />
           </main>
         </div>
       </div>

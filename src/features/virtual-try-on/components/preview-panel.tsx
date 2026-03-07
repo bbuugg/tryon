@@ -36,7 +36,7 @@ export function PreviewPanel({
   return (
     <div className="space-y-4 xl:sticky xl:top-[72px]">
       {/* Main result card */}
-      <Card className="overflow-hidden rounded-3xl border-border/80 shadow-sm">
+      <Card className="overflow-hidden rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -54,7 +54,7 @@ export function PreviewPanel({
           </div>
 
           {/* Result image — primary focus */}
-          <div className="relative overflow-hidden rounded-2xl border bg-muted/30">
+          <div className="relative overflow-hidden rounded-2xl bg-muted/30 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.04)]">
             {preview.resultImageUrl ? (
               <img
                 src={preview.resultImageUrl}
@@ -96,7 +96,7 @@ export function PreviewPanel({
       </Card>
 
       {/* History card */}
-      <Card className="rounded-3xl border-border/80 shadow-sm">
+      <Card className="rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
             <Clock className="size-4 text-muted-foreground" />
@@ -108,7 +108,7 @@ export function PreviewPanel({
             history.map((entry) => (
               <div
                 key={entry.taskId}
-                className="flex items-start gap-3 overflow-hidden rounded-2xl border bg-background p-3"
+                className="flex items-start gap-3 overflow-hidden rounded-2xl bg-muted/35 p-3"
               >
                 {/* Thumbnail */}
                 <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
@@ -137,11 +137,11 @@ export function PreviewPanel({
                       {entry.taskNo}
                     </span>
                     <Badge
-                      variant="outline"
+                      variant="secondary"
                       className={cn(
-                        "shrink-0 text-xs",
-                        entry.status === "succeeded" && "border-primary/30 text-primary",
-                        entry.status === "failed" && "border-destructive/30 text-destructive",
+                        "shrink-0 border-transparent text-xs",
+                        entry.status === "succeeded" && "bg-primary/12 text-primary",
+                        entry.status === "failed" && "bg-destructive/12 text-destructive",
                       )}
                     >
                       {getHistoryStatusText(entry.status)}
@@ -155,7 +155,7 @@ export function PreviewPanel({
               </div>
             ))
           ) : (
-            <div className="rounded-2xl border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+            <div className="rounded-2xl bg-muted/35 px-3 py-6 text-center text-xs text-muted-foreground">
               生成后会在这里沉淀试穿版本记录。
             </div>
           )}
@@ -227,7 +227,7 @@ function getHistoryStatusText(status: TryOnTaskListItem["status"]) {
 
 function AssetThumb({ title, asset }: { title: string; asset: SelectedImageAsset | null }) {
   return (
-    <div className="overflow-hidden rounded-2xl border bg-muted/30">
+    <div className="overflow-hidden rounded-2xl bg-muted/30 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.04)]">
       <div className="flex items-center justify-between px-2.5 py-1.5">
         <span className="text-xs font-medium text-muted-foreground">{title}</span>
         <Badge variant={asset ? "secondary" : "outline"} className="max-w-[80px] truncate text-xs">
