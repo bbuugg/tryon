@@ -164,7 +164,7 @@ export function TryOnForm({
                   disabled={isGenerating}
                   onValueChange={(value) => onChange({ providerKey: value })}
                 >
-                  <SelectTrigger className="h-10 w-full rounded-xl border-transparent bg-muted/55 px-3 shadow-none focus-visible:border-transparent focus-visible:ring-primary/15">
+                  <SelectTrigger className="h-10 w-full rounded-xl px-3 focus-visible:ring-primary/15">
                     <SelectValue placeholder="选择 AI 服务商" />
                   </SelectTrigger>
                   <SelectContent>
@@ -183,7 +183,7 @@ export function TryOnForm({
                   disabled={isGenerating || modelOptions.length === 0}
                   onValueChange={(value) => onChange({ modelKey: value })}
                 >
-                  <SelectTrigger className="h-10 w-full rounded-xl border-transparent bg-muted/55 px-3 shadow-none focus-visible:border-transparent focus-visible:ring-primary/15">
+                  <SelectTrigger className="h-10 w-full rounded-xl px-3 focus-visible:ring-primary/15">
                     <SelectValue placeholder="选择 AI 模型" />
                   </SelectTrigger>
                   <SelectContent>
@@ -206,7 +206,7 @@ export function TryOnForm({
               onChange={(event) => onChange({ prompt: event.target.value })}
               rows={4}
               placeholder="例如：保持人物脸部和姿态不变，让服装自然贴合身体，保留服装纹理与版型。"
-              className="min-h-[100px] rounded-xl border-transparent bg-muted/55 px-3 py-2.5 text-sm shadow-none focus-visible:border-transparent focus-visible:ring-primary/15"
+              className="min-h-[100px] rounded-xl px-3 py-2.5 text-sm focus-visible:ring-primary/15"
             />
           </div>
 
@@ -220,7 +220,7 @@ export function TryOnForm({
                   onChange({ garmentType: value as TryOnFormState["garmentType"] })
                 }
               >
-                <SelectTrigger className="h-10 w-full rounded-xl border-transparent bg-muted/55 px-3 shadow-none focus-visible:border-transparent focus-visible:ring-primary/15">
+                <SelectTrigger className="h-10 w-full rounded-xl px-3 focus-visible:ring-primary/15">
                   <SelectValue placeholder="选择服装类型" />
                 </SelectTrigger>
                 <SelectContent>
@@ -241,7 +241,7 @@ export function TryOnForm({
                   onChange({ fitPriority: value as TryOnFormState["fitPriority"] })
                 }
               >
-                <SelectTrigger className="h-10 w-full rounded-xl border-transparent bg-muted/55 px-3 shadow-none focus-visible:border-transparent focus-visible:ring-primary/15">
+                <SelectTrigger className="h-10 w-full rounded-xl px-3 focus-visible:ring-primary/15">
                   <SelectValue placeholder="选择生成策略" />
                 </SelectTrigger>
                 <SelectContent>
