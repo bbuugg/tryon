@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { CheckCircle2, LoaderCircle, Plus, Save, ShieldCheck } from "lucide-react"
+import { toast } from "sonner"
 
 import {
   getTryOnModelManageList,
@@ -294,10 +295,14 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
         configJson: providerForm.configJson.trim(),
       })
 
-      setProviderFeedback(providerForm.id > 0 ? "服务商配置已更新" : "服务商配置已创建")
+      const successMessage = providerForm.id > 0 ? "服务商配置已更新" : "服务商配置已创建"
+      setProviderFeedback(successMessage)
+      toast.success(successMessage)
       await loadProviders(response.id)
     } catch (error) {
-      setProviderError(error instanceof Error ? error.message : "保存服务商配置失败，请稍后重试")
+      const errorMessage = error instanceof Error ? error.message : "保存服务商配置失败，请稍后重试"
+      setProviderError(errorMessage)
+      toast.error(errorMessage)
     } finally {
       setIsSavingProvider(false)
     }
@@ -328,10 +333,14 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
         configJson: modelForm.configJson.trim(),
       })
 
-      setModelFeedback(modelForm.id > 0 ? "模型配置已更新" : "模型配置已创建")
+      const successMessage = modelForm.id > 0 ? "模型配置已更新" : "模型配置已创建"
+      setModelFeedback(successMessage)
+      toast.success(successMessage)
       await loadModels(effectiveProviderId, response.id)
     } catch (error) {
-      setModelError(error instanceof Error ? error.message : "保存模型配置失败，请稍后重试")
+      const errorMessage = error instanceof Error ? error.message : "保存模型配置失败，请稍后重试"
+      setModelError(errorMessage)
+      toast.error(errorMessage)
     } finally {
       setIsSavingModel(false)
     }
