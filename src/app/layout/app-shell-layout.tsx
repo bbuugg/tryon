@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Coins, LogIn, LogOut, Menu, Sparkles, UserRound } from "lucide-react";
+import { Coins, LogIn, LogOut, Menu, Settings2, Sparkles, UserRound } from "lucide-react";
 import { Outlet, useLocation } from "react-router";
 
 import {
@@ -29,6 +29,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { SystemSettingsDialog } from "@/features/virtual-try-on/components/system-settings-dialog";
 import { TryOnSidebar } from "@/features/virtual-try-on/components/try-on-sidebar";
 
 type AppSidebarContentProps = {
@@ -89,8 +90,9 @@ export function AppShellLayout() {
   const { pathname, search, hash } = useLocation();
   const currentItem = getAppNavItemByPath(pathname);
   const redirectURI = `${pathname}${search}${hash}` || "/try-on";
-  const { sessionUser, isLoggedIn, isSessionLoading, sessionError } = useSessionStore();
+  const { sessionUser, isLoggedIn, isRoot, isSessionLoading, sessionError } = useSessionStore();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isSystemSettingsOpen, setIsSystemSettingsOpen] = useState(false);
 
   const sessionHint = sessionError ?? "登录后显示头像、昵称与积分信息";
   const displayName = isSessionLoading
@@ -179,6 +181,18 @@ export function AppShellLayout() {
               </div>
 
               <div className="flex items-center gap-2 md:gap-3">
+                {isLoggedIn && isRoot ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="rounded-xl border-0 bg-muted/55 shadow-none hover:bg-muted/80"
+                    onClick={() => setIsSystemSettingsOpen(true)}
+                  >
+                    <Settings2 className="size-4" />
+                    <span className="hidden sm:inline">系统设置</span>
+                  </Button>
+                ) : null}
+
                 {isSessionLoading ? (
                   <Button
                     type="button"
@@ -291,6 +305,11 @@ export function AppShellLayout() {
           </main>
         </div>
       </div>
+
+      <SystemSettingsDialog
+        open={isSystemSettingsOpen}
+        onOpenChange={setIsSystemSettingsOpen}
+      />
     </div>
   );
 }

@@ -10,7 +10,7 @@ const (
 const (
 	CtxUserUuidKey   = "auth_user_uuid"
 	CtxUserIsRootKey = "auth_user_is_root"
-	RootUserEmail    = "root@example.com"
+	RootUserEmail    = "chengyao0320@foxmail.com"
 )
 
 // Wallet change types and directions

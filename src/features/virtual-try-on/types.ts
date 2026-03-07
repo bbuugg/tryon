@@ -33,6 +33,55 @@ export type TryOnProviderOption = {
   models: TryOnModelOption[]
 }
 
+export type TryOnProviderManageItem = {
+  id: number
+  providerKey: string
+  providerName: string
+  description: string
+  status: number
+  sort: number
+  configJson: string
+  hasAdapter: boolean
+}
+
+export type TryOnProviderSavePayload = {
+  id?: number
+  providerKey: string
+  providerName: string
+  description: string
+  status: number
+  sort: number
+  configJson: string
+}
+
+export type TryOnModelManageItem = {
+  id: number
+  providerId: number
+  providerKey: string
+  providerName: string
+  modelKey: string
+  modelName: string
+  description: string
+  capability: string
+  status: number
+  isDefault: number
+  sort: number
+  configJson: string
+}
+
+export type TryOnModelSavePayload = {
+  id?: number
+  providerId: number
+  modelKey: string
+  modelName: string
+  description: string
+  capability: string
+  status: number
+  isDefault: number
+  sort: number
+  configJson: string
+}
+
 export type ProviderCatalogState =
   | { status: "loading" }
   | { status: "error"; message: string }

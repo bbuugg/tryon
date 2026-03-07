@@ -18,6 +18,7 @@ import {
 
 const emptySession: CurrentSessionResponse = {
   loggedIn: false,
+  isRoot: false,
   user: null,
 }
 
@@ -25,6 +26,7 @@ type SessionStoreValue = {
   session: CurrentSessionResponse
   sessionUser: SessionUser | null
   isLoggedIn: boolean
+  isRoot: boolean
   isSessionLoading: boolean
   sessionError: string | null
   refreshSession: () => Promise<void>
@@ -57,11 +59,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SessionStoreValue>(() => {
     const sessionUser = session.user ?? null
     const isLoggedIn = session.loggedIn && !!sessionUser
+    const isRoot = isLoggedIn && session.isRoot
 
     return {
       session,
       sessionUser,
       isLoggedIn,
+      isRoot,
       isSessionLoading,
       sessionError,
       refreshSession,

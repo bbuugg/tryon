@@ -1,7 +1,11 @@
 import type {
   GarmentType,
   FitPriority,
+  TryOnModelManageItem,
+  TryOnModelSavePayload,
   TryOnProviderOption,
+  TryOnProviderManageItem,
+  TryOnProviderSavePayload,
   TryOnTaskDetail,
   TryOnTaskListItem,
 } from "../types"
@@ -50,6 +54,18 @@ type ProviderOptionsResponse = {
   list: TryOnProviderOption[]
 }
 
+type ProviderManageListResponse = {
+  list: TryOnProviderManageItem[]
+}
+
+type ModelManageListResponse = {
+  list: TryOnModelManageItem[]
+}
+
+type SaveManageResponse = {
+  id: number
+}
+
 function buildUrl(path: string) {
   return path.startsWith("http") ? path : `${API_BASE_URL}${path}`
 }
@@ -89,6 +105,35 @@ export async function uploadTryOnFile(file: File, assetType: "model" | "garment"
 
 export async function getTryOnProviderOptions() {
 	return request<ProviderOptionsResponse>("/api/try-on/provider/options")
+}
+
+export async function getTryOnProviderManageList() {
+  return request<ProviderManageListResponse>("/api/try-on/provider/manage/list")
+}
+
+export async function saveTryOnProvider(payload: TryOnProviderSavePayload) {
+  return request<SaveManageResponse>("/api/try-on/provider/manage/save", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function getTryOnModelManageList(providerId?: number) {
+  const query = providerId ? `?providerId=${providerId}` : ""
+  return request<ModelManageListResponse>(`/api/try-on/model/manage/list${query}`)
+}
+
+export async function saveTryOnModel(payload: TryOnModelSavePayload) {
+  return request<SaveManageResponse>("/api/try-on/model/manage/save", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  })
 }
 
 export async function createTryOnTask(payload: CreateTaskPayload) {
