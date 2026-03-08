@@ -19,4 +19,5 @@ type Users struct {
 	Avatar    any         // 头像地址
 	CreatedAt *gtime.Time // 创建时间
 	UpdatedAt *gtime.Time // 更新时间
+	DeletedAt *gtime.Time // 删除时间
 }

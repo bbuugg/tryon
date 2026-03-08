@@ -452,7 +452,6 @@ export function VirtualTryOnPage() {
             status: nextStatus,
             summary,
             lastGeneratedAt: detail.finishedAt || detail.updatedAt || null,
-            taskId: detail.taskId,
             taskNo: detail.taskNo,
             resultImageUrl: detail.resultImageUrl ? resolveTryOnFileUrl(detail.resultImageUrl) : null,
             failReason: detail.status === "failed" ? summary : null,
@@ -628,7 +627,6 @@ export function VirtualTryOnPage() {
                 status: "queued",
                 summary: `任务 ${createdTask.taskNo} 已创建，正在等待处理。`,
                 lastGeneratedAt: null,
-                taskId: createdTask.taskId,
                 taskNo: createdTask.taskNo,
             })
 
@@ -701,7 +699,7 @@ export function VirtualTryOnPage() {
                     />
                     <HistoryPanel
                         history={history}
-                        activeTaskId={preview.taskId ?? null}
+                        activeTaskNo={preview.taskNo ?? null}
                         currentPage={historyPagination.page}
                         pageSize={historyPagination.pageSize}
                         total={historyPagination.total}

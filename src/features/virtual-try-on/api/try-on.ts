@@ -32,7 +32,6 @@ type CreateTaskPayload = {
 }
 
 type CreateTaskResponse = {
-  taskId: number
   taskNo: string
   status: string
 }

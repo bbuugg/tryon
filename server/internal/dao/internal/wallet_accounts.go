@@ -26,6 +26,7 @@ type WalletAccountsColumns struct {
 	Balance   string // 当前余额（积分）
 	CreatedAt string // 创建时间
 	UpdatedAt string // 更新时间
+	DeletedAt string // 删除时间
 }
 
 // walletAccountsColumns holds the columns for the table wallet_accounts.
@@ -35,6 +36,7 @@ var walletAccountsColumns = WalletAccountsColumns{
 	Balance:   "balance",
 	CreatedAt: "created_at",
 	UpdatedAt: "updated_at",
+	DeletedAt: "deleted_at",
 }
 
 // NewWalletAccountsDao creates and returns a new DAO object for table data access.

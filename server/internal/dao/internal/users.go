@@ -28,6 +28,7 @@ type UsersColumns struct {
 	Avatar    string // 头像地址
 	CreatedAt string // 创建时间
 	UpdatedAt string // 更新时间
+	DeletedAt string // 删除时间
 }
 
 // usersColumns holds the columns for the table users.
@@ -39,6 +40,7 @@ var usersColumns = UsersColumns{
 	Avatar:    "avatar",
 	CreatedAt: "created_at",
 	UpdatedAt: "updated_at",
+	DeletedAt: "deleted_at",
 }
 
 // NewUsersDao creates and returns a new DAO object for table data access.

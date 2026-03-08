@@ -145,13 +145,13 @@ func (c *ControllerV1) CreateTask(ctx context.Context, req *v1.CreateTaskReq) (r
 	if err != nil {
 		return nil, err
 	}
-	return &v1.CreateTaskRes{TaskId: out.TaskId, TaskNo: out.TaskNo, Status: out.Status}, nil
+	return &v1.CreateTaskRes{TaskNo: out.TaskNo, Status: out.Status}, nil
 }
 
 func (c *ControllerV1) GetTaskDetail(ctx context.Context, req *v1.GetTaskDetailReq) (res *v1.GetTaskDetailRes, err error) {
 	userUuid := authctx.GetUserUuid(ctx)
 
-	out, err := service.TryOn().GetTaskDetail(ctx, dto.TryOnTaskDetailInput{TaskNo: req.TaskNo, TaskId: req.TaskId, UserUuid: userUuid})
+	out, err := service.TryOn().GetTaskDetail(ctx, dto.TryOnTaskDetailInput{TaskNo: req.TaskNo, UserUuid: userUuid})
 	if err != nil {
 		return nil, err
 	}
@@ -166,9 +166,7 @@ func (c *ControllerV1) GetTaskDetail(ctx context.Context, req *v1.GetTaskDetailR
 	}
 
 	return &v1.GetTaskDetailRes{
-		TaskId:           out.TaskId,
 		TaskNo:           out.TaskNo,
-		UserId:           out.UserId,
 		Status:           out.Status,
 		Prompt:           out.Prompt,
 		ProviderKey:      out.ProviderKey,
@@ -209,9 +207,7 @@ func (c *ControllerV1) GetTaskList(ctx context.Context, req *v1.GetTaskListReq) 
 	list := make([]*v1.TryOnTaskListItem, 0, len(out.List))
 	for _, item := range out.List {
 		list = append(list, &v1.TryOnTaskListItem{
-			TaskId:           item.TaskId,
 			TaskNo:           item.TaskNo,
-			UserId:           item.UserId,
 			Status:           item.Status,
 			Prompt:           item.Prompt,
 			ProviderKey:      item.ProviderKey,

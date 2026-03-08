@@ -119,7 +119,6 @@ export type PreviewState = {
   status: "idle" | "uploading" | "queued" | "generating" | "ready" | "failed"
   summary: string
   lastGeneratedAt: string | null
-  taskId?: number | null
   taskNo?: string | null
   resultImageUrl?: string | null
   failReason?: string | null
@@ -132,9 +131,7 @@ export type TryOnTaskAsset = {
 }
 
 export type TryOnTaskDetail = {
-  taskId: number
   taskNo: string
-  userId: number
   status: TryOnTaskStatus
   prompt: string
   providerKey: string
@@ -159,9 +156,7 @@ export type TryOnTaskDetail = {
 }
 
 export type TryOnTaskListItem = {
-  taskId: number
   taskNo: string
-  userId: number
   status: TryOnTaskStatus
   prompt: string
   providerKey: string

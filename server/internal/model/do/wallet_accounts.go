@@ -17,4 +17,5 @@ type WalletAccounts struct {
 	Balance   any         // 当前余额（积分）
 	CreatedAt *gtime.Time // 创建时间
 	UpdatedAt *gtime.Time // 更新时间
+	DeletedAt *gtime.Time // 删除时间
 }

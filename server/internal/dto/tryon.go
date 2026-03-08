@@ -133,7 +133,6 @@ type TryOnTaskCreateInput struct {
 }
 
 type TryOnTaskCreateOutput struct {
-	TaskId int64
 	TaskNo string
 	Status string
 }
@@ -153,9 +152,7 @@ type TryOnTaskListOutput struct {
 }
 
 type TryOnTaskListItemOutput struct {
-	TaskId           int64
 	TaskNo           string
-	UserId           int64
 	Status           string
 	Prompt           string
 	ProviderKey      string
@@ -178,14 +175,11 @@ type TryOnTaskListItemOutput struct {
 
 type TryOnTaskDetailInput struct {
 	TaskNo   string
-	TaskId   int64
 	UserUuid string
 }
 
 type TryOnTaskDetailOutput struct {
-	TaskId           int64
 	TaskNo           string
-	UserId           int64
 	Status           string
 	Prompt           string
 	ProviderKey      string

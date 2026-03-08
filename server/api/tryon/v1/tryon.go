@@ -91,7 +91,6 @@ type DeleteModelRes struct {
 
 type CreateTaskReq struct {
 	g.Meta           `path:"/api/try-on/task/create" tags:"TryOn" method:"post" summary:"创建AI试衣任务"`
-	UserId           int64  `json:"userId" dc:"兼容保留字段，后端以当前登录用户为准"`
 	Prompt           string `json:"prompt" v:"required#提示词不能为空" dc:"试衣提示词"`
 	ProviderKey      string `json:"providerKey" dc:"服务商标识，例如 openai"`
 	ModelKey         string `json:"modelKey" dc:"模型标识，例如 v3"`
@@ -105,21 +104,17 @@ type CreateTaskReq struct {
 }
 
 type CreateTaskRes struct {
-	TaskId int64  `json:"taskId"`
 	TaskNo string `json:"taskNo"`
 	Status string `json:"status"`
 }
 
 type GetTaskDetailReq struct {
 	g.Meta `path:"/api/try-on/task/detail" tags:"TryOn" method:"get" summary:"获取AI试衣任务详情"`
-	TaskNo string `json:"taskNo" dc:"任务编号，前端轮询优先使用该字段"`
-	TaskId int64  `json:"taskId" dc:"兼容保留字段，未提供 taskNo 时回退使用任务ID"`
+	TaskNo string `json:"taskNo" v:"required#任务编号不能为空" dc:"任务编号"`
 }
 
 type GetTaskDetailRes struct {
-	TaskId           int64            `json:"taskId"`
 	TaskNo           string           `json:"taskNo"`
-	UserId           int64            `json:"userId"`
 	Status           string           `json:"status"`
 	Prompt           string           `json:"prompt"`
 	ProviderKey      string           `json:"providerKey"`
@@ -145,7 +140,6 @@ type GetTaskDetailRes struct {
 
 type GetTaskListReq struct {
 	g.Meta   `path:"/api/try-on/task/list" tags:"TryOn" method:"get" summary:"分页查询AI试衣任务"`
-	UserId   int64  `json:"userId" dc:"兼容保留字段，后端以当前登录用户为准"`
 	Status   string `json:"status" dc:"任务状态过滤"`
 	Page     int    `json:"page" dc:"页码，默认1"`
 	PageSize int    `json:"pageSize" dc:"分页大小，默认10"`
@@ -219,9 +213,7 @@ type TryOnModelManageItemDTO struct {
 }
 
 type TryOnTaskListItem struct {
-	TaskId           int64  `json:"taskId"`
 	TaskNo           string `json:"taskNo"`
-	UserId           int64  `json:"userId"`
 	Status           string `json:"status"`
 	Prompt           string `json:"prompt"`
 	ProviderKey      string `json:"providerKey"`

@@ -17,4 +17,5 @@ type Users struct {
 	Avatar    string      `json:"avatar"    orm:"avatar"     description:"头像地址"`                 // 头像地址
 	CreatedAt *gtime.Time `json:"createdAt" orm:"created_at" description:"创建时间"`                 // 创建时间
 	UpdatedAt *gtime.Time `json:"updatedAt" orm:"updated_at" description:"更新时间"`                 // 更新时间
+	DeletedAt *gtime.Time `json:"deletedAt" orm:"deleted_at" description:"删除时间"`                 // 删除时间
 }

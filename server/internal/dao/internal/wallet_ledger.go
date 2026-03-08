@@ -33,6 +33,7 @@ type WalletLedgerColumns struct {
 	BizId         string // 业务 ID
 	CreatedAt     string // 创建时间
 	UpdatedAt     string // 更新时间
+	DeletedAt     string // 删除时间
 }
 
 // walletLedgerColumns holds the columns for the table wallet_ledger.
@@ -49,6 +50,7 @@ var walletLedgerColumns = WalletLedgerColumns{
 	BizId:         "biz_id",
 	CreatedAt:     "created_at",
 	UpdatedAt:     "updated_at",
+	DeletedAt:     "deleted_at",
 }
 
 // NewWalletLedgerDao creates and returns a new DAO object for table data access.

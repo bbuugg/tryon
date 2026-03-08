@@ -155,7 +155,7 @@ export function PreviewPanel({
 
 type HistoryPanelProps = {
   history: TryOnTaskListItem[]
-  activeTaskId?: number | null
+  activeTaskNo?: string | null
   currentPage?: number
   pageSize?: number
   total?: number
@@ -168,7 +168,7 @@ type HistoryPanelProps = {
 
 export function HistoryPanel({
   history,
-  activeTaskId,
+  activeTaskNo,
   currentPage = 1,
   pageSize = 5,
   total = 0,
@@ -200,12 +200,12 @@ export function HistoryPanel({
           {history.length > 0 ? (
             history.map((entry) => (
               <button
-                key={entry.taskId}
+                key={entry.taskNo}
                 type="button"
                 onClick={() => onSelect?.(entry)}
                 className={cn(
                   "flex w-full items-start gap-3 overflow-hidden rounded-2xl p-3 text-left transition-colors",
-                  activeTaskId === entry.taskId
+                  activeTaskNo === entry.taskNo
                     ? "bg-primary/10 ring-1 ring-primary/15"
                     : "bg-muted/35 hover:bg-muted/55",
                 )}

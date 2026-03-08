@@ -22,4 +22,5 @@ type WalletLedger struct {
 	BizId         string      `json:"bizId"         orm:"biz_id"         description:"业务 ID"`                           // 业务 ID
 	CreatedAt     *gtime.Time `json:"createdAt"     orm:"created_at"     description:"创建时间"`                            // 创建时间
 	UpdatedAt     *gtime.Time `json:"updatedAt"     orm:"updated_at"     description:"更新时间"`                            // 更新时间
+	DeletedAt     *gtime.Time `json:"deletedAt"     orm:"deleted_at"     description:"删除时间"`                            // 删除时间
 }

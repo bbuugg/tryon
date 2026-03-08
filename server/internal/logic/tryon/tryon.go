@@ -3,7 +3,6 @@ package tryon
 import (
 	"context"
 	"fmt"
-	"hash/fnv"
 	"server/internal/dto"
 	"strings"
 
@@ -55,8 +54,8 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 		return nil, err
 	}
 
+	in.UserUuid = strings.TrimSpace(in.UserUuid)
 	taskNo := generateTaskNo()
-	taskOwnerId := resolveTaskOwnerID(in.UserUuid)
 	now := gtime.Now()
 	var taskId int64
 	cols := dao.AiTryOnTask.Columns()
@@ -108,7 +107,7 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 
 		insertId, err := tx.Model(dao.AiTryOnTask.Table()).Data(g.Map{
 			cols.TaskNo:           taskNo,
-			cols.UserId:           taskOwnerId,
+			cols.UserId:           in.UserUuid,
 			cols.Status:           consts.TryOnTaskStatusPending,
 			cols.Prompt:           in.Prompt,
 			cols.ProviderKey:      in.ProviderKey,
@@ -168,7 +167,6 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 	}
 
 	return &dto.TryOnTaskCreateOutput{
-		TaskId: taskId,
 		TaskNo: taskNo,
 		Status: consts.TryOnTaskStatusPending,
 	}, nil
@@ -176,29 +174,27 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 
 func (s *sTryOn) GetTaskDetail(ctx context.Context, in dto.TryOnTaskDetailInput) (out *dto.TryOnTaskDetailOutput, err error) {
 	in.TaskNo = strings.TrimSpace(in.TaskNo)
-	if strings.TrimSpace(in.UserUuid) == "" {
+	in.UserUuid = strings.TrimSpace(in.UserUuid)
+	if in.UserUuid == "" {
 		return nil, gerror.New("请先登录")
 	}
-	if in.TaskNo == "" && in.TaskId <= 0 {
+	if in.TaskNo == "" {
 		return nil, gerror.New("任务编号不能为空")
 	}
 
 	cols := dao.AiTryOnTask.Columns()
 	var task entity.AiTryOnTask
-	taskModel := dao.AiTryOnTask.Ctx(ctx)
-	if in.TaskNo != "" {
-		taskModel = taskModel.Where(cols.TaskNo, in.TaskNo)
-	} else {
-		taskModel = taskModel.Where(cols.Id, in.TaskId)
-	}
-	err = taskModel.Limit(1).Scan(&task)
+	err = dao.AiTryOnTask.Ctx(ctx).
+		Where(cols.TaskNo, in.TaskNo).
+		Limit(1).
+		Scan(&task)
 	if err != nil {
 		return nil, err
 	}
 	if task.Id == 0 {
 		return nil, gerror.New("试衣任务不存在")
 	}
-	if task.UserId != resolveTaskOwnerID(in.UserUuid) {
+	if task.UserId != in.UserUuid {
 		return nil, gerror.New("试衣任务不存在")
 	}
 
@@ -221,7 +217,8 @@ func (s *sTryOn) GetTaskDetail(ctx context.Context, in dto.TryOnTaskDetailInput)
 }
 
 func (s *sTryOn) GetTaskList(ctx context.Context, in dto.TryOnTaskListInput) (out *dto.TryOnTaskListOutput, err error) {
-	if strings.TrimSpace(in.UserUuid) == "" {
+	in.UserUuid = strings.TrimSpace(in.UserUuid)
+	if in.UserUuid == "" {
 		return nil, gerror.New("请先登录")
 	}
 
@@ -462,9 +459,7 @@ func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *g
 func buildTaskListModel(ctx context.Context, in dto.TryOnTaskListInput) *gdb.Model {
 	m := dao.AiTryOnTask.Ctx(ctx)
 	cols := dao.AiTryOnTask.Columns()
-	if ownerId := resolveTaskOwnerID(in.UserUuid); ownerId > 0 {
-		m = m.Where(cols.UserId, ownerId)
-	}
+	m = m.Where(cols.UserId, in.UserUuid)
 	if in.Status != "" {
 		m = m.Where(cols.Status, in.Status)
 	}
@@ -473,9 +468,7 @@ func buildTaskListModel(ctx context.Context, in dto.TryOnTaskListInput) *gdb.Mod
 
 func buildTaskListItemOutput(task *entity.AiTryOnTask) *dto.TryOnTaskListItemOutput {
 	return &dto.TryOnTaskListItemOutput{
-		TaskId:           int64(task.Id),
 		TaskNo:           task.TaskNo,
-		UserId:           int64(task.UserId),
 		Status:           task.Status,
 		Prompt:           task.Prompt,
 		ProviderKey:      task.ProviderKey,
@@ -508,9 +501,7 @@ func buildTaskDetailOutput(task *entity.AiTryOnTask, assets []*entity.AiTryOnAss
 	}
 
 	return &dto.TryOnTaskDetailOutput{
-		TaskId:           int64(task.Id),
 		TaskNo:           task.TaskNo,
-		UserId:           int64(task.UserId),
 		Status:           task.Status,
 		Prompt:           task.Prompt,
 		ProviderKey:      task.ProviderKey,
@@ -533,21 +524,6 @@ func buildTaskDetailOutput(task *entity.AiTryOnTask, assets []*entity.AiTryOnAss
 		AheadCount:       aheadCount,
 		Assets:           assetOutputs,
 	}
-}
-
-func resolveTaskOwnerID(userUuid string) uint64 {
-	normalized := strings.TrimSpace(strings.ToLower(userUuid))
-	if normalized == "" {
-		return 0
-	}
-
-	hasher := fnv.New64a()
-	_, _ = hasher.Write([]byte(normalized))
-	ownerId := hasher.Sum64()
-	if ownerId == 0 {
-		return 1
-	}
-	return ownerId
 }
 
 func getTaskQueueInfo(ctx context.Context, task *entity.AiTryOnTask) (queuePosition, aheadCount int, err error) {
