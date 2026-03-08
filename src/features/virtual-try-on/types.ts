@@ -191,6 +191,7 @@ export type TryOnTaskDetail = {
   resultImageUrl: string
   resultSummary: string
   failReason: string
+  isPublic: boolean
   finishedAt: string
   createdAt: string
   updatedAt: string
@@ -216,6 +217,7 @@ export type TryOnTaskListItem = {
   resultImageUrl: string
   resultSummary: string
   failReason: string
+  isPublic: boolean
   finishedAt: string
   createdAt: string
   updatedAt: string

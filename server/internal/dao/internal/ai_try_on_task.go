@@ -39,6 +39,7 @@ type AiTryOnTaskColumns struct {
 	ResultImageUrl   string // 结果图地址
 	ResultSummary    string // 结果摘要
 	FailReason       string // 失败原因
+	IsPublic         string // 是否公开分享：0否/1是
 	FinishedAt       string // 完成时间
 	CreatedAt        string // 创建时间
 	UpdatedAt        string // 更新时间
@@ -65,6 +66,7 @@ var aiTryOnTaskColumns = AiTryOnTaskColumns{
 	ResultImageUrl:   "result_image_url",
 	ResultSummary:    "result_summary",
 	FailReason:       "fail_reason",
+	IsPublic:         "is_public",
 	FinishedAt:       "finished_at",
 	CreatedAt:        "created_at",
 	UpdatedAt:        "updated_at",

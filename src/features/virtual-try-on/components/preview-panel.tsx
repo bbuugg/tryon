@@ -63,7 +63,7 @@ export function PreviewPanel({
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Sparkles className="size-4 text-primary" />
-              <CardTitle className="text-base">试穿结果</CardTitle>
+              <CardTitle className="text-base">试衣结果</CardTitle>
             </div>
             <StatusBadge status={preview.status} />
           </div>
@@ -151,11 +151,11 @@ export function PreviewPanel({
                   <button
                     type="button"
                     className="group relative block h-full w-full cursor-zoom-in text-left"
-                    aria-label="预览试穿结果大图"
+                    aria-label="预览试衣结果大图"
                   >
                     <img
                       src={preview.resultImageUrl}
-                      alt="AI试穿结果"
+                      alt="AI试衣结果"
                       className="aspect-[3/4] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01] xl:h-full xl:aspect-auto"
                     />
                     <div className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/88 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-sm">
@@ -217,6 +217,7 @@ type HistoryPanelProps = {
   isLoading?: boolean
   onSelect?: (entry: TryOnTaskListItem) => void
   onShare?: (entry: TryOnTaskListItem) => void
+  onTogglePublic?: (entry: TryOnTaskListItem, isPublic: boolean) => void
   onRefresh?: () => void
   onPageChange?: (page: number) => void
   emptyText?: ReactNode
@@ -231,6 +232,7 @@ export function HistoryPanel({
   isLoading = false,
   onSelect,
   onShare,
+  onTogglePublic,
   onRefresh,
   onPageChange,
   emptyText,
@@ -294,16 +296,23 @@ export function HistoryPanel({
                       <span className="truncate text-xs font-medium text-foreground">
                         {entry.taskNo}
                       </span>
-                      <Badge
-                        variant="secondary"
-                        className={cn(
-                          "shrink-0 border-transparent text-xs",
-                          entry.status === "succeeded" && "bg-primary/12 text-primary",
-                          entry.status === "failed" && "bg-destructive/12 text-destructive",
-                        )}
-                      >
-                        {getHistoryStatusText(entry.status)}
-                      </Badge>
+                      <div className="flex shrink-0 items-center gap-1">
+                        {entry.isPublic ? (
+                          <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary">
+                            已公开
+                          </Badge>
+                        ) : null}
+                        <Badge
+                          variant="secondary"
+                          className={cn(
+                            "shrink-0 border-transparent text-xs",
+                            entry.status === "succeeded" && "bg-primary/12 text-primary",
+                            entry.status === "failed" && "bg-destructive/12 text-destructive",
+                          )}
+                        >
+                          {getHistoryStatusText(entry.status)}
+                        </Badge>
+                      </div>
                     </div>
                     <p className="line-clamp-2 text-xs text-muted-foreground">{entry.prompt}</p>
                     <p className="text-xs text-muted-foreground/60">
@@ -311,23 +320,36 @@ export function HistoryPanel({
                     </p>
                   </div>
                 </button>
-                {onShare ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="mt-1 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
-                    onClick={() => onShare(entry)}
-                    aria-label={`分享任务 ${entry.taskNo}`}
-                  >
-                    <Share2 className="size-3.5" />
-                  </Button>
-                ) : null}
+                <div className="mt-1 flex shrink-0 flex-col items-end gap-1">
+                  {entry.isPublic && onTogglePublic ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      className="rounded-lg px-2 text-muted-foreground hover:text-foreground"
+                      onClick={() => onTogglePublic(entry, false)}
+                    >
+                      关闭公开
+                    </Button>
+                  ) : null}
+                  {onShare ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      className="rounded-lg text-muted-foreground hover:text-foreground"
+                      onClick={() => onShare(entry)}
+                      aria-label={`分享任务 ${entry.taskNo}`}
+                    >
+                      <Share2 className="size-3.5" />
+                    </Button>
+                  ) : null}
+                </div>
               </div>
             ))
           ) : (
             <div className="rounded-2xl bg-muted/35 px-3 py-6 text-center text-xs text-muted-foreground">
-              {emptyText || "生成后会在这里沉淀试穿版本记录。"}
+              {emptyText || "生成后会在这里沉淀试衣版本记录。"}
             </div>
           )}
 
@@ -405,11 +427,11 @@ function getPreviewHeading(preview: PreviewState) {
     case "generating":
       return "正在生成结果..."
     case "failed":
-      return "试穿任务执行失败"
+      return "试衣任务执行失败"
     case "ready":
-      return "试穿结果已生成"
+      return "试衣结果已生成"
     default:
-      return "等待创建试穿任务"
+      return "等待创建试衣任务"
   }
 }
 

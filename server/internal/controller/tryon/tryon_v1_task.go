@@ -155,40 +155,29 @@ func (c *ControllerV1) GetTaskDetail(ctx context.Context, req *v1.GetTaskDetailR
 	if err != nil {
 		return nil, err
 	}
+	return buildTaskDetailRes(out), nil
+}
 
-	assets := make([]*v1.TryOnAssetDTO, 0, len(out.Assets))
-	for _, item := range out.Assets {
-		assets = append(assets, &v1.TryOnAssetDTO{
-			AssetType: item.AssetType,
-			FileName:  item.FileName,
-			FileUrl:   item.FileUrl,
-		})
+func (c *ControllerV1) GetPublicTaskDetail(ctx context.Context, req *v1.GetPublicTaskDetailReq) (res *v1.GetPublicTaskDetailRes, err error) {
+	out, err := service.TryOn().GetPublicTaskDetail(ctx, dto.TryOnPublicTaskDetailInput{TaskNo: req.TaskNo})
+	if err != nil {
+		return nil, err
 	}
+	return buildPublicTaskDetailRes(out), nil
+}
 
-	return &v1.GetTaskDetailRes{
-		TaskNo:           out.TaskNo,
-		Status:           out.Status,
-		Prompt:           out.Prompt,
-		ProviderKey:      out.ProviderKey,
-		ModelKey:         out.ModelKey,
-		GarmentType:      out.GarmentType,
-		FitPriority:      out.FitPriority,
-		Strength:         out.Strength,
-		ModelImageName:   out.ModelImageName,
-		ModelImageUrl:    out.ModelImageUrl,
-		GarmentImageName: out.GarmentImageName,
-		GarmentImageUrl:  out.GarmentImageUrl,
-		ResultImageName:  out.ResultImageName,
-		ResultImageUrl:   out.ResultImageUrl,
-		ResultSummary:    out.ResultSummary,
-		FailReason:       out.FailReason,
-		FinishedAt:       out.FinishedAt,
-		CreatedAt:        out.CreatedAt,
-		UpdatedAt:        out.UpdatedAt,
-		QueuePosition:    out.QueuePosition,
-		AheadCount:       out.AheadCount,
-		Assets:           assets,
-	}, nil
+func (c *ControllerV1) UpdateTaskPublic(ctx context.Context, req *v1.UpdateTaskPublicReq) (res *v1.UpdateTaskPublicRes, err error) {
+	userUuid := authctx.GetUserUuid(ctx)
+
+	out, err := service.TryOn().UpdateTaskPublic(ctx, dto.TryOnUpdateTaskPublicInput{
+		TaskNo:   req.TaskNo,
+		UserUuid: userUuid,
+		IsPublic: req.IsPublic == 1,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.UpdateTaskPublicRes{TaskNo: out.TaskNo, IsPublic: out.IsPublic}, nil
 }
 
 func (c *ControllerV1) GetTaskList(ctx context.Context, req *v1.GetTaskListReq) (res *v1.GetTaskListRes, err error) {
@@ -223,6 +212,7 @@ func (c *ControllerV1) GetTaskList(ctx context.Context, req *v1.GetTaskListReq) 
 			ResultImageUrl:   item.ResultImageUrl,
 			ResultSummary:    item.ResultSummary,
 			FailReason:       item.FailReason,
+			IsPublic:         item.IsPublic,
 			FinishedAt:       item.FinishedAt,
 			CreatedAt:        item.CreatedAt,
 			UpdatedAt:        item.UpdatedAt,
@@ -267,4 +257,72 @@ func buildProviderOptionDTOs(items []*dto.TryOnProviderOptionOutput) []*v1.TryOn
 		})
 	}
 	return list
+}
+
+func buildTaskDetailAssets(items []*dto.TryOnTaskAssetOutput) []*v1.TryOnAssetDTO {
+	assets := make([]*v1.TryOnAssetDTO, 0, len(items))
+	for _, item := range items {
+		assets = append(assets, &v1.TryOnAssetDTO{
+			AssetType: item.AssetType,
+			FileName:  item.FileName,
+			FileUrl:   item.FileUrl,
+		})
+	}
+	return assets
+}
+
+func buildTaskDetailRes(out *dto.TryOnTaskDetailOutput) *v1.GetTaskDetailRes {
+	return &v1.GetTaskDetailRes{
+		TaskNo:           out.TaskNo,
+		Status:           out.Status,
+		Prompt:           out.Prompt,
+		ProviderKey:      out.ProviderKey,
+		ModelKey:         out.ModelKey,
+		GarmentType:      out.GarmentType,
+		FitPriority:      out.FitPriority,
+		Strength:         out.Strength,
+		ModelImageName:   out.ModelImageName,
+		ModelImageUrl:    out.ModelImageUrl,
+		GarmentImageName: out.GarmentImageName,
+		GarmentImageUrl:  out.GarmentImageUrl,
+		ResultImageName:  out.ResultImageName,
+		ResultImageUrl:   out.ResultImageUrl,
+		ResultSummary:    out.ResultSummary,
+		FailReason:       out.FailReason,
+		IsPublic:         out.IsPublic,
+		FinishedAt:       out.FinishedAt,
+		CreatedAt:        out.CreatedAt,
+		UpdatedAt:        out.UpdatedAt,
+		QueuePosition:    out.QueuePosition,
+		AheadCount:       out.AheadCount,
+		Assets:           buildTaskDetailAssets(out.Assets),
+	}
+}
+
+func buildPublicTaskDetailRes(out *dto.TryOnTaskDetailOutput) *v1.GetPublicTaskDetailRes {
+	return &v1.GetPublicTaskDetailRes{
+		TaskNo:           out.TaskNo,
+		Status:           out.Status,
+		Prompt:           out.Prompt,
+		ProviderKey:      out.ProviderKey,
+		ModelKey:         out.ModelKey,
+		GarmentType:      out.GarmentType,
+		FitPriority:      out.FitPriority,
+		Strength:         out.Strength,
+		ModelImageName:   out.ModelImageName,
+		ModelImageUrl:    out.ModelImageUrl,
+		GarmentImageName: out.GarmentImageName,
+		GarmentImageUrl:  out.GarmentImageUrl,
+		ResultImageName:  out.ResultImageName,
+		ResultImageUrl:   out.ResultImageUrl,
+		ResultSummary:    out.ResultSummary,
+		FailReason:       out.FailReason,
+		IsPublic:         out.IsPublic,
+		FinishedAt:       out.FinishedAt,
+		CreatedAt:        out.CreatedAt,
+		UpdatedAt:        out.UpdatedAt,
+		QueuePosition:    out.QueuePosition,
+		AheadCount:       out.AheadCount,
+		Assets:           buildTaskDetailAssets(out.Assets),
+	}
 }

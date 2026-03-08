@@ -90,7 +90,7 @@ export function SystemSettingsPage() {
             <Button asChild variant="outline" className="rounded-xl">
               <Link to="/try-on">
                 <ArrowLeft className="size-4" />
-                返回 AI 试穿
+                返回 AI 试衣
               </Link>
             </Button>
           </CardContent>
@@ -109,13 +109,13 @@ export function SystemSettingsPage() {
               <span className="text-sm font-medium">权限不足</span>
             </div>
             <CardTitle>当前账号无权访问系统设置</CardTitle>
-            <CardDescription className="text-sm leading-6">这个页面仅对 Root 用户开放。你可以返回 AI 试穿页继续其他操作。</CardDescription>
+            <CardDescription className="text-sm leading-6">这个页面仅对 Root 用户开放。你可以返回 AI 试衣页继续其他操作。</CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild variant="outline" className="rounded-xl">
               <Link to="/try-on">
                 <ArrowLeft className="size-4" />
-                返回 AI 试穿
+                返回 AI 试衣
               </Link>
             </Button>
           </CardContent>
@@ -142,7 +142,7 @@ export function SystemSettingsPage() {
             <Button asChild variant="outline" className="rounded-xl">
               <Link to="/try-on">
                 <ArrowLeft className="size-4" />
-                返回 AI 试穿
+                返回 AI 试衣
               </Link>
             </Button>
           </CardContent>

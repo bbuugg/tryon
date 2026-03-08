@@ -122,6 +122,7 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 			cols.ModelImageUrl:    in.ModelImageUrl,
 			cols.GarmentImageName: in.GarmentImageName,
 			cols.GarmentImageUrl:  in.GarmentImageUrl,
+			cols.IsPublic:         0,
 			cols.CreatedAt:        now,
 			cols.UpdatedAt:        now,
 		}).InsertAndGetId()
@@ -185,41 +186,70 @@ func (s *sTryOn) GetTaskDetail(ctx context.Context, in dto.TryOnTaskDetailInput)
 		return nil, gerror.New("任务编号不能为空")
 	}
 
-	cols := dao.AiTryOnTask.Columns()
-	var task entity.AiTryOnTask
-	err = dao.AiTryOnTask.Ctx(ctx).
-		Where(cols.TaskNo, in.TaskNo).
-		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
-		Limit(1).
-		Scan(&task)
+	task, err := getTaskByTaskNo(ctx, in.TaskNo)
 	if err != nil {
 		return nil, err
 	}
-	if task.Id == 0 {
+	if task == nil {
 		return nil, gerror.New("试衣任务不存在")
 	}
 	if task.UserId != in.UserUuid {
 		return nil, gerror.New("试衣任务不存在")
 	}
 
-	assetCols := dao.AiTryOnAsset.Columns()
-	var assets []*entity.AiTryOnAsset
-	err = dao.AiTryOnAsset.Ctx(ctx).
-		Where(assetCols.TaskId, task.Id).
-		Where(fmt.Sprintf("%s IS NULL", assetCols.DeletedAt)).
-		OrderAsc(assetCols.Sort).
-		OrderAsc(assetCols.Id).
-		Scan(&assets)
+	return loadTaskDetailOutput(ctx, task)
+}
+
+func (s *sTryOn) GetPublicTaskDetail(ctx context.Context, in dto.TryOnPublicTaskDetailInput) (out *dto.TryOnTaskDetailOutput, err error) {
+	in.TaskNo = strings.TrimSpace(in.TaskNo)
+	if in.TaskNo == "" {
+		return nil, gerror.New("任务编号不能为空")
+	}
+
+	task, err := getTaskByTaskNo(ctx, in.TaskNo)
+	if err != nil {
+		return nil, err
+	}
+	if task == nil || task.IsPublic == 0 {
+		return nil, gerror.New("分享内容不存在或未公开")
+	}
+
+	return loadTaskDetailOutput(ctx, task)
+
+}
+
+func (s *sTryOn) UpdateTaskPublic(ctx context.Context, in dto.TryOnUpdateTaskPublicInput) (out *dto.TryOnUpdateTaskPublicOutput, err error) {
+	in.TaskNo = strings.TrimSpace(in.TaskNo)
+	in.UserUuid = strings.TrimSpace(in.UserUuid)
+	if in.UserUuid == "" {
+		return nil, gerror.New("请先登录")
+	}
+	if in.TaskNo == "" {
+		return nil, gerror.New("任务编号不能为空")
+	}
+
+	task, err := getTaskByTaskNo(ctx, in.TaskNo)
+	if err != nil {
+		return nil, err
+	}
+	if task == nil || task.UserId != in.UserUuid {
+		return nil, gerror.New("试衣任务不存在")
+	}
+
+	cols := dao.AiTryOnTask.Columns()
+	_, err = dao.AiTryOnTask.Ctx(ctx).
+		Data(g.Map{
+			cols.IsPublic:  boolToTinyInt(in.IsPublic),
+			cols.UpdatedAt: gtime.Now(),
+		}).
+		Where(cols.Id, task.Id).
+		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
+		Update()
 	if err != nil {
 		return nil, err
 	}
 
-	queuePosition, aheadCount, err := getTaskQueueInfo(ctx, &task)
-	if err != nil {
-		return nil, err
-	}
-
-	return buildTaskDetailOutput(&task, assets, queuePosition, aheadCount), nil
+	return &dto.TryOnUpdateTaskPublicOutput{TaskNo: task.TaskNo, IsPublic: in.IsPublic}, nil
 }
 
 func (s *sTryOn) GetTaskList(ctx context.Context, in dto.TryOnTaskListInput) (out *dto.TryOnTaskListOutput, err error) {
@@ -501,6 +531,7 @@ func buildTaskListItemOutput(task *entity.AiTryOnTask) *dto.TryOnTaskListItemOut
 		ResultImageUrl:   task.ResultImageUrl,
 		ResultSummary:    task.ResultSummary,
 		FailReason:       task.FailReason,
+		IsPublic:         task.IsPublic > 0,
 		FinishedAt:       formatTime(task.FinishedAt),
 		CreatedAt:        formatTime(task.CreatedAt),
 		UpdatedAt:        formatTime(task.UpdatedAt),
@@ -534,6 +565,7 @@ func buildTaskDetailOutput(task *entity.AiTryOnTask, assets []*entity.AiTryOnAss
 		ResultImageUrl:   task.ResultImageUrl,
 		ResultSummary:    task.ResultSummary,
 		FailReason:       task.FailReason,
+		IsPublic:         task.IsPublic > 0,
 		FinishedAt:       formatTime(task.FinishedAt),
 		CreatedAt:        formatTime(task.CreatedAt),
 		UpdatedAt:        formatTime(task.UpdatedAt),
@@ -559,6 +591,63 @@ func getTaskQueueInfo(ctx context.Context, task *entity.AiTryOnTask) (queuePosit
 	}
 
 	return aheadCount + 1, aheadCount, nil
+}
+
+func getTaskByTaskNo(ctx context.Context, taskNo string) (*entity.AiTryOnTask, error) {
+	cols := dao.AiTryOnTask.Columns()
+	var task entity.AiTryOnTask
+	err := dao.AiTryOnTask.Ctx(ctx).
+		Where(cols.TaskNo, taskNo).
+		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
+		Limit(1).
+		Scan(&task)
+	if err != nil {
+		return nil, err
+	}
+	if task.Id == 0 {
+		return nil, nil
+	}
+	return &task, nil
+}
+
+func loadTaskAssets(ctx context.Context, taskId uint64) ([]*entity.AiTryOnAsset, error) {
+	assetCols := dao.AiTryOnAsset.Columns()
+	var assets []*entity.AiTryOnAsset
+	err := dao.AiTryOnAsset.Ctx(ctx).
+		Where(assetCols.TaskId, taskId).
+		Where(fmt.Sprintf("%s IS NULL", assetCols.DeletedAt)).
+		OrderAsc(assetCols.Sort).
+		OrderAsc(assetCols.Id).
+		Scan(&assets)
+	if err != nil {
+		return nil, err
+	}
+	return assets, nil
+}
+
+func loadTaskDetailOutput(ctx context.Context, task *entity.AiTryOnTask) (*dto.TryOnTaskDetailOutput, error) {
+	if task == nil || task.Id == 0 {
+		return nil, gerror.New("试衣任务不存在")
+	}
+
+	assets, err := loadTaskAssets(ctx, task.Id)
+	if err != nil {
+		return nil, err
+	}
+
+	queuePosition, aheadCount, err := getTaskQueueInfo(ctx, task)
+	if err != nil {
+		return nil, err
+	}
+
+	return buildTaskDetailOutput(task, assets, queuePosition, aheadCount), nil
+}
+
+func boolToTinyInt(value bool) int {
+	if value {
+		return 1
+	}
+	return 0
 }
 
 func validateCreateInput(ctx context.Context, in dto.TryOnTaskCreateInput) error {

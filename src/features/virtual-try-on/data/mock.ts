@@ -13,8 +13,8 @@ import type {
 export const featureNavItems: FeatureNavItem[] = [
   {
     key: "virtual-try-on",
-    title: "AI 试穿",
-    description: "上传模特图与服饰图，生成试穿预览。",
+    title: "AI 试衣",
+    description: "上传模特图与服饰图，生成试衣预览。",
     status: "active",
   },
   {
@@ -26,7 +26,7 @@ export const featureNavItems: FeatureNavItem[] = [
   {
     key: "history",
     title: "生成历史",
-    description: "管理最近试穿结果与版本对比。",
+    description: "管理最近试衣结果与版本对比。",
     status: "planned",
   },
   {
@@ -78,7 +78,7 @@ export const tryOnPresets: TryOnPreset[] = [
   },
   {
     id: "street-style",
-    title: "街头感试穿",
+    title: "街头感试衣",
     prompt: "保留人物主体，增强服装层次与垂坠感，画面更有穿搭氛围。",
     garmentType: "outerwear",
     fitPriority: "balanced",
@@ -94,7 +94,7 @@ export const tryOnPresets: TryOnPreset[] = [
   },
   {
     id: "accessory-styling",
-    title: "饰品试穿",
+    title: "饰品试衣",
     prompt:
       "保持人物主体与现有穿搭稳定，让饰品以自然佩戴方式贴合人物，并突出材质、光泽与细节。",
     garmentType: "accessories",
@@ -125,7 +125,7 @@ export const presetModelOptions: TryOnPresetModel[] = [
 ];
 
 export const workspaceGoals = [
-  "先完成 AI 试穿 MVP，再接历史记录与数字衣橱。",
+  "先完成 AI 试衣 MVP，再接历史记录与数字衣橱。",
   "保持三栏工作台结构，后续功能可直接挂进左侧菜单。",
   "输入与预览分离，方便以后接入真实模型接口。",
 ];

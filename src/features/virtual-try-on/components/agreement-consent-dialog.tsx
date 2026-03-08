@@ -38,7 +38,7 @@ export function AgreementConsentDialog({
           <section className="space-y-2">
             <h3 className="text-sm font-semibold text-foreground">一、隐私政策</h3>
             <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
-              <li>我们会处理你的登录身份信息、上传的模特图/服饰图、提示词、生成结果、任务记录与积分记录，用于身份校验、生成试穿结果、保存历史记录及保障服务安全。</li>
+              <li>我们会处理你的登录身份信息、上传的模特图/服饰图、提示词、生成结果、任务记录与积分记录，用于身份校验、生成试衣结果、保存历史记录及保障服务安全。</li>
               <li>为完成 AI 生成流程，相关图片与任务参数可能会发送至第三方 AI 服务商进行处理；我们会按业务需要保存必要的任务与结果数据。</li>
               <li>请勿上传包含未授权肖像、他人隐私、身份证件、违法违规或其他你无权处理的内容。</li>
             </ul>

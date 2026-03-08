@@ -28,6 +28,7 @@ type AiTryOnTask struct {
 	ResultImageUrl   string      `json:"resultImageUrl"   orm:"result_image_url"   description:"结果图地址"`                                    // 结果图地址
 	ResultSummary    string      `json:"resultSummary"    orm:"result_summary"     description:"结果摘要"`                                     // 结果摘要
 	FailReason       string      `json:"failReason"       orm:"fail_reason"        description:"失败原因"`                                     // 失败原因
+	IsPublic         uint        `json:"isPublic"         orm:"is_public"          description:"是否公开分享：0否/1是"`                             // 是否公开分享：0否/1是
 	FinishedAt       *gtime.Time `json:"finishedAt"       orm:"finished_at"        description:"完成时间"`                                     // 完成时间
 	CreatedAt        *gtime.Time `json:"createdAt"        orm:"created_at"         description:"创建时间"`                                     // 创建时间
 	UpdatedAt        *gtime.Time `json:"updatedAt"        orm:"updated_at"         description:"更新时间"`                                     // 更新时间

@@ -41,7 +41,7 @@ function App() {
               element={
                 <FeaturePlaceholderPage
                   title="生成历史"
-                  description="这里会集中展示试穿任务记录、筛选和版本对比。"
+                  description="这里会集中展示试衣任务记录、筛选和版本对比。"
                 />
               }
             />
@@ -81,7 +81,7 @@ function FeaturePlaceholderPage({ title, description }: FeaturePlaceholderPagePr
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-3">
           <Button asChild>
-            <Link to="/try-on">先去 AI 试穿</Link>
+            <Link to="/try-on">先去 AI 试衣</Link>
           </Button>
           <p className="text-sm text-muted-foreground">
             公共布局和路由已就绪，后续可以直接在这个路由下接入真实业务页面。

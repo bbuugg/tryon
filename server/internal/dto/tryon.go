@@ -255,6 +255,7 @@ type TryOnTaskListItemOutput struct {
 	ResultImageUrl   string
 	ResultSummary    string
 	FailReason       string
+	IsPublic         bool
 	FinishedAt       string
 	CreatedAt        string
 	UpdatedAt        string
@@ -263,6 +264,10 @@ type TryOnTaskListItemOutput struct {
 type TryOnTaskDetailInput struct {
 	TaskNo   string
 	UserUuid string
+}
+
+type TryOnPublicTaskDetailInput struct {
+	TaskNo string
 }
 
 type TryOnTaskDetailOutput struct {
@@ -282,12 +287,24 @@ type TryOnTaskDetailOutput struct {
 	ResultImageUrl   string
 	ResultSummary    string
 	FailReason       string
+	IsPublic         bool
 	FinishedAt       string
 	CreatedAt        string
 	UpdatedAt        string
 	QueuePosition    int
 	AheadCount       int
 	Assets           []*TryOnTaskAssetOutput
+}
+
+type TryOnUpdateTaskPublicInput struct {
+	TaskNo   string
+	UserUuid string
+	IsPublic bool
+}
+
+type TryOnUpdateTaskPublicOutput struct {
+	TaskNo   string
+	IsPublic bool
 }
 
 type TryOnTaskAssetOutput struct {

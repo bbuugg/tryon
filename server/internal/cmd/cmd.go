@@ -25,6 +25,7 @@ var (
 			s.BindMiddleware("/api/try-on/file/upload", middleware.RequireLogin)
 			s.BindMiddleware("/api/try-on/task/create", middleware.RequireLogin)
 			s.BindMiddleware("/api/try-on/task/detail", middleware.RequireLogin)
+			s.BindMiddleware("/api/try-on/task/public/update", middleware.RequireLogin)
 			s.BindMiddleware("/api/try-on/task/list", middleware.RequireLogin)
 			s.BindMiddleware("/api/try-on/provider/manage/list", middleware.RequireRoot)
 			s.BindMiddleware("/api/try-on/provider/manage/save", middleware.RequireRoot)

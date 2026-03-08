@@ -179,12 +179,55 @@ type GetTaskDetailRes struct {
 	ResultImageUrl   string           `json:"resultImageUrl"`
 	ResultSummary    string           `json:"resultSummary"`
 	FailReason       string           `json:"failReason"`
+	IsPublic         bool             `json:"isPublic"`
 	FinishedAt       string           `json:"finishedAt"`
 	CreatedAt        string           `json:"createdAt"`
 	UpdatedAt        string           `json:"updatedAt"`
 	QueuePosition    int              `json:"queuePosition"`
 	AheadCount       int              `json:"aheadCount"`
 	Assets           []*TryOnAssetDTO `json:"assets"`
+}
+
+type GetPublicTaskDetailReq struct {
+	g.Meta `path:"/api/try-on/task/public/detail" tags:"TryOn" method:"get" summary:"获取公开分享的AI试衣任务详情"`
+	TaskNo string `json:"taskNo" v:"required#任务编号不能为空" dc:"任务编号"`
+}
+
+type GetPublicTaskDetailRes struct {
+	TaskNo           string           `json:"taskNo"`
+	Status           string           `json:"status"`
+	Prompt           string           `json:"prompt"`
+	ProviderKey      string           `json:"providerKey"`
+	ModelKey         string           `json:"modelKey"`
+	GarmentType      string           `json:"garmentType"`
+	FitPriority      string           `json:"fitPriority"`
+	Strength         int              `json:"strength"`
+	ModelImageName   string           `json:"modelImageName"`
+	ModelImageUrl    string           `json:"modelImageUrl"`
+	GarmentImageName string           `json:"garmentImageName"`
+	GarmentImageUrl  string           `json:"garmentImageUrl"`
+	ResultImageName  string           `json:"resultImageName"`
+	ResultImageUrl   string           `json:"resultImageUrl"`
+	ResultSummary    string           `json:"resultSummary"`
+	FailReason       string           `json:"failReason"`
+	IsPublic         bool             `json:"isPublic"`
+	FinishedAt       string           `json:"finishedAt"`
+	CreatedAt        string           `json:"createdAt"`
+	UpdatedAt        string           `json:"updatedAt"`
+	QueuePosition    int              `json:"queuePosition"`
+	AheadCount       int              `json:"aheadCount"`
+	Assets           []*TryOnAssetDTO `json:"assets"`
+}
+
+type UpdateTaskPublicReq struct {
+	g.Meta   `path:"/api/try-on/task/public/update" tags:"TryOn" method:"post" summary:"更新AI试衣任务公开分享状态"`
+	TaskNo   string `json:"taskNo" v:"required#任务编号不能为空" dc:"任务编号"`
+	IsPublic int    `json:"isPublic" v:"required|in:0,1#公开状态不能为空|公开状态非法" dc:"是否公开：0否/1是"`
+}
+
+type UpdateTaskPublicRes struct {
+	TaskNo   string `json:"taskNo"`
+	IsPublic bool   `json:"isPublic"`
 }
 
 type GetTaskListReq struct {
@@ -320,6 +363,7 @@ type TryOnTaskListItem struct {
 	ResultImageUrl   string `json:"resultImageUrl"`
 	ResultSummary    string `json:"resultSummary"`
 	FailReason       string `json:"failReason"`
+	IsPublic         bool   `json:"isPublic"`
 	FinishedAt       string `json:"finishedAt"`
 	CreatedAt        string `json:"createdAt"`
 	UpdatedAt        string `json:"updatedAt"`

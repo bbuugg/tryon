@@ -104,6 +104,16 @@ type DeleteManageTaskResponse = {
   taskNo: string
 }
 
+type UpdateTaskPublicPayload = {
+  taskNo: string
+  isPublic: 0 | 1
+}
+
+type UpdateTaskPublicResponse = {
+  taskNo: string
+  isPublic: boolean
+}
+
 function buildUrl(path: string) {
   return path.startsWith("http") ? path : `${API_BASE_URL}${path}`
 }
@@ -255,6 +265,20 @@ export async function createTryOnTask(payload: CreateTaskPayload) {
 
 export async function getTryOnTaskDetail(taskNo: string) {
 	return request<TryOnTaskDetail>(`/api/try-on/task/detail?taskNo=${encodeURIComponent(taskNo)}`)
+}
+
+export async function getTryOnPublicTaskDetail(taskNo: string) {
+	return request<TryOnTaskDetail>(`/api/try-on/task/public/detail?taskNo=${encodeURIComponent(taskNo)}`)
+}
+
+export async function updateTryOnTaskPublic(payload: UpdateTaskPublicPayload) {
+	return request<UpdateTaskPublicResponse>("/api/try-on/task/public/update", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  })
 }
 
 export async function getTryOnTaskList(page = 1, pageSize = 5) {

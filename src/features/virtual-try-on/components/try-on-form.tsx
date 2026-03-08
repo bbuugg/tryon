@@ -111,7 +111,7 @@ export function TryOnForm({
                 当前账号已被禁用
               </div>
               <p className="text-xs leading-6 text-muted-foreground">
-                当前账号暂不可上传素材或创建试穿任务，如有需要请联系管理员处理。
+                当前账号暂不可上传素材或创建试衣任务，如有需要请联系管理员处理。
               </p>
             </div>
           </CardContent>
@@ -209,7 +209,7 @@ export function TryOnForm({
           )}
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-muted-foreground">试穿要求</label>
+            <label className="mb-1.5 block text-xs font-medium text-muted-foreground">试衣要求</label>
             <Textarea
               value={formState.prompt}
               disabled={isFormInteractionDisabled}

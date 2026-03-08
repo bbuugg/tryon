@@ -73,7 +73,7 @@ function AppSidebarContent({
         </span>
         <div>
           <p className="text-sm font-semibold tracking-tight">AI Try On</p>
-          <p className="text-xs text-muted-foreground">虚拟试穿工作台</p>
+          <p className="text-xs text-muted-foreground">虚拟试衣工作台</p>
         </div>
       </div>
       <TryOnSidebar

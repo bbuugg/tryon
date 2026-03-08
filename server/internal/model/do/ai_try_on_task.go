@@ -30,6 +30,7 @@ type AiTryOnTask struct {
 	ResultImageUrl   any         // 结果图地址
 	ResultSummary    any         // 结果摘要
 	FailReason       any         // 失败原因
+	IsPublic         any         // 是否公开分享：0否/1是
 	FinishedAt       *gtime.Time // 完成时间
 	CreatedAt        *gtime.Time // 创建时间
 	UpdatedAt        *gtime.Time // 更新时间

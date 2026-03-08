@@ -9,9 +9,11 @@ import {useSessionStore} from "@/features/auth/store/session-store"
 import {
     createTryOnTask,
     getTryOnProviderOptions,
+    getTryOnPublicTaskDetail,
     getTryOnTaskDetail,
     getTryOnTaskList,
     resolveTryOnFileUrl,
+    updateTryOnTaskPublic,
     uploadTryOnFile,
 } from "../api/try-on"
 import {tryOnPresets} from "../data/mock"
@@ -30,15 +32,16 @@ import {HistoryPanel, PreviewPanel} from "./preview-panel"
 import {TryOnForm} from "./try-on-form"
 
 const defaultPreset = tryOnPresets[0]
-const loginRequiredMessage = "请先登录后再上传素材并生成试穿效果。"
+const loginRequiredMessage = "请先登录后再上传素材并生成试衣效果。"
 const taskCostPoints = 100
 const defaultHistoryPageSize = 5
-const genericTryOnFailureMessage = "试穿生成失败，请稍后重试。"
+const genericTryOnFailureMessage = "试衣生成失败，请稍后重试。"
 const genericHistoryDetailFailureMessage = "读取历史任务详情失败，请稍后重试。"
 const genericTaskDetailFailureMessage = "获取任务详情失败，请稍后重试。"
-const genericTaskCreateFailureMessage = "创建试穿任务失败，请稍后重试。"
+const genericTaskCreateFailureMessage = "创建试衣任务失败，请稍后重试。"
 const genericTaskSyncRetryMessage = "任务状态同步中，正在自动重试。"
 const disabledAccountMessage = "当前账号已被禁用，如有需要请联系管理员。"
+const sharedTaskUnavailableMessage = "分享内容不存在或未公开。"
 
 const initialFormState: TryOnFormState = {
     prompt: defaultPreset.prompt,
@@ -132,7 +135,7 @@ export function VirtualTryOnPage() {
     const [garmentAsset, setGarmentAsset] = useState<SelectedImageAsset | null>(null)
     const [preview, setPreview] = useState<PreviewState>({
         status: "idle",
-        summary: "上传素材后即可开始试穿。创建任务后会进入队列等待处理。",
+        summary: "上传素材后即可开始试衣。创建任务后会进入队列等待处理。",
         lastGeneratedAt: null,
     })
     const [history, setHistory] = useState<TryOnTaskListItem[]>([])
@@ -170,6 +173,10 @@ export function VirtualTryOnPage() {
 
         if (message.includes("积分不足")) {
             return insufficientPointsMessage
+        }
+
+        if (message.includes("分享内容不存在") || message.includes("未公开")) {
+            return sharedTaskUnavailableMessage
         }
 
         if (
@@ -228,6 +235,12 @@ export function VirtualTryOnPage() {
             total: 0,
         })
         setIsHistoryLoading(false)
+    }
+
+    const updateHistoryPublicState = (taskNo: string, isPublic: boolean) => {
+        setHistory((current) =>
+            current.map((item) => (item.taskNo === taskNo ? {...item, isPublic} : item)),
+        )
     }
 
     async function doLoadHistory(targetPage = historyPagination.page) {
@@ -525,10 +538,10 @@ export function VirtualTryOnPage() {
             detail.status === "failed"
                 ? getPublicFailureMessage(detail.failReason, genericTryOnFailureMessage)
                 : detail.status === "succeeded"
-                    ? detail.resultSummary || "试穿结果已生成，可查看大图细节。"
+                    ? detail.resultSummary || "试衣结果已生成，可查看大图细节。"
                     : detail.status === "pending"
 	                        ? "任务已进入队列，轮到后会自动开始生成。"
-                        : "正在执行试穿生成流程。"
+                        : "正在执行试衣生成流程。"
 
         setPreview({
             status: nextStatus,
@@ -550,34 +563,31 @@ export function VirtualTryOnPage() {
     }
 
     const loadTaskDetailByTaskNo = async (taskNo: string, fallbackMessage: string) => {
-        if (!isLoggedIn) {
-            setPreview({
-                status: "failed",
-                summary: loginRequiredMessage,
-                lastGeneratedAt: null,
-                failReason: loginRequiredMessage,
-                resultImageUrl: null,
-            })
-            void refreshSession()
-            return
-        }
-
-        if (isDisabled) {
-            setPreview({
-                status: "failed",
-                summary: disabledAccountMessage,
-                lastGeneratedAt: null,
-                failReason: disabledAccountMessage,
-                resultImageUrl: null,
-            })
-            void refreshSession()
-            return
-        }
-
         stopPolling()
 
         try {
-            const detail = await getTryOnTaskDetail(taskNo)
+            let detail: TryOnTaskDetail
+
+            if (!isLoggedIn || isDisabled) {
+                detail = await getTryOnPublicTaskDetail(taskNo)
+            } else {
+                try {
+                    detail = await getTryOnTaskDetail(taskNo)
+                } catch (error) {
+                    const errorMessage = getErrorMessage(error)
+
+                    if (
+                        errorMessage.includes("请先登录") ||
+                        errorMessage.includes("当前账号已被禁用") ||
+                        errorMessage.includes("试衣任务不存在")
+                    ) {
+                        detail = await getTryOnPublicTaskDetail(taskNo)
+                    } else {
+                        throw error
+                    }
+                }
+            }
+
             applyTaskDetailToForm(detail)
             applyTaskDetailToPreview(detail)
         } catch (error) {
@@ -630,11 +640,38 @@ export function VirtualTryOnPage() {
 
     const handleHistoryShare = async (entry: TryOnTaskListItem) => {
         try {
+            const response = await updateTryOnTaskPublic({taskNo: entry.taskNo, isPublic: 1})
+            updateHistoryPublicState(entry.taskNo, response.isPublic)
+        } catch (error) {
+            toast.error(getPublicFailureMessage(getErrorMessage(error), "开启公开分享失败，请稍后重试。"))
+            return
+        }
+
+        try {
             const shareUrl = new URL(`/try-on/${encodeURIComponent(entry.taskNo)}`, window.location.origin).toString()
             await navigator.clipboard.writeText(shareUrl)
             toast.success("分享链接已复制")
         } catch {
-            toast.error("复制分享链接失败，请稍后重试")
+            toast.error("已开启公开分享，但复制链接失败，请稍后重试")
+        }
+    }
+
+    const handleHistoryTogglePublic = async (entry: TryOnTaskListItem, nextIsPublic: boolean) => {
+        try {
+            const response = await updateTryOnTaskPublic({
+                taskNo: entry.taskNo,
+                isPublic: nextIsPublic ? 1 : 0,
+            })
+
+            updateHistoryPublicState(entry.taskNo, response.isPublic)
+            toast.success(nextIsPublic ? "已开启公开分享" : "已关闭公开分享")
+        } catch (error) {
+            toast.error(
+                getPublicFailureMessage(
+                    getErrorMessage(error),
+                    nextIsPublic ? "开启公开分享失败，请稍后重试。" : "关闭公开分享失败，请稍后重试。",
+                ),
+            )
         }
     }
 
@@ -799,7 +836,7 @@ export function VirtualTryOnPage() {
 
             setPreview({
                 status: "queued",
-                summary: "素材上传完成，正在创建试穿任务并投递队列...",
+                summary: "素材上传完成，正在创建试衣任务并投递队列...",
                 lastGeneratedAt: null,
             })
 
@@ -885,19 +922,19 @@ export function VirtualTryOnPage() {
                     ? "正在生成中..."
                     : isDisabled
                         ? "当前账号已禁用"
-                    : "生成试穿效果"
+                    : "生成试衣效果"
     const footerStatusMessage =
         isSessionLoading
             ? "正在同步登录态..."
             : !isLoggedIn
-                ? "请先登录后上传模特图、服饰图，并生成个人试穿记录。"
+                ? "请先登录后上传模特图、服饰图，并生成个人试衣记录。"
                 : isDisabled
                     ? disabledAccountMessage
                 : currentPoints < taskCostPoints
                     ? insufficientPointsMessage
                     : preview.status === "failed"
                         ? preview.summary
-                        : "先上传两张素材图，再生成首版 AI 试穿预览。"
+                        : "先上传两张素材图，再生成首版 AI 试衣预览。"
 
     return (
         <>
@@ -946,13 +983,14 @@ export function VirtualTryOnPage() {
                                             </span>
                                         )
                                         : isDisabled
-                                            ? "当前账号已被禁用，暂不可查看个人试穿记录。"
+                                            ? "当前账号已被禁用，暂不可查看个人试衣记录。"
                                         : isLoggedIn
-                                            ? "生成后会在这里沉淀试穿版本记录。"
-                                            : "登录后可查看你的个人试穿记录。"
+                                            ? "生成后会在这里沉淀试衣版本记录。"
+                                            : "登录后可查看你的个人试衣记录。"
                             }
                             onSelect={handleHistorySelect}
                             onShare={handleHistoryShare}
+                            onTogglePublic={handleHistoryTogglePublic}
                             onRefresh={handleHistoryRefresh}
                             onPageChange={handleHistoryPageChange}
                         />

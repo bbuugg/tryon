@@ -25,6 +25,8 @@ type ITryonV1 interface {
 	DeleteManageTask(ctx context.Context, req *v1.DeleteManageTaskReq) (res *v1.DeleteManageTaskRes, err error)
 	CreateTask(ctx context.Context, req *v1.CreateTaskReq) (res *v1.CreateTaskRes, err error)
 	GetTaskDetail(ctx context.Context, req *v1.GetTaskDetailReq) (res *v1.GetTaskDetailRes, err error)
+	GetPublicTaskDetail(ctx context.Context, req *v1.GetPublicTaskDetailReq) (res *v1.GetPublicTaskDetailRes, err error)
+	UpdateTaskPublic(ctx context.Context, req *v1.UpdateTaskPublicReq) (res *v1.UpdateTaskPublicRes, err error)
 	GetTaskList(ctx context.Context, req *v1.GetTaskListReq) (res *v1.GetTaskListRes, err error)
 	CallbackTask(ctx context.Context, req *v1.CallbackTaskReq) (res *v1.CallbackTaskRes, err error)
 }

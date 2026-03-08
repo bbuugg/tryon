@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS `ai_try_on_task` (
   `result_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '结果图地址',
   `result_summary` VARCHAR(1000) NOT NULL DEFAULT '' COMMENT '结果摘要',
   `fail_reason` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '失败原因',
+  `is_public` TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '是否公开分享：0否/1是',
   `finished_at` DATETIME DEFAULT NULL COMMENT '完成时间',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -25,6 +26,7 @@ CREATE TABLE IF NOT EXISTS `ai_try_on_task` (
   UNIQUE KEY `uk_task_no` (`task_no`),
   KEY `idx_provider_model` (`provider_key`, `model_key`),
   KEY `idx_user_status` (`user_id`, `status`),
+  KEY `idx_is_public` (`is_public`),
   KEY `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI试衣任务表';
 
