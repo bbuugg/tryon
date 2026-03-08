@@ -129,7 +129,7 @@ func processGenerateMessage(ctx context.Context, message model.TryOnGenerateMess
 	_, err = service.TryOn().CallbackTask(ctx, model.TryOnTaskCallbackInput{
 		TaskId:        message.TaskId,
 		Status:        consts.TryOnTaskStatusProcessing,
-		ResultSummary: fmt.Sprintf("RabbitMQ worker 已接单，正在调用 %s/%s 执行试衣生成流程...", provider.Provider.ProviderKey, modelItem.ModelKey),
+		ResultSummary: fmt.Sprintf("已接单，正在调用 %s/%s 执行试衣生成流程...", provider.Provider.ProviderKey, modelItem.ModelKey),
 	})
 	if err != nil {
 		return err

@@ -473,7 +473,7 @@ function UploadField({
                       <img
                         src={preset.previewUrl}
                         alt={preset.title}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                        className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2 px-3 py-2.5">
