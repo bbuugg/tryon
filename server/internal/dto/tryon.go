@@ -141,6 +141,7 @@ type TryOnUpdateUserDisabledOutput struct {
 
 type TryOnTaskManageListInput struct {
 	Status   string
+	Search   string
 	Page     int
 	PageSize int
 }

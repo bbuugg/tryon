@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { deleteTryOnManageTask, getTryOnTaskManageList, resolveTryOnFileUrl } from "@/features/virtual-try-on/api/try-on"
 import { fitPriorityLabels, garmentTypeLabels } from "@/features/virtual-try-on/data/mock"
@@ -65,6 +66,7 @@ export function SystemSettingsTaskManagePanel() {
   const [tasks, setTasks] = useState<TryOnTaskManageItem[]>([])
   const [pagination, setPagination] = useState({ page: 1, pageSize: PAGE_SIZE, total: 0 })
   const [statusFilter, setStatusFilter] = useState<string>(ALL_STATUS_VALUE)
+  const [searchKeyword, setSearchKeyword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pendingTask, setPendingTask] = useState<TryOnTaskManageItem | null>(null)
@@ -72,19 +74,20 @@ export function SystemSettingsTaskManagePanel() {
 
   const totalPages = useMemo(() => Math.max(1, Math.ceil(pagination.total / Math.max(pagination.pageSize, 1))), [pagination.pageSize, pagination.total])
 
-  const loadTasks = useCallback(async (targetPage = pagination.page, targetStatus = statusFilter) => {
+  const loadTasks = useCallback(async (targetPage = 1, targetStatus = statusFilter, targetKeyword = searchKeyword) => {
     const safePage = Math.max(1, targetPage)
     const effectiveStatus = targetStatus === ALL_STATUS_VALUE ? undefined : (targetStatus as TryOnTaskStatus)
+    const effectiveKeyword = targetKeyword.trim() || undefined
 
     setIsLoading(true)
     setError(null)
 
     try {
-      const response = await getTryOnTaskManageList(safePage, pagination.pageSize, effectiveStatus)
+      const response = await getTryOnTaskManageList(safePage, pagination.pageSize, effectiveStatus, effectiveKeyword)
       const nextTotalPages = Math.max(1, Math.ceil(response.total / Math.max(response.pageSize, 1)))
 
       if (response.total > 0 && response.list.length === 0 && safePage > nextTotalPages) {
-        const fallback = await getTryOnTaskManageList(nextTotalPages, response.pageSize, effectiveStatus)
+        const fallback = await getTryOnTaskManageList(nextTotalPages, response.pageSize, effectiveStatus, effectiveKeyword)
         setTasks(fallback.list ?? [])
         setPagination({ page: fallback.page, pageSize: fallback.pageSize, total: fallback.total })
         return
@@ -98,11 +101,11 @@ export function SystemSettingsTaskManagePanel() {
     } finally {
       setIsLoading(false)
     }
-  }, [pagination.page, pagination.pageSize, statusFilter])
+  }, [pagination.pageSize, searchKeyword, statusFilter])
 
   useEffect(() => {
-    void loadTasks(1, statusFilter)
-  }, [loadTasks, statusFilter])
+    void loadTasks(1, statusFilter, searchKeyword)
+  }, [loadTasks, searchKeyword, statusFilter])
 
   const handleDeleteTask = async () => {
     if (!pendingTask) {
@@ -115,7 +118,7 @@ export function SystemSettingsTaskManagePanel() {
       await deleteTryOnManageTask(pendingTask.taskNo)
       toast.success("任务已删除")
       setPendingTask(null)
-      await loadTasks(pagination.page, statusFilter)
+      await loadTasks(pagination.page, statusFilter, searchKeyword)
     } catch (error) {
       const message = error instanceof Error ? error.message : "删除任务失败，请稍后重试"
       setError(message)
@@ -131,9 +134,15 @@ export function SystemSettingsTaskManagePanel() {
         <CardHeader className="gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <CardTitle>任务列表</CardTitle>
-            <CardDescription>共 {pagination.total} 条记录，支持按状态筛选并进行删除。</CardDescription>
+            <CardDescription>共 {pagination.total} 条记录，支持按状态、用户、taskNo 搜索并进行删除。</CardDescription>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              value={searchKeyword}
+              onChange={(event) => setSearchKeyword(event.target.value)}
+              placeholder="搜索用户姓名 / 邮箱 / taskNo"
+              className="h-9 rounded-xl sm:w-[280px]"
+            />
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="min-w-[160px] rounded-xl">
                 <SelectValue placeholder="全部状态" />
@@ -146,7 +155,7 @@ export function SystemSettingsTaskManagePanel() {
                 <SelectItem value="failed">失败</SelectItem>
               </SelectContent>
             </Select>
-            <Button type="button" variant="outline" className="rounded-xl" onClick={() => void loadTasks(pagination.page, statusFilter)} disabled={isLoading}>
+            <Button type="button" variant="outline" className="rounded-xl" onClick={() => void loadTasks(pagination.page, statusFilter, searchKeyword)} disabled={isLoading}>
               {isLoading ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
               刷新列表
             </Button>
@@ -225,7 +234,7 @@ export function SystemSettingsTaskManagePanel() {
                   </div>
 
                   {task.status === "failed" && task.failReason ? (
-                    <div className="rounded-2xl bg-destructive/5 px-3 py-3 text-sm text-destructive">失败原因：{task.failReason}</div>
+                    <div className="rounded-2xl bg-destructive/5 px-3 py-3 text-sm text-destructive break-words">失败原因：{task.failReason}</div>
                   ) : null}
                   {task.status === "succeeded" && task.resultSummary ? (
                     <div className="rounded-2xl bg-primary/5 px-3 py-3 text-sm text-muted-foreground">结果说明：{task.resultSummary}</div>
@@ -247,10 +256,10 @@ export function SystemSettingsTaskManagePanel() {
             第 {pagination.page} / {totalPages} 页
           </p>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={() => void loadTasks(pagination.page - 1, statusFilter)} disabled={isLoading || pagination.page <= 1}>
+            <Button type="button" variant="outline" onClick={() => void loadTasks(pagination.page - 1, statusFilter, searchKeyword)} disabled={isLoading || pagination.page <= 1}>
               上一页
             </Button>
-            <Button type="button" variant="outline" onClick={() => void loadTasks(pagination.page + 1, statusFilter)} disabled={isLoading || pagination.page >= totalPages}>
+            <Button type="button" variant="outline" onClick={() => void loadTasks(pagination.page + 1, statusFilter, searchKeyword)} disabled={isLoading || pagination.page >= totalPages}>
               下一页
             </Button>
           </div>

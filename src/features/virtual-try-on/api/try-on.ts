@@ -205,7 +205,7 @@ export async function deleteTryOnModel(id: number) {
   })
 }
 
-export async function getTryOnTaskManageList(page = 1, pageSize = 12, status?: TryOnTaskStatus) {
+export async function getTryOnTaskManageList(page = 1, pageSize = 12, status?: TryOnTaskStatus, search?: string) {
   const query = new URLSearchParams({
     page: String(page),
     pageSize: String(pageSize),
@@ -213,6 +213,9 @@ export async function getTryOnTaskManageList(page = 1, pageSize = 12, status?: T
 
   if (status) {
     query.set("status", status)
+  }
+  if (search?.trim()) {
+    query.set("search", search.trim())
   }
 
   return request<TaskManageListResponse>(`/api/try-on/task/manage/list?${query.toString()}`)

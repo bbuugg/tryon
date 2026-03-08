@@ -5,10 +5,12 @@ import { toast } from "sonner"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { getTryOnUserManageList, updateTryOnUserDisabled } from "@/features/virtual-try-on/api/try-on"
 import type { TryOnUserManageItem } from "@/features/virtual-try-on/types"
+import { cn } from "@/lib/utils"
 
 function formatDateTime(value: string) {
   return value?.trim() || "—"
@@ -20,12 +22,26 @@ function getUserFallback(user: Pick<TryOnUserManageItem, "name" | "email">) {
 
 export function SystemSettingsUserManagePanel() {
   const [users, setUsers] = useState<TryOnUserManageItem[]>([])
+  const [searchKeyword, setSearchKeyword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pendingUser, setPendingUser] = useState<TryOnUserManageItem | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const disabledCount = useMemo(() => users.filter((item) => item.isDisabled).length, [users])
+  const filteredUsers = useMemo(() => {
+    const keyword = searchKeyword.trim().toLowerCase()
+    if (!keyword) {
+      return users
+    }
+
+    return users.filter((item) => {
+      const name = item.name.trim().toLowerCase()
+      const email = item.email.trim().toLowerCase()
+      return name.includes(keyword) || email.includes(keyword)
+    })
+  }, [searchKeyword, users])
+
+  const disabledCount = useMemo(() => filteredUsers.filter((item) => item.isDisabled).length, [filteredUsers])
 
   const loadUsers = useCallback(async () => {
     setIsLoading(true)
@@ -79,70 +95,86 @@ export function SystemSettingsUserManagePanel() {
           <div>
             <CardTitle>用户列表</CardTitle>
             <CardDescription>
-              共 {users.length} 个用户，其中 {disabledCount} 个处于禁用状态。
+              当前显示 {filteredUsers.length} / {users.length} 个用户，其中 {disabledCount} 个处于禁用状态。
             </CardDescription>
           </div>
-          <Button type="button" variant="outline" className="rounded-xl" onClick={() => void loadUsers()} disabled={isLoading}>
-            {isLoading ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-            刷新列表
-          </Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Input
+              value={searchKeyword}
+              onChange={(event) => setSearchKeyword(event.target.value)}
+              placeholder="搜索姓名 / 邮箱"
+              className="h-9 w-full rounded-xl sm:w-[260px]"
+            />
+            <Button type="button" variant="outline" className="rounded-xl" onClick={() => void loadUsers()} disabled={isLoading}>
+              {isLoading ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+              刷新列表
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           {isLoading ? <p className="text-sm text-muted-foreground">正在读取用户列表...</p> : null}
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
-          {!isLoading && users.length === 0 ? (
+          {!isLoading && filteredUsers.length === 0 ? (
             <div className="rounded-2xl bg-muted/40 px-4 py-8 text-center text-sm text-muted-foreground">
-              暂无可展示的用户数据。
+              {users.length === 0 ? "暂无可展示的用户数据。" : "未找到匹配的用户。"}
             </div>
           ) : null}
 
-          <div className="grid gap-4 xl:grid-cols-2">
-            {users.map((user) => (
-              <Card key={user.uuid} className="rounded-3xl border-border/60 bg-background/80 shadow-none">
-                <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="flex min-w-0 items-start gap-3">
+          {filteredUsers.length > 0 ? (
+            <div className="overflow-hidden rounded-2xl border border-border/60 bg-background/80">
+              {filteredUsers.map((user, index) => (
+                <div
+                  key={user.uuid}
+                  className={cn(
+                    "flex flex-col gap-4 px-4 py-4 lg:flex-row lg:items-center lg:justify-between",
+                    index < filteredUsers.length - 1 ? "border-b border-border/60" : undefined,
+                  )}
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     <Avatar size="lg">
                       <AvatarImage src={user.avatar || undefined} alt={user.name || user.email} />
                       <AvatarFallback>{getUserFallback(user)}</AvatarFallback>
                     </Avatar>
-                    <div className="min-w-0 space-y-1">
-                      <CardTitle className="truncate">{user.name || "未命名用户"}</CardTitle>
-                      <CardDescription className="truncate">{user.email || "未提供邮箱"}</CardDescription>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-sm font-semibold text-foreground">{user.name || "未命名用户"}</p>
+                        <Badge className={user.isDisabled ? "bg-destructive/10 text-destructive" : "bg-emerald-500/10 text-emerald-600"}>
+                          {user.isDisabled ? <Ban className="size-3.5" /> : <ShieldCheck className="size-3.5" />}
+                          {user.isDisabled ? "已禁用" : "已启用"}
+                        </Badge>
+                        <Badge variant="secondary">生成记录 {user.taskCount}</Badge>
+                      </div>
+                      <p className="truncate text-sm text-muted-foreground">{user.email || "未提供邮箱"}</p>
                       <p className="truncate text-xs text-muted-foreground">UUID: {user.uuid}</p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge className={user.isDisabled ? "bg-destructive/10 text-destructive" : "bg-emerald-500/10 text-emerald-600"}>
-                      {user.isDisabled ? <Ban className="size-3.5" /> : <ShieldCheck className="size-3.5" />}
-                      {user.isDisabled ? "已禁用" : "已启用"}
-                    </Badge>
-                    <Badge variant="secondary">生成记录 {user.taskCount}</Badge>
+
+                  <div className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-2 lg:min-w-[280px] lg:max-w-[320px] lg:flex-1">
+                    <div>
+                      <p className="text-xs font-medium text-foreground">创建时间</p>
+                      <p className="mt-1">{formatDateTime(user.createdAt)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-foreground">更新时间</p>
+                      <p className="mt-1">{formatDateTime(user.updatedAt)}</p>
+                    </div>
                   </div>
-                </CardHeader>
-                <CardContent className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-2">
-                  <div>
-                    <p className="text-xs font-medium text-foreground">创建时间</p>
-                    <p className="mt-1">{formatDateTime(user.createdAt)}</p>
+
+                  <div className="flex justify-end lg:w-[120px] lg:flex-none">
+                    <Button
+                      type="button"
+                      variant={user.isDisabled ? "outline" : "destructive"}
+                      className="rounded-xl"
+                      onClick={() => setPendingUser(user)}
+                    >
+                      {user.isDisabled ? <ShieldCheck className="size-4" /> : <Ban className="size-4" />}
+                      {user.isDisabled ? "启用用户" : "禁用用户"}
+                    </Button>
                   </div>
-                  <div>
-                    <p className="text-xs font-medium text-foreground">更新时间</p>
-                    <p className="mt-1">{formatDateTime(user.updatedAt)}</p>
-                  </div>
-                </CardContent>
-                <CardFooter className="justify-end border-border/60 bg-transparent">
-                  <Button
-                    type="button"
-                    variant={user.isDisabled ? "outline" : "destructive"}
-                    className="rounded-xl"
-                    onClick={() => setPendingUser(user)}
-                  >
-                    {user.isDisabled ? <ShieldCheck className="size-4" /> : <Ban className="size-4" />}
-                    {user.isDisabled ? "启用用户" : "禁用用户"}
-                  </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 

@@ -47,6 +47,7 @@ func (c *ControllerV1) UpdateUserDisabled(ctx context.Context, req *v1.UpdateUse
 func (c *ControllerV1) GetTaskManageList(ctx context.Context, req *v1.GetTaskManageListReq) (res *v1.GetTaskManageListRes, err error) {
 	out, err := service.TryOn().GetTaskManageList(ctx, dto.TryOnTaskManageListInput{
 		Status:   req.Status,
+		Search:   req.Search,
 		Page:     req.Page,
 		PageSize: req.PageSize,
 	})

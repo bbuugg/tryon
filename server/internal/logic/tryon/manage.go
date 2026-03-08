@@ -468,6 +468,7 @@ func (s *sTryOn) GetTaskManageList(ctx context.Context, in dto.TryOnTaskManageLi
 	}
 
 	in.Status = strings.TrimSpace(in.Status)
+	in.Search = strings.TrimSpace(in.Search)
 	if in.Status != "" && !isValidTaskStatus(in.Status) {
 		return nil, gerror.New("非法任务状态")
 	}
@@ -475,11 +476,31 @@ func (s *sTryOn) GetTaskManageList(ctx context.Context, in dto.TryOnTaskManageLi
 	taskCols := dao.AiTryOnTask.Columns()
 	userCols := dao.Users.Columns()
 
-	countModel := dao.AiTryOnTask.Ctx(ctx).
-		Where(fmt.Sprintf("%s IS NULL", taskCols.DeletedAt))
-	if in.Status != "" {
-		countModel = countModel.Where(taskCols.Status, in.Status)
+	buildTaskManageQuery := func() *gdb.Model {
+		query := dao.AiTryOnTask.Ctx(ctx).
+			LeftJoin(
+				fmt.Sprintf("%s u", dao.Users.Table()),
+				fmt.Sprintf("u.%s=%s.%s AND u.%s IS NULL", userCols.Uuid, dao.AiTryOnTask.Table(), taskCols.UserId, userCols.DeletedAt),
+			).
+			Where(fmt.Sprintf("%s.%s IS NULL", dao.AiTryOnTask.Table(), taskCols.DeletedAt))
+
+		if in.Status != "" {
+			query = query.Where(fmt.Sprintf("%s.%s", dao.AiTryOnTask.Table(), taskCols.Status), in.Status)
+		}
+		if in.Search != "" {
+			keyword := "%" + in.Search + "%"
+			query = query.Where(
+				fmt.Sprintf("(%s.%s LIKE ? OR u.%s LIKE ? OR u.%s LIKE ?)", dao.AiTryOnTask.Table(), taskCols.TaskNo, userCols.Name, userCols.Email),
+				keyword,
+				keyword,
+				keyword,
+			)
+		}
+
+		return query
 	}
+
+	countModel := buildTaskManageQuery()
 	total, err := countModel.Count()
 	if err != nil {
 		return nil, err
@@ -494,15 +515,7 @@ func (s *sTryOn) GetTaskManageList(ctx context.Context, in dto.TryOnTaskManageLi
 		UserIsDisabled int    `json:"user_is_disabled"`
 	}
 
-	query := dao.AiTryOnTask.Ctx(ctx).
-		LeftJoin(
-			fmt.Sprintf("%s u", dao.Users.Table()),
-			fmt.Sprintf("u.%s=%s.%s AND u.%s IS NULL", userCols.Uuid, dao.AiTryOnTask.Table(), taskCols.UserId, userCols.DeletedAt),
-		).
-		Where(fmt.Sprintf("%s.%s IS NULL", dao.AiTryOnTask.Table(), taskCols.DeletedAt))
-	if in.Status != "" {
-		query = query.Where(fmt.Sprintf("%s.%s", dao.AiTryOnTask.Table(), taskCols.Status), in.Status)
-	}
+	query := buildTaskManageQuery()
 
 	err = query.Fields(
 		fmt.Sprintf("%s.*", dao.AiTryOnTask.Table()),

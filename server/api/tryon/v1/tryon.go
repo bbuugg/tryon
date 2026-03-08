@@ -111,6 +111,7 @@ type UpdateUserDisabledRes struct {
 type GetTaskManageListReq struct {
 	g.Meta   `path:"/api/try-on/task/manage/list" tags:"TryOn" method:"get" summary:"分页查询管理端试衣任务"`
 	Status   string `json:"status" dc:"任务状态过滤"`
+	Search   string `json:"search" dc:"用户姓名/邮箱/任务编号搜索"`
 	Page     int    `json:"page" dc:"页码，默认1"`
 	PageSize int    `json:"pageSize" dc:"分页大小，默认12"`
 }
