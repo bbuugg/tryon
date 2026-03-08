@@ -25,6 +25,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
 import type {
@@ -297,11 +298,6 @@ export function HistoryPanel({
                         {entry.taskNo}
                       </span>
                       <div className="flex shrink-0 items-center gap-1">
-                        {entry.isPublic ? (
-                          <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary">
-                            已公开
-                          </Badge>
-                        ) : null}
                         <Badge
                           variant="secondary"
                           className={cn(
@@ -320,19 +316,18 @@ export function HistoryPanel({
                     </p>
                   </div>
                 </button>
-                <div className="mt-1 flex shrink-0 flex-col items-end gap-1">
-                  {entry.isPublic && onTogglePublic ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      className="rounded-lg px-2 text-muted-foreground hover:text-foreground"
-                      onClick={() => onTogglePublic(entry, false)}
-                    >
-                      关闭公开
-                    </Button>
+                <div className="mt-1 flex shrink-0 flex-col items-end gap-2">
+                  {onTogglePublic ? (
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-muted-foreground">公开</span>
+                      <Switch
+                        checked={entry.isPublic}
+                        onCheckedChange={(checked) => onTogglePublic(entry, checked)}
+                        aria-label={`切换任务 ${entry.taskNo} 的公开状态`}
+                      />
+                    </div>
                   ) : null}
-                  {onShare ? (
+                  {entry.isPublic && onShare ? (
                     <Button
                       type="button"
                       variant="ghost"

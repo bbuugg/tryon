@@ -377,7 +377,7 @@ export function VirtualTryOnPage() {
         }
 
         routeTaskLoadKeyRef.current = loadKey
-        void loadTaskDetailByTaskNo(routeTaskNo, genericTaskDetailFailureMessage)
+        void loadTaskDetailByTaskNo(routeTaskNo, genericTaskDetailFailureMessage, {showErrorToast: true})
     }, [catalogState.status, isDisabled, isLoggedIn, isSessionLoading, routeTaskNo])
 
     useEffect(() => {
@@ -562,7 +562,11 @@ export function VirtualTryOnPage() {
         }
     }
 
-    const loadTaskDetailByTaskNo = async (taskNo: string, fallbackMessage: string) => {
+    const loadTaskDetailByTaskNo = async (
+        taskNo: string,
+        fallbackMessage: string,
+        options?: {showErrorToast?: boolean},
+    ) => {
         stopPolling()
 
         try {
@@ -595,6 +599,10 @@ export function VirtualTryOnPage() {
                 getErrorMessage(error),
                 fallbackMessage,
             )
+
+            if (options?.showErrorToast) {
+                toast.error(publicMessage)
+            }
 
             setPreview({
                 status: "failed",
@@ -640,19 +648,11 @@ export function VirtualTryOnPage() {
 
     const handleHistoryShare = async (entry: TryOnTaskListItem) => {
         try {
-            const response = await updateTryOnTaskPublic({taskNo: entry.taskNo, isPublic: 1})
-            updateHistoryPublicState(entry.taskNo, response.isPublic)
-        } catch (error) {
-            toast.error(getPublicFailureMessage(getErrorMessage(error), "开启公开分享失败，请稍后重试。"))
-            return
-        }
-
-        try {
             const shareUrl = new URL(`/try-on/${encodeURIComponent(entry.taskNo)}`, window.location.origin).toString()
             await navigator.clipboard.writeText(shareUrl)
             toast.success("分享链接已复制")
         } catch {
-            toast.error("已开启公开分享，但复制链接失败，请稍后重试")
+            toast.error("复制分享链接失败，请稍后重试")
         }
     }
 
