@@ -222,3 +222,10 @@ export type TryOnTaskListItem = {
   createdAt: string
   updatedAt: string
 }
+
+export type TryOnTaskListResponse = {
+  list: TryOnTaskListItem[]
+  total: number
+  page: number
+  pageSize: number
+}

@@ -280,7 +280,7 @@ export function VirtualTryOnPage() {
                 pageSize: response.pageSize,
                 total: response.total,
             })
-        } catch (error) {
+	        } catch {
             if (requestId !== historyRequestRef.current) {
                 return
             }

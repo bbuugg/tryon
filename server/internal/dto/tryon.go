@@ -231,6 +231,11 @@ type TryOnTaskListInput struct {
 	PageSize int
 }
 
+type TryOnPublicTaskListInput struct {
+	Page     int
+	PageSize int
+}
+
 type TryOnTaskListOutput struct {
 	List     []*TryOnTaskListItemOutput
 	Total    int

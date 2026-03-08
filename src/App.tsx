@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { SessionProvider } from "@/features/auth/store/session-store"
+import { HomePage } from "@/features/home"
 import { SystemSettingsPage } from "@/features/settings/pages/system-settings-page"
 import { VirtualTryOnPage } from "@/features/virtual-try-on"
 
@@ -20,7 +21,7 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<AppShellLayout />}>
-            <Route index element={<Navigate to="/try-on" replace />} />
+            <Route index element={<HomePage />} />
             <Route path="/try-on" element={<VirtualTryOnPage />} />
             <Route path="/try-on/:taskNo" element={<VirtualTryOnPage />} />
             <Route path="/settings" element={<Navigate to="/settings/models" replace />} />
@@ -55,7 +56,7 @@ function App() {
               }
             />
           </Route>
-          <Route path="*" element={<Navigate to="/try-on" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </SessionProvider>

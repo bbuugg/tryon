@@ -218,6 +218,47 @@ func (s *sTryOn) GetPublicTaskDetail(ctx context.Context, in dto.TryOnPublicTask
 
 }
 
+func (s *sTryOn) GetPublicTaskList(ctx context.Context, in dto.TryOnPublicTaskListInput) (out *dto.TryOnTaskListOutput, err error) {
+	page := in.Page
+	if page <= 0 {
+		page = 1
+	}
+	pageSize := in.PageSize
+	if pageSize <= 0 {
+		pageSize = 6
+	}
+	if pageSize > 24 {
+		pageSize = 24
+	}
+
+	countModel := buildPublicTaskListModel(ctx)
+	total, err := countModel.Count()
+	if err != nil {
+		return nil, err
+	}
+
+	var tasks []*entity.AiTryOnTask
+	err = buildPublicTaskListModel(ctx).
+		OrderDesc(dao.AiTryOnTask.Columns().Id).
+		Page(page, pageSize).
+		Scan(&tasks)
+	if err != nil {
+		return nil, err
+	}
+
+	list := make([]*dto.TryOnTaskListItemOutput, 0, len(tasks))
+	for _, item := range tasks {
+		list = append(list, buildTaskListItemOutput(item))
+	}
+
+	return &dto.TryOnTaskListOutput{
+		List:     list,
+		Total:    total,
+		Page:     page,
+		PageSize: pageSize,
+	}, nil
+}
+
 func (s *sTryOn) UpdateTaskPublic(ctx context.Context, in dto.TryOnUpdateTaskPublicInput) (out *dto.TryOnUpdateTaskPublicOutput, err error) {
 	in.TaskNo = strings.TrimSpace(in.TaskNo)
 	in.UserUuid = strings.TrimSpace(in.UserUuid)
@@ -510,6 +551,16 @@ func buildTaskListModel(ctx context.Context, in dto.TryOnTaskListInput) *gdb.Mod
 	if in.Status != "" {
 		m = m.Where(cols.Status, in.Status)
 	}
+	return m
+}
+
+func buildPublicTaskListModel(ctx context.Context) *gdb.Model {
+	m := dao.AiTryOnTask.Ctx(ctx)
+	cols := dao.AiTryOnTask.Columns()
+	m = m.Where(cols.IsPublic, 1)
+	m = m.Where(cols.Status, consts.TryOnTaskStatusSucceeded)
+	m = m.Where(fmt.Sprintf("%s <> ?", cols.ResultImageUrl), "")
+	m = m.Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt))
 	return m
 }
 

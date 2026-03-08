@@ -219,6 +219,19 @@ type GetPublicTaskDetailRes struct {
 	Assets           []*TryOnAssetDTO `json:"assets"`
 }
 
+type GetPublicTaskListReq struct {
+	g.Meta   `path:"/api/try-on/task/public/list" tags:"TryOn" method:"get" summary:"分页查询公开分享的AI试衣任务"`
+	Page     int `json:"page" dc:"页码，默认1"`
+	PageSize int `json:"pageSize" dc:"分页大小，默认6"`
+}
+
+type GetPublicTaskListRes struct {
+	List     []*TryOnTaskListItem `json:"list"`
+	Total    int                  `json:"total"`
+	Page     int                  `json:"page"`
+	PageSize int                  `json:"pageSize"`
+}
+
 type UpdateTaskPublicReq struct {
 	g.Meta   `path:"/api/try-on/task/public/update" tags:"TryOn" method:"post" summary:"更新AI试衣任务公开分享状态"`
 	TaskNo   string `json:"taskNo" v:"required#任务编号不能为空" dc:"任务编号"`

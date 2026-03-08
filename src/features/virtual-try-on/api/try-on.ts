@@ -7,9 +7,9 @@ import type {
   TryOnProviderManageItem,
   TryOnProviderSavePayload,
   TryOnTaskManageItem,
+  TryOnTaskListResponse,
   TryOnTaskStatus,
   TryOnTaskDetail,
-  TryOnTaskListItem,
   TryOnUserManageItem,
 } from "../types"
 
@@ -43,13 +43,6 @@ type UploadFileResponse = {
   assetType: string
   fileName: string
   fileUrl: string
-}
-
-type ListTaskResponse = {
-  list: TryOnTaskListItem[]
-  total: number
-  page: number
-  pageSize: number
 }
 
 type ProviderOptionsResponse = {
@@ -282,7 +275,11 @@ export async function updateTryOnTaskPublic(payload: UpdateTaskPublicPayload) {
 }
 
 export async function getTryOnTaskList(page = 1, pageSize = 5) {
-	return request<ListTaskResponse>(`/api/try-on/task/list?page=${page}&pageSize=${pageSize}`)
+	return request<TryOnTaskListResponse>(`/api/try-on/task/list?page=${page}&pageSize=${pageSize}`)
+}
+
+export async function getPublicTryOnTaskList(page = 1, pageSize = 6) {
+	return request<TryOnTaskListResponse>(`/api/try-on/task/public/list?page=${page}&pageSize=${pageSize}`)
 }
 
 export function resolveTryOnFileUrl(fileUrl: string) {

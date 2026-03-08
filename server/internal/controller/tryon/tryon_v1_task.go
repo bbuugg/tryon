@@ -166,6 +166,19 @@ func (c *ControllerV1) GetPublicTaskDetail(ctx context.Context, req *v1.GetPubli
 	return buildPublicTaskDetailRes(out), nil
 }
 
+func (c *ControllerV1) GetPublicTaskList(ctx context.Context, req *v1.GetPublicTaskListReq) (res *v1.GetPublicTaskListRes, err error) {
+	out, err := service.TryOn().GetPublicTaskList(ctx, dto.TryOnPublicTaskListInput{Page: req.Page, PageSize: req.PageSize})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.GetPublicTaskListRes{
+		List:     buildTaskListResItems(out.List),
+		Total:    out.Total,
+		Page:     out.Page,
+		PageSize: out.PageSize,
+	}, nil
+}
+
 func (c *ControllerV1) UpdateTaskPublic(ctx context.Context, req *v1.UpdateTaskPublicReq) (res *v1.UpdateTaskPublicRes, err error) {
 	userUuid := authctx.GetUserUuid(ctx)
 
@@ -193,33 +206,7 @@ func (c *ControllerV1) GetTaskList(ctx context.Context, req *v1.GetTaskListReq) 
 		return nil, err
 	}
 
-	list := make([]*v1.TryOnTaskListItem, 0, len(out.List))
-	for _, item := range out.List {
-		list = append(list, &v1.TryOnTaskListItem{
-			TaskNo:           item.TaskNo,
-			Status:           item.Status,
-			Prompt:           item.Prompt,
-			ProviderKey:      item.ProviderKey,
-			ModelKey:         item.ModelKey,
-			GarmentType:      item.GarmentType,
-			FitPriority:      item.FitPriority,
-			Strength:         item.Strength,
-			ModelImageName:   item.ModelImageName,
-			ModelImageUrl:    item.ModelImageUrl,
-			GarmentImageName: item.GarmentImageName,
-			GarmentImageUrl:  item.GarmentImageUrl,
-			ResultImageName:  item.ResultImageName,
-			ResultImageUrl:   item.ResultImageUrl,
-			ResultSummary:    item.ResultSummary,
-			FailReason:       item.FailReason,
-			IsPublic:         item.IsPublic,
-			FinishedAt:       item.FinishedAt,
-			CreatedAt:        item.CreatedAt,
-			UpdatedAt:        item.UpdatedAt,
-		})
-	}
-
-	return &v1.GetTaskListRes{List: list, Total: out.Total, Page: out.Page, PageSize: out.PageSize}, nil
+	return &v1.GetTaskListRes{List: buildTaskListResItems(out.List), Total: out.Total, Page: out.Page, PageSize: out.PageSize}, nil
 }
 
 func (c *ControllerV1) CallbackTask(ctx context.Context, req *v1.CallbackTaskReq) (res *v1.CallbackTaskRes, err error) {
@@ -269,6 +256,35 @@ func buildTaskDetailAssets(items []*dto.TryOnTaskAssetOutput) []*v1.TryOnAssetDT
 		})
 	}
 	return assets
+}
+
+func buildTaskListResItems(items []*dto.TryOnTaskListItemOutput) []*v1.TryOnTaskListItem {
+	list := make([]*v1.TryOnTaskListItem, 0, len(items))
+	for _, item := range items {
+		list = append(list, &v1.TryOnTaskListItem{
+			TaskNo:           item.TaskNo,
+			Status:           item.Status,
+			Prompt:           item.Prompt,
+			ProviderKey:      item.ProviderKey,
+			ModelKey:         item.ModelKey,
+			GarmentType:      item.GarmentType,
+			FitPriority:      item.FitPriority,
+			Strength:         item.Strength,
+			ModelImageName:   item.ModelImageName,
+			ModelImageUrl:    item.ModelImageUrl,
+			GarmentImageName: item.GarmentImageName,
+			GarmentImageUrl:  item.GarmentImageUrl,
+			ResultImageName:  item.ResultImageName,
+			ResultImageUrl:   item.ResultImageUrl,
+			ResultSummary:    item.ResultSummary,
+			FailReason:       item.FailReason,
+			IsPublic:         item.IsPublic,
+			FinishedAt:       item.FinishedAt,
+			CreatedAt:        item.CreatedAt,
+			UpdatedAt:        item.UpdatedAt,
+		})
+	}
+	return list
 }
 
 func buildTaskDetailRes(out *dto.TryOnTaskDetailOutput) *v1.GetTaskDetailRes {

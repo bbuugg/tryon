@@ -1,4 +1,4 @@
-import { Clock3, Layers3, Settings2, Shirt, Sparkles, type LucideIcon } from "lucide-react"
+import { Clock3, House, Layers3, Settings2, Shirt, Sparkles, type LucideIcon } from "lucide-react"
 
 import { featureNavItems } from "@/features/virtual-try-on/data/mock"
 import type { FeatureKey, FeatureNavItem } from "@/features/virtual-try-on/types"
@@ -18,16 +18,28 @@ const featureIconMap: Record<FeatureKey, LucideIcon> = {
 }
 
 export type AppNavItem = Omit<FeatureNavItem, "key"> & {
-  key: FeatureKey | "settings"
+  key: FeatureKey | "home" | "settings"
   href: string
   icon: LucideIcon
 }
 
-export const appNavItems: AppNavItem[] = featureNavItems.map((item) => ({
-  ...item,
-  href: featureRouteMap[item.key],
-  icon: featureIconMap[item.key],
-}))
+const homeNavItem: AppNavItem = {
+  key: "home",
+  title: "首页",
+  description: "浏览产品介绍、公开案例和 AI 试衣入口。",
+  status: "active",
+  href: "/",
+  icon: House,
+}
+
+export const appNavItems: AppNavItem[] = [
+  homeNavItem,
+  ...featureNavItems.map((item) => ({
+    ...item,
+    href: featureRouteMap[item.key],
+    icon: featureIconMap[item.key],
+  })),
+]
 
 const appRouteItems: AppNavItem[] = [
   ...appNavItems,
