@@ -122,3 +122,14 @@
     display: none;
   }
 }
+
+*::-webkit-scrollbar {
+    width: 0.3em;
+    height: 0.3em;
+}
+
+*::-webkit-scrollbar-thumb {
+    background-color: var(--primary);
+    border-radius: 5px;
+}
+
