@@ -31,6 +31,7 @@ import { TryOnForm } from "./try-on-form"
 const defaultPreset = tryOnPresets[0]
 const loginRequiredMessage = "请先登录后再上传素材并生成试穿效果。"
 const taskCostPoints = 100
+const defaultHistoryPageSize = 5
 const genericTryOnFailureMessage = "试穿生成失败，请稍后重试。"
 const genericHistoryDetailFailureMessage = "读取历史任务详情失败，请稍后重试。"
 const genericTaskDetailFailureMessage = "获取任务详情失败，请稍后重试。"
@@ -133,7 +134,14 @@ export function VirtualTryOnPage() {
     lastGeneratedAt: null,
   })
   const [history, setHistory] = useState<TryOnTaskListItem[]>([])
+  const [historyPagination, setHistoryPagination] = useState({
+    page: 1,
+    pageSize: defaultHistoryPageSize,
+    total: 0,
+  })
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false)
   const pollTimerRef = useRef<number | null>(null)
+  const historyRequestRef = useRef(0)
 
   const providerOptions = catalogState.status === "ready" ? catalogState.providers : []
   const currentProvider =
@@ -201,18 +209,79 @@ export function VirtualTryOnPage() {
     })
   }
 
-  async function refreshHistory() {
+  const resetHistory = () => {
+    historyRequestRef.current += 1
+    setHistory([])
+    setHistoryPagination({
+      page: 1,
+      pageSize: defaultHistoryPageSize,
+      total: 0,
+    })
+    setIsHistoryLoading(false)
+  }
+
+  async function loadHistory(targetPage = historyPagination.page) {
     if (!isLoggedIn) {
-      setHistory([])
+      resetHistory()
       return
     }
 
+    const requestId = ++historyRequestRef.current
+    const safePage = Math.max(1, targetPage)
+
+    setIsHistoryLoading(true)
+
     try {
-      const response = await getTryOnTaskList(5)
+      const response = await getTryOnTaskList(safePage, historyPagination.pageSize)
+
+      if (requestId !== historyRequestRef.current) {
+        return
+      }
+
+      const totalPages = Math.max(1, Math.ceil(response.total / Math.max(response.pageSize, 1)))
+
+      if (response.total > 0 && response.list.length === 0 && safePage > totalPages) {
+        const fallbackResponse = await getTryOnTaskList(totalPages, response.pageSize)
+
+        if (requestId !== historyRequestRef.current) {
+          return
+        }
+
+        setHistory(fallbackResponse.list)
+        setHistoryPagination({
+          page: fallbackResponse.page,
+          pageSize: fallbackResponse.pageSize,
+          total: fallbackResponse.total,
+        })
+        return
+      }
+
       setHistory(response.list)
+      setHistoryPagination({
+        page: response.page,
+        pageSize: response.pageSize,
+        total: response.total,
+      })
     } catch {
+      if (requestId !== historyRequestRef.current) {
+        return
+      }
+
       setHistory([])
+      setHistoryPagination((current) => ({
+        ...current,
+        page: safePage,
+        total: 0,
+      }))
+    } finally {
+      if (requestId === historyRequestRef.current) {
+        setIsHistoryLoading(false)
+      }
     }
+  }
+
+  async function refreshHistory(page = historyPagination.page) {
+    await loadHistory(page)
   }
 
   useEffect(() => {
@@ -249,31 +318,19 @@ export function VirtualTryOnPage() {
   }, [])
 
   useEffect(() => {
-    let cancelled = false
-
     if (isSessionLoading) {
       return
     }
 
     if (!isLoggedIn) {
-      setHistory([])
+      resetHistory()
       return
     }
 
-    void getTryOnTaskList(5)
-      .then((response) => {
-        if (!cancelled) {
-          setHistory(response.list)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setHistory([])
-        }
-      })
+    void loadHistory(historyPagination.page)
 
     return () => {
-      cancelled = true
+      historyRequestRef.current += 1
     }
   }, [isLoggedIn, isSessionLoading])
 
@@ -351,6 +408,18 @@ export function VirtualTryOnPage() {
     pollTimerRef.current = window.setTimeout(() => {
       void pollTask(taskId, attempt)
     }, 1500)
+  }
+
+  const handleHistoryRefresh = () => {
+    void refreshHistory()
+  }
+
+  const handleHistoryPageChange = (page: number) => {
+    if (page === historyPagination.page || isHistoryLoading) {
+      return
+    }
+
+    void loadHistory(page)
   }
 
   const applyTaskDetailToPreview = (detail: TryOnTaskDetail) => {
@@ -550,7 +619,7 @@ export function VirtualTryOnPage() {
         taskNo: createdTask.taskNo,
       })
 
-      await Promise.all([refreshHistory(), refreshSession()])
+      await Promise.all([refreshHistory(1), refreshSession()])
       void pollTask(createdTask.taskId)
     } catch (error) {
       const errorMessage = getErrorMessage(error)
@@ -620,14 +689,22 @@ export function VirtualTryOnPage() {
           <HistoryPanel
             history={history}
             activeTaskId={preview.taskId ?? null}
+            currentPage={historyPagination.page}
+            pageSize={historyPagination.pageSize}
+            total={historyPagination.total}
+            isLoading={isHistoryLoading}
             emptyText={
               isSessionLoading
                 ? "正在同步登录状态..."
+                : isHistoryLoading
+                  ? "正在加载历史记录..."
                 : isLoggedIn
                   ? "生成后会在这里沉淀试穿版本记录。"
                   : "登录后可查看你的个人试穿记录。"
             }
             onSelect={handleHistorySelect}
+            onRefresh={handleHistoryRefresh}
+            onPageChange={handleHistoryPageChange}
           />
         </div>
       }

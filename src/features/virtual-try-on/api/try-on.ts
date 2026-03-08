@@ -174,8 +174,8 @@ export async function getTryOnTaskDetail(taskId: number) {
 	return request<TryOnTaskDetail>(`/api/try-on/task/detail?taskId=${taskId}`)
 }
 
-export async function getTryOnTaskList(pageSize = 5) {
-	return request<ListTaskResponse>(`/api/try-on/task/list?page=1&pageSize=${pageSize}`)
+export async function getTryOnTaskList(page = 1, pageSize = 5) {
+	return request<ListTaskResponse>(`/api/try-on/task/list?page=${page}&pageSize=${pageSize}`)
 }
 
 export function resolveTryOnFileUrl(fileUrl: string) {

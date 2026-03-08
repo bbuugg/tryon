@@ -2,9 +2,12 @@ import { useState } from "react"
 
 import {
   AlertCircle,
+  ChevronLeft,
+  ChevronRight,
   CheckCircle2,
   Clock,
   LoaderCircle,
+  RefreshCw,
   Sparkles,
   ZoomIn,
 } from "lucide-react"
@@ -153,18 +156,44 @@ export function PreviewPanel({
 type HistoryPanelProps = {
   history: TryOnTaskListItem[]
   activeTaskId?: number | null
+  currentPage?: number
+  pageSize?: number
+  total?: number
+  isLoading?: boolean
   onSelect?: (entry: TryOnTaskListItem) => void
+  onRefresh?: () => void
+  onPageChange?: (page: number) => void
   emptyText?: string
 }
 
-export function HistoryPanel({ history, activeTaskId, onSelect, emptyText }: HistoryPanelProps) {
+export function HistoryPanel({
+  history,
+  activeTaskId,
+  currentPage = 1,
+  pageSize = 5,
+  total = 0,
+  isLoading = false,
+  onSelect,
+  onRefresh,
+  onPageChange,
+  emptyText,
+}: HistoryPanelProps) {
+  const totalPages = Math.max(1, Math.ceil(total / Math.max(pageSize, 1)))
+  const showPagination = total > 0 && totalPages > 1
+
   return (
     <div>
       <Card className="rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
         <CardHeader className="pb-3">
-          <div className="flex items-center gap-2">
-            <Clock className="size-4 text-muted-foreground" />
-            <CardTitle className="text-base">最近记录</CardTitle>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Clock className="size-4 text-muted-foreground" />
+              <CardTitle className="text-base">最近记录</CardTitle>
+            </div>
+            <Button type="button" variant="ghost" size="xs" onClick={() => onRefresh?.()} disabled={isLoading}>
+              <RefreshCw className={cn("size-3.5", isLoading && "animate-spin")} />
+              刷新
+            </Button>
           </div>
         </CardHeader>
         <CardContent className="space-y-2 pb-4">
@@ -230,6 +259,36 @@ export function HistoryPanel({ history, activeTaskId, onSelect, emptyText }: His
               {emptyText || "生成后会在这里沉淀试穿版本记录。"}
             </div>
           )}
+
+          {showPagination ? (
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <p className="text-[11px] text-muted-foreground">
+                第 {currentPage} / {totalPages} 页 · 共 {total} 条
+              </p>
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="outline"
+                  onClick={() => onPageChange?.(currentPage - 1)}
+                  disabled={isLoading || currentPage <= 1}
+                  aria-label="上一页"
+                >
+                  <ChevronLeft className="size-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="outline"
+                  onClick={() => onPageChange?.(currentPage + 1)}
+                  disabled={isLoading || currentPage >= totalPages}
+                  aria-label="下一页"
+                >
+                  <ChevronRight className="size-3.5" />
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
     </div>

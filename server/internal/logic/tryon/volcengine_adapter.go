@@ -10,10 +10,9 @@ import (
 	arkmodel "github.com/volcengine/volcengine-go-sdk/service/arkruntime/model"
 	"github.com/volcengine/volcengine-go-sdk/volcengine"
 
-	"github.com/gogf/gf/v2/errors/gerror"
-	"github.com/gogf/gf/v2/frame/g"
-
 	"server/internal/model/entity"
+
+	"github.com/gogf/gf/v2/errors/gerror"
 )
 
 const defaultVolcengineBaseURL = "https://ark.cn-beijing.volces.com/api/v3"
@@ -30,7 +29,7 @@ type volcengineModelConfig struct {
 	Size           string `json:"size"`
 	OutputFormat   string `json:"outputFormat"`
 	ResponseFormat string `json:"responseFormat"`
-	Watermark      *bool  `json:"watermark"`
+	Watermark      bool   `json:"watermark"`
 }
 
 func (a *volcengineTryOnAdapter) Generate(ctx context.Context, task *entity.AiTryOnTask, provider *entity.AiProvider, modelItem *entity.AiModel) (*tryOnGenerateResult, error) {
@@ -40,11 +39,8 @@ func (a *volcengineTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 			return nil, gerror.Wrap(err, "解析火山服务商配置失败")
 		}
 	}
-	if pCfg.APIKey == "" {
-		pCfg.APIKey = strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.volcengine.apiKey", "").String())
-	}
 	if pCfg.BaseURL == "" {
-		pCfg.BaseURL = strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.volcengine.baseURL", defaultVolcengineBaseURL).String())
+		pCfg.BaseURL = defaultVolcengineBaseURL
 	}
 	if pCfg.APIKey == "" {
 		return nil, gerror.New("Volcengine API Key 未配置")
@@ -57,20 +53,14 @@ func (a *volcengineTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 		}
 	}
 	if mCfg.Model == "" {
-		mCfg.Model = strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.volcengine.model", "").String())
+		return nil, gerror.New("Volcengine 模型名称未配置")
 	}
+
 	if mCfg.Size == "" {
-		mCfg.Size = strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.volcengine.size", "2K").String())
+		mCfg.Size = "2k"
 	}
 	if mCfg.ResponseFormat == "" {
-		mCfg.ResponseFormat = strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.volcengine.responseFormat", arkmodel.GenerateImagesResponseFormatBase64).String())
-	}
-	if mCfg.Watermark == nil {
-		watermark := g.Cfg().MustGet(ctx, "tryon.volcengine.watermark", false).Bool()
-		mCfg.Watermark = &watermark
-	}
-	if mCfg.Model == "" {
-		return nil, gerror.New("Volcengine 模型名称未配置")
+		mCfg.ResponseFormat = arkmodel.GenerateImagesResponseFormatBase64
 	}
 
 	modelImagePath, err := resolveUploadUrlToLocalPath(ctx, task.ModelImageUrl)
@@ -106,7 +96,7 @@ func (a *volcengineTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 		Prompt:         buildTryOnPrompt(task),
 		Image:          []string{modelImageDataURL, garmentImageDataURL},
 		ResponseFormat: volcengine.String(responseFormat),
-		Watermark:      volcengine.Bool(*mCfg.Watermark),
+		Watermark:      volcengine.Bool(mCfg.Watermark),
 		OutputFormat:   outputFormat,
 	}
 	if mCfg.Size != "" {
