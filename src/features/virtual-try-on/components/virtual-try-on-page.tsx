@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from "react"
-import {useParams} from "react-router"
+import {useNavigate, useParams} from "react-router"
 import {toast} from "sonner"
 
 import {ThreePanelWorkspace} from "@/app/layout/three-panel-workspace"
@@ -131,6 +131,7 @@ function getErrorMessage(error: unknown) {
 
 export function VirtualTryOnPage() {
     const {taskNo: routeTaskNoParam} = useParams()
+    const navigate = useNavigate()
     const {sessionUser, isLoggedIn, isDisabled, isSessionLoading, refreshSession} = useSessionStore()
     const routeTaskNo = routeTaskNoParam?.trim() ?? ""
     const [formState, setFormState] = useState(initialFormState)
@@ -651,7 +652,12 @@ export function VirtualTryOnPage() {
             return
         }
 
-        void loadHistoryDetail(entry)
+        if (routeTaskNo === entry.taskNo) {
+            void loadHistoryDetail(entry)
+            return
+        }
+
+        void navigate(`/try-on/${encodeURIComponent(entry.taskNo)}`)
     }
 
     const handleHistoryShare = async (entry: TryOnTaskListItem) => {
