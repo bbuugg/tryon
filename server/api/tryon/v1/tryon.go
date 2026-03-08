@@ -90,11 +90,17 @@ type DeleteModelRes struct {
 }
 
 type GetUserManageListReq struct {
-	g.Meta `path:"/api/try-on/user/manage/list" tags:"TryOn" method:"get" summary:"获取用户管理列表"`
+	g.Meta   `path:"/api/try-on/user/manage/list" tags:"TryOn" method:"get" summary:"获取用户管理列表"`
+	Search   string `json:"search" dc:"姓名/邮箱搜索"`
+	Page     int    `json:"page" dc:"页码，默认1"`
+	PageSize int    `json:"pageSize" dc:"分页大小，默认12"`
 }
 
 type GetUserManageListRes struct {
-	List []*TryOnUserManageItemDTO `json:"list"`
+	List     []*TryOnUserManageItemDTO `json:"list"`
+	Total    int                       `json:"total"`
+	Page     int                       `json:"page"`
+	PageSize int                       `json:"pageSize"`
 }
 
 type UpdateUserDisabledReq struct {

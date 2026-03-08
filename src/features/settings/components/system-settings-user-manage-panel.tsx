@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { getTryOnUserManageList, updateTryOnUserDisabled } from "@/features/virtual-try-on/api/try-on"
@@ -20,47 +20,51 @@ function getUserFallback(user: Pick<TryOnUserManageItem, "name" | "email">) {
   return (user.name || user.email || "U").trim().slice(0, 1).toUpperCase()
 }
 
+const PAGE_SIZE = 12
+
 export function SystemSettingsUserManagePanel() {
   const [users, setUsers] = useState<TryOnUserManageItem[]>([])
+  const [pagination, setPagination] = useState({ page: 1, pageSize: PAGE_SIZE, total: 0 })
   const [searchKeyword, setSearchKeyword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pendingUser, setPendingUser] = useState<TryOnUserManageItem | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const filteredUsers = useMemo(() => {
-    const keyword = searchKeyword.trim().toLowerCase()
-    if (!keyword) {
-      return users
-    }
+  const totalPages = useMemo(() => Math.max(1, Math.ceil(pagination.total / Math.max(pagination.pageSize, 1))), [pagination.pageSize, pagination.total])
+  const disabledCount = useMemo(() => users.filter((item) => item.isDisabled).length, [users])
 
-    return users.filter((item) => {
-      const name = item.name.trim().toLowerCase()
-      const email = item.email.trim().toLowerCase()
-      return name.includes(keyword) || email.includes(keyword)
-    })
-  }, [searchKeyword, users])
+  const loadUsers = useCallback(async (targetPage = 1, targetKeyword = searchKeyword) => {
+    const safePage = Math.max(1, targetPage)
+    const effectiveKeyword = targetKeyword.trim() || undefined
 
-  const disabledCount = useMemo(() => filteredUsers.filter((item) => item.isDisabled).length, [filteredUsers])
-
-  const loadUsers = useCallback(async () => {
     setIsLoading(true)
     setError(null)
 
     try {
-      const response = await getTryOnUserManageList()
+      const response = await getTryOnUserManageList(safePage, pagination.pageSize, effectiveKeyword)
+      const nextTotalPages = Math.max(1, Math.ceil(response.total / Math.max(response.pageSize, 1)))
+
+      if (response.total > 0 && response.list.length === 0 && safePage > nextTotalPages) {
+        const fallback = await getTryOnUserManageList(nextTotalPages, response.pageSize, effectiveKeyword)
+        setUsers(fallback.list ?? [])
+        setPagination({ page: fallback.page, pageSize: fallback.pageSize, total: fallback.total })
+        return
+      }
+
       setUsers(response.list ?? [])
+      setPagination({ page: response.page, pageSize: response.pageSize, total: response.total })
     } catch (error) {
       setUsers([])
       setError(error instanceof Error ? error.message : "读取用户管理列表失败，请稍后重试")
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [pagination.pageSize, searchKeyword])
 
   useEffect(() => {
-    void loadUsers()
-  }, [loadUsers])
+    void loadUsers(1, searchKeyword)
+  }, [loadUsers, searchKeyword])
 
   const handleConfirmToggle = async () => {
     if (!pendingUser) {
@@ -78,7 +82,7 @@ export function SystemSettingsUserManagePanel() {
       const successMessage = pendingUser.isDisabled ? "用户已启用" : "用户已禁用"
       toast.success(successMessage)
       setPendingUser(null)
-      await loadUsers()
+      await loadUsers(pagination.page, searchKeyword)
     } catch (error) {
       const message = error instanceof Error ? error.message : "更新用户禁用状态失败，请稍后重试"
       toast.error(message)
@@ -94,9 +98,7 @@ export function SystemSettingsUserManagePanel() {
         <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>用户列表</CardTitle>
-            <CardDescription>
-              当前显示 {filteredUsers.length} / {users.length} 个用户，其中 {disabledCount} 个处于禁用状态。
-            </CardDescription>
+            <CardDescription>共 {pagination.total} 个用户，支持按姓名 / 邮箱搜索并分页管理；当前页禁用 {disabledCount} 个用户。</CardDescription>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <Input
@@ -105,7 +107,7 @@ export function SystemSettingsUserManagePanel() {
               placeholder="搜索姓名 / 邮箱"
               className="h-9 w-full rounded-xl sm:w-[260px]"
             />
-            <Button type="button" variant="outline" className="rounded-xl" onClick={() => void loadUsers()} disabled={isLoading}>
+            <Button type="button" variant="outline" className="rounded-xl" onClick={() => void loadUsers(pagination.page, searchKeyword)} disabled={isLoading}>
               {isLoading ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
               刷新列表
             </Button>
@@ -114,20 +116,20 @@ export function SystemSettingsUserManagePanel() {
         <CardContent className="space-y-4">
           {isLoading ? <p className="text-sm text-muted-foreground">正在读取用户列表...</p> : null}
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
-          {!isLoading && filteredUsers.length === 0 ? (
+          {!isLoading && users.length === 0 ? (
             <div className="rounded-2xl bg-muted/40 px-4 py-8 text-center text-sm text-muted-foreground">
-              {users.length === 0 ? "暂无可展示的用户数据。" : "未找到匹配的用户。"}
+              {searchKeyword.trim() ? "未找到匹配的用户。" : "暂无可展示的用户数据。"}
             </div>
           ) : null}
 
-          {filteredUsers.length > 0 ? (
+          {users.length > 0 ? (
             <div className="overflow-hidden rounded-2xl border border-border/60 bg-background/80">
-              {filteredUsers.map((user, index) => (
+              {users.map((user, index) => (
                 <div
                   key={user.uuid}
                   className={cn(
                     "flex flex-col gap-4 px-4 py-4 lg:flex-row lg:items-center lg:justify-between",
-                    index < filteredUsers.length - 1 ? "border-b border-border/60" : undefined,
+                    index < users.length - 1 ? "border-b border-border/60" : undefined,
                   )}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -176,6 +178,19 @@ export function SystemSettingsUserManagePanel() {
             </div>
           ) : null}
         </CardContent>
+        <CardFooter className="justify-between gap-3 border-border/60 bg-background/80 backdrop-blur-sm max-sm:flex-col">
+          <p className="text-sm text-muted-foreground">
+            第 {pagination.page} / {totalPages} 页
+          </p>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" onClick={() => void loadUsers(pagination.page - 1, searchKeyword)} disabled={isLoading || pagination.page <= 1}>
+              上一页
+            </Button>
+            <Button type="button" variant="outline" onClick={() => void loadUsers(pagination.page + 1, searchKeyword)} disabled={isLoading || pagination.page >= totalPages}>
+              下一页
+            </Button>
+          </div>
+        </CardFooter>
       </Card>
 
       <Dialog open={!!pendingUser} onOpenChange={(open) => (!open && !isSubmitting ? setPendingUser(null) : undefined)}>

@@ -112,10 +112,17 @@ type TryOnModelDeleteOutput struct {
 	Id int64
 }
 
-type TryOnUserManageListInput struct{}
+type TryOnUserManageListInput struct {
+	Search   string
+	Page     int
+	PageSize int
+}
 
 type TryOnUserManageListOutput struct {
-	List []*TryOnUserManageItemOutput
+	List     []*TryOnUserManageItemOutput
+	Total    int
+	Page     int
+	PageSize int
 }
 
 type TryOnUserManageItemOutput struct {

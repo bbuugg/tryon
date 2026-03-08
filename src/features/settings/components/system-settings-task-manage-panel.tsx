@@ -216,7 +216,7 @@ export function SystemSettingsTaskManagePanel() {
                     <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{task.prompt || "未填写提示词"}</p>
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-3 gap-3">
                     <TaskImageCard title="模特图" src={task.modelImageUrl} alt={task.modelImageName || "模特图"} />
                     <TaskImageCard title="服饰图" src={task.garmentImageUrl} alt={task.garmentImageName || "服饰图"} />
                     <TaskImageCard title="结果图" src={task.resultImageUrl} alt={task.resultImageName || "结果图"} />

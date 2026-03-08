@@ -80,9 +80,10 @@ export function TryOnForm({
   onGenerate,
 }: TryOnFormProps) {
   const isCatalogReady = catalogState.status === "ready"
-  const disabledReason = !isLoggedIn ? "login" : isDisabled ? "disabled" : isSessionLoading || isGenerating ? "busy" : null
+  const isBusy = isSessionLoading || isGenerating
+  const disabledReason = isDisabled ? "disabled" : isBusy ? "busy" : !isLoggedIn ? "login" : null
   const isUploadDisabled = disabledReason !== null
-  const isFormInteractionDisabled = isDisabled || isSessionLoading || isGenerating
+  const isFormInteractionDisabled = isDisabled || isBusy
   const canGenerate =
     isLoggedIn &&
     !isDisabled &&
@@ -102,7 +103,7 @@ export function TryOnForm({
 
   return (
     <div className="space-y-4">
-      {!isLoggedIn && (
+      {!isLoggedIn && !isSessionLoading && (
         <Card className="rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
           <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1.5">

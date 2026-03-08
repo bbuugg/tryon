@@ -66,6 +66,9 @@ type ModelManageListResponse = {
 
 type UserManageListResponse = {
   list: TryOnUserManageItem[]
+  total: number
+  page: number
+  pageSize: number
 }
 
 type UpdateUserDisabledPayload = {
@@ -146,8 +149,17 @@ export async function getTryOnProviderManageList() {
   return request<ProviderManageListResponse>("/api/try-on/provider/manage/list")
 }
 
-export async function getTryOnUserManageList() {
-  return request<UserManageListResponse>("/api/try-on/user/manage/list")
+export async function getTryOnUserManageList(page = 1, pageSize = 12, search?: string) {
+  const query = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  })
+
+  if (search?.trim()) {
+    query.set("search", search.trim())
+  }
+
+  return request<UserManageListResponse>(`/api/try-on/user/manage/list?${query.toString()}`)
 }
 
 export async function updateTryOnUserDisabled(payload: UpdateUserDisabledPayload) {

@@ -359,14 +359,49 @@ func (s *sTryOn) DeleteModel(ctx context.Context, in dto.TryOnModelDeleteInput) 
 }
 
 func (s *sTryOn) GetUserManageList(ctx context.Context, in dto.TryOnUserManageListInput) (out *dto.TryOnUserManageListOutput, err error) {
+	page := in.Page
+	if page <= 0 {
+		page = 1
+	}
+	pageSize := in.PageSize
+	if pageSize <= 0 {
+		pageSize = 12
+	}
+	if pageSize > 50 {
+		pageSize = 50
+	}
+
+	in.Search = strings.TrimSpace(in.Search)
+
 	userCols := dao.Users.Columns()
 	taskCols := dao.AiTryOnTask.Columns()
 
+	buildUserManageQuery := func() *gdb.Model {
+		query := dao.Users.Ctx(ctx).
+			Where(fmt.Sprintf("%s IS NULL", userCols.DeletedAt))
+
+		if in.Search != "" {
+			keyword := "%" + in.Search + "%"
+			query = query.Where(
+				fmt.Sprintf("(%s LIKE ? OR %s LIKE ?)", userCols.Name, userCols.Email),
+				keyword,
+				keyword,
+			)
+		}
+
+		return query
+	}
+
+	total, err := buildUserManageQuery().Count()
+	if err != nil {
+		return nil, err
+	}
+
 	var users []*entity.Users
-	err = dao.Users.Ctx(ctx).
-		Where(fmt.Sprintf("%s IS NULL", userCols.DeletedAt)).
+	err = buildUserManageQuery().
 		OrderDesc(userCols.CreatedAt).
 		OrderDesc(userCols.Id).
+		Page(page, pageSize).
 		Scan(&users)
 	if err != nil {
 		return nil, err
@@ -377,13 +412,24 @@ func (s *sTryOn) GetUserManageList(ctx context.Context, in dto.TryOnUserManageLi
 		TaskCount int    `json:"task_count"`
 	}
 	var taskCounts []*taskCountRow
-	err = dao.AiTryOnTask.Ctx(ctx).
-		Fields(fmt.Sprintf("%s AS user_id", taskCols.UserId), "COUNT(1) AS task_count").
-		Where(fmt.Sprintf("%s IS NULL", taskCols.DeletedAt)).
-		Group(taskCols.UserId).
-		Scan(&taskCounts)
-	if err != nil {
-		return nil, err
+	userUuids := make([]string, 0, len(users))
+	for _, item := range users {
+		if item == nil || strings.TrimSpace(item.Uuid) == "" {
+			continue
+		}
+		userUuids = append(userUuids, item.Uuid)
+	}
+
+	if len(userUuids) > 0 {
+		err = dao.AiTryOnTask.Ctx(ctx).
+			Fields(fmt.Sprintf("%s AS user_id", taskCols.UserId), "COUNT(1) AS task_count").
+			Where(fmt.Sprintf("%s IS NULL", taskCols.DeletedAt)).
+			WhereIn(taskCols.UserId, userUuids).
+			Group(taskCols.UserId).
+			Scan(&taskCounts)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	taskCountMap := make(map[string]int, len(taskCounts))
@@ -411,7 +457,12 @@ func (s *sTryOn) GetUserManageList(ctx context.Context, in dto.TryOnUserManageLi
 		})
 	}
 
-	return &dto.TryOnUserManageListOutput{List: list}, nil
+	return &dto.TryOnUserManageListOutput{
+		List:     list,
+		Total:    total,
+		Page:     page,
+		PageSize: pageSize,
+	}, nil
 }
 
 func (s *sTryOn) UpdateUserDisabled(ctx context.Context, in dto.TryOnUpdateUserDisabledInput) (out *dto.TryOnUpdateUserDisabledOutput, err error) {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Coins, LogIn, LogOut, Menu, Settings2, Sparkles, UserRound } from "lucide-react";
+import { LogIn, LogOut, Menu, Settings2, Sparkles, UserRound } from "lucide-react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
 import {
@@ -104,8 +104,6 @@ export function AppShellLayout() {
       ? getUserSubline(sessionUser)
       : sessionHint;
   const userInitial = displayName.trim().slice(0, 1).toUpperCase() || "U";
-  const userPointsText = (sessionUser?.points ?? 0).toLocaleString();
-
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto grid min-h-screen max-w-[1920px] xl:grid-cols-[255px_minmax(0,1fr)]">
@@ -193,14 +191,6 @@ export function AppShellLayout() {
                   </Button>
                 ) : isLoggedIn ? (
                   <>
-                    <Badge
-                      variant="secondary"
-                      className="bg-primary/10 px-2 py-1 text-[10px] text-primary"
-                    >
-                      <Coins className="size-3.5" />
-                      {userPointsText} 积分
-                    </Badge>
-
                     <DropdownMenu modal={false}>
                       <DropdownMenuTrigger asChild>
                         <button

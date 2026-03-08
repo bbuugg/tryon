@@ -10,7 +10,11 @@ import (
 )
 
 func (c *ControllerV1) GetUserManageList(ctx context.Context, req *v1.GetUserManageListReq) (res *v1.GetUserManageListRes, err error) {
-	out, err := service.TryOn().GetUserManageList(ctx, dto.TryOnUserManageListInput{})
+	out, err := service.TryOn().GetUserManageList(ctx, dto.TryOnUserManageListInput{
+		Search:   req.Search,
+		Page:     req.Page,
+		PageSize: req.PageSize,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -29,7 +33,12 @@ func (c *ControllerV1) GetUserManageList(ctx context.Context, req *v1.GetUserMan
 		})
 	}
 
-	return &v1.GetUserManageListRes{List: list}, nil
+	return &v1.GetUserManageListRes{
+		List:     list,
+		Total:    out.Total,
+		Page:     out.Page,
+		PageSize: out.PageSize,
+	}, nil
 }
 
 func (c *ControllerV1) UpdateUserDisabled(ctx context.Context, req *v1.UpdateUserDisabledReq) (res *v1.UpdateUserDisabledRes, err error) {

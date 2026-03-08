@@ -46,7 +46,7 @@ export function TryOnSidebar({
             {isSessionLoading
               ? "正在同步积分余额..."
               : isLoggedIn
-                ? <>每次试穿消耗 <span className="font-medium text-foreground">100</span> 积分</>
+                ? <>每次使用消耗 <span className="font-medium text-foreground">100</span> 积分</>
                 : (sessionHint ?? "登录后即可查看当前积分余额")}
           </p>
         </CardContent>
