@@ -29,6 +29,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { AgreementConsentDialog } from "@/features/virtual-try-on/components/agreement-consent-dialog";
 import { TryOnSidebar } from "@/features/virtual-try-on/components/try-on-sidebar";
 import { Toaster } from "@/components/ui/sonner"
 
@@ -91,8 +92,10 @@ export function AppShellLayout() {
   const navigate = useNavigate();
   const currentItem = getAppNavItemByPath(pathname);
   const redirectURI = window.location.href;
+  const loginUrl = createPassportLoginUrl(redirectURI);
   const { sessionUser, isLoggedIn, isRoot, isSessionLoading, sessionError } = useSessionStore();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isAgreementDialogOpen, setIsAgreementDialogOpen] = useState(false);
 
   const sessionHint = sessionError ?? "登录后显示头像、昵称与积分信息";
   const displayName = isSessionLoading
@@ -104,6 +107,19 @@ export function AppShellLayout() {
       ? getUserSubline(sessionUser)
       : sessionHint;
   const userInitial = displayName.trim().slice(0, 1).toUpperCase() || "U";
+
+  const openAgreementDialog = () => {
+    setIsAgreementDialogOpen(true);
+  };
+
+  const handleAgreementDialogOpenChange = (open: boolean) => {
+    setIsAgreementDialogOpen(open);
+  };
+
+  const handleConfirmLogin = () => {
+    window.location.assign(loginUrl);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto grid min-h-screen max-w-[1920px] xl:grid-cols-[270px_minmax(0,1fr)]">
@@ -255,11 +271,7 @@ export function AppShellLayout() {
                   <Button
                     type="button"
                     className="rounded-xl"
-                    onClick={() =>
-                      window.location.assign(
-                        createPassportLoginUrl(redirectURI),
-                      )
-                    }
+                    onClick={openAgreementDialog}
                   >
                     <LogIn className="size-4" />
                     登录
@@ -276,6 +288,11 @@ export function AppShellLayout() {
       </div>
 
       <Toaster />
+      <AgreementConsentDialog
+        open={isAgreementDialogOpen}
+        onOpenChange={handleAgreementDialogOpenChange}
+        onConfirm={handleConfirmLogin}
+      />
     </div>
   );
 }

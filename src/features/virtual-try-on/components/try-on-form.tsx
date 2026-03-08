@@ -57,7 +57,6 @@ type TryOnFormProps = {
   onSelectPresetModel: (preset: TryOnPresetModel) => void
   onApplyPreset: (preset: TryOnPreset) => void
   onGenerate: () => void
-  onLoginClick: () => void
 }
 
 export function TryOnForm({
@@ -78,7 +77,6 @@ export function TryOnForm({
   onSelectPresetModel,
   onApplyPreset,
   onGenerate,
-  onLoginClick,
 }: TryOnFormProps) {
   const isCatalogReady = catalogState.status === "ready"
   const isBusy = isSessionLoading || isGenerating
@@ -104,30 +102,6 @@ export function TryOnForm({
 
   return (
     <div className="space-y-4">
-      {!isLoggedIn && !isSessionLoading && (
-        <Card className="rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
-          <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <LogIn className="size-4 text-primary" />
-                {isSessionLoading ? "正在同步登录状态" : "登录后即可上传并生成试穿"}
-              </div>
-              <p className="text-xs leading-6 text-muted-foreground">
-                {isSessionLoading
-                  ? "正在读取登录态，请稍候。"
-                  : "上传模特图、服饰图以及创建试穿任务都需要先登录，登录后也能查看个人试穿历史与积分变化。"}
-              </p>
-            </div>
-            {!isSessionLoading && (
-              <Button className="rounded-xl" onClick={onLoginClick}>
-                <LogIn className="size-4" />
-                去登录
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
       {isLoggedIn && isDisabled && (
         <Card className="rounded-3xl border-destructive/20 bg-destructive/5 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
           <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">

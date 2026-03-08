@@ -1,7 +1,5 @@
 import {useEffect, useRef, useState} from "react"
-import {useLocation} from "react-router"
 
-import {createPassportLoginUrl} from "@/app/navigation"
 import {ThreePanelWorkspace} from "@/app/layout/three-panel-workspace"
 import {Spinner} from "@/components/ui/spinner"
 import {useSessionStore} from "@/features/auth/store/session-store"
@@ -26,7 +24,6 @@ import type {
     TryOnTaskDetail,
     TryOnTaskListItem,
 } from "../types"
-import {AgreementConsentDialog} from "./agreement-consent-dialog"
 import {HistoryPanel, PreviewPanel} from "./preview-panel"
 import {TryOnForm} from "./try-on-form"
 
@@ -124,9 +121,6 @@ function getErrorMessage(error: unknown) {
 }
 
 export function VirtualTryOnPage() {
-    const {pathname, search, hash} = useLocation()
-    const redirectURI = `${pathname}${search}${hash}` || "/try-on"
-    const loginUrl = createPassportLoginUrl(redirectURI)
     const {sessionUser, isLoggedIn, isDisabled, isSessionLoading, refreshSession} = useSessionStore()
     const [formState, setFormState] = useState(initialFormState)
     const [catalogState, setCatalogState] = useState<ProviderCatalogState>({status: "loading"})
@@ -144,7 +138,6 @@ export function VirtualTryOnPage() {
         total: 0,
     })
     const [isHistoryLoading, setIsHistoryLoading] = useState(false)
-    const [isAgreementDialogOpen, setIsAgreementDialogOpen] = useState(false)
     const pollTimerRef = useRef<number | null>(null)
     const historyRequestRef = useRef(0)
 
@@ -227,18 +220,6 @@ export function VirtualTryOnPage() {
             total: 0,
         })
         setIsHistoryLoading(false)
-    }
-
-    const openAgreementDialog = () => {
-        setIsAgreementDialogOpen(true)
-    }
-
-    const handleAgreementDialogOpenChange = (open: boolean) => {
-        setIsAgreementDialogOpen(open)
-    }
-
-    const handleConfirmLogin = () => {
-        window.location.href = loginUrl
     }
 
     async function doLoadHistory(targetPage = historyPagination.page) {
@@ -894,7 +875,6 @@ export function VirtualTryOnPage() {
                             onSelectPresetModel={handleSelectPresetModel}
                             onApplyPreset={handleApplyPreset}
                             onGenerate={handleGenerate}
-                            onLoginClick={openAgreementDialog}
                         />
                         <HistoryPanel
                             history={history}
@@ -931,11 +911,6 @@ export function VirtualTryOnPage() {
                     </div>
                 }
                 aside={<PreviewPanel preview={preview}/>}
-            />
-            <AgreementConsentDialog
-                open={isAgreementDialogOpen}
-                onOpenChange={handleAgreementDialogOpenChange}
-                onConfirm={handleConfirmLogin}
             />
         </>
     )
