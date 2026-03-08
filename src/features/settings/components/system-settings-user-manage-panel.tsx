@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Spinner } from "@/components/ui/spinner"
 import { getTryOnUserManageList, updateTryOnUserDisabled } from "@/features/virtual-try-on/api/try-on"
 import type { TryOnUserManageItem } from "@/features/virtual-try-on/types"
 import { cn } from "@/lib/utils"
@@ -114,7 +115,12 @@ export function SystemSettingsUserManagePanel() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          {isLoading ? <p className="text-sm text-muted-foreground">正在读取用户列表...</p> : null}
+          {isLoading ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Spinner className="size-4 text-muted-foreground" />
+              <span>正在读取用户列表...</span>
+            </div>
+          ) : null}
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
           {!isLoading && users.length === 0 ? (
             <div className="rounded-2xl bg-muted/40 px-4 py-8 text-center text-sm text-muted-foreground">
