@@ -209,6 +209,26 @@ func (c *ControllerV1) GetTaskList(ctx context.Context, req *v1.GetTaskListReq) 
 	return &v1.GetTaskListRes{List: buildTaskListResItems(out.List), Total: out.Total, Page: out.Page, PageSize: out.PageSize}, nil
 }
 
+func (c *ControllerV1) GetMyWalletLedgerList(ctx context.Context, req *v1.GetMyWalletLedgerListReq) (res *v1.GetMyWalletLedgerListRes, err error) {
+	userUuid := authctx.GetUserUuid(ctx)
+
+	out, err := service.TryOn().GetMyWalletLedgerList(ctx, dto.TryOnWalletLedgerListInput{
+		UserUuid: userUuid,
+		Page:     req.Page,
+		PageSize: req.PageSize,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &v1.GetMyWalletLedgerListRes{
+		List:     buildWalletLedgerResItems(out.List),
+		Total:    out.Total,
+		Page:     out.Page,
+		PageSize: out.PageSize,
+	}, nil
+}
+
 func (c *ControllerV1) CallbackTask(ctx context.Context, req *v1.CallbackTaskReq) (res *v1.CallbackTaskRes, err error) {
 	out, err := service.TryOn().CallbackTask(ctx, dto.TryOnTaskCallbackInput{
 		TaskId:          req.TaskId,
@@ -282,6 +302,24 @@ func buildTaskListResItems(items []*dto.TryOnTaskListItemOutput) []*v1.TryOnTask
 			FinishedAt:       item.FinishedAt,
 			CreatedAt:        item.CreatedAt,
 			UpdatedAt:        item.UpdatedAt,
+		})
+	}
+	return list
+}
+
+func buildWalletLedgerResItems(items []*dto.TryOnWalletLedgerItemOutput) []*v1.TryOnWalletLedgerItemDTO {
+	list := make([]*v1.TryOnWalletLedgerItemDTO, 0, len(items))
+	for _, item := range items {
+		list = append(list, &v1.TryOnWalletLedgerItemDTO{
+			OrderNo:       item.OrderNo,
+			ChangeType:    item.ChangeType,
+			Direction:     item.Direction,
+			Amount:        item.Amount,
+			BalanceBefore: item.BalanceBefore,
+			BalanceAfter:  item.BalanceAfter,
+			BizType:       item.BizType,
+			BizId:         item.BizId,
+			CreatedAt:     item.CreatedAt,
 		})
 	}
 	return list

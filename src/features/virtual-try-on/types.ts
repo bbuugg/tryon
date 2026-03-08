@@ -230,3 +230,28 @@ export type TryOnTaskListResponse = {
   page: number
   pageSize: number
 }
+
+export type TryOnWalletChangeType = "register_bonus" | "task_deduct" | "task_refund" | "admin_adjust"
+
+export type TryOnWalletDirection = "credit" | "debit"
+
+export type TryOnWalletBizType = "register_bonus" | "try_on_task" | "admin_adjust"
+
+export type TryOnWalletLedgerItem = {
+  orderNo: string
+  changeType: TryOnWalletChangeType
+  direction: TryOnWalletDirection
+  amount: number
+  balanceBefore: number
+  balanceAfter: number
+  bizType: TryOnWalletBizType
+  bizId: string
+  createdAt: string
+}
+
+export type TryOnWalletLedgerListResponse = {
+  list: TryOnWalletLedgerItem[]
+  total: number
+  page: number
+  pageSize: number
+}

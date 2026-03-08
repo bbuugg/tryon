@@ -11,6 +11,7 @@ import type {
   TryOnTaskStatus,
   TryOnTaskDetail,
   TryOnUserManageItem,
+  TryOnWalletLedgerListResponse,
 } from "../types"
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? ""
@@ -300,6 +301,10 @@ export async function getTryOnTaskList(page = 1, pageSize = 5) {
 
 export async function getPublicTryOnTaskList(page = 1, pageSize = 6) {
 	return request<TryOnTaskListResponse>(`/api/try-on/task/public/list?page=${page}&pageSize=${pageSize}`)
+}
+
+export async function getMyWalletLedgerList(page = 1, pageSize = 10) {
+	return request<TryOnWalletLedgerListResponse>(`/api/try-on/wallet/ledger/my/list?page=${page}&pageSize=${pageSize}`)
 }
 
 export function resolveTryOnFileUrl(fileUrl: string) {

@@ -35,6 +35,8 @@ var (
 			s.BindMiddleware("/api/try-on/model/manage/delete", middleware.RequireRoot)
 			s.BindMiddleware("/api/try-on/user/manage/list", middleware.RequireRoot)
 			s.BindMiddleware("/api/try-on/user/manage/disable", middleware.RequireRoot)
+			s.BindMiddleware("/api/try-on/user/manage/points/update", middleware.RequireRoot)
+			s.BindMiddleware("/api/try-on/wallet/ledger/my/list", middleware.RequireLogin)
 			s.BindMiddleware("/api/try-on/task/manage/list", middleware.RequireRoot)
 			s.BindMiddleware("/api/try-on/task/manage/delete", middleware.RequireRoot)
 			s.Group("/", func(group *ghttp.RouterGroup) {

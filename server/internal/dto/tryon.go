@@ -157,6 +157,31 @@ type TryOnUpdateUserPointsOutput struct {
 	Points   int64
 }
 
+type TryOnWalletLedgerListInput struct {
+	UserUuid string
+	Page     int
+	PageSize int
+}
+
+type TryOnWalletLedgerListOutput struct {
+	List     []*TryOnWalletLedgerItemOutput
+	Total    int
+	Page     int
+	PageSize int
+}
+
+type TryOnWalletLedgerItemOutput struct {
+	OrderNo       string
+	ChangeType    string
+	Direction     string
+	Amount        int64
+	BalanceBefore int64
+	BalanceAfter  int64
+	BizType       string
+	BizId         string
+	CreatedAt     string
+}
+
 type TryOnTaskManageListInput struct {
 	Status   string
 	Search   string

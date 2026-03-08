@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/card"
 import { SessionProvider } from "@/features/auth/store/session-store"
 import { HomePage } from "@/features/home"
+import { MePage } from "@/features/profile"
 import { SystemSettingsPage } from "@/features/settings/pages/system-settings-page"
 import { VirtualTryOnPage } from "@/features/virtual-try-on"
 
@@ -22,6 +23,7 @@ function App() {
         <Routes>
           <Route element={<AppShellLayout />}>
             <Route index element={<HomePage />} />
+            <Route path="/me" element={<MePage />} />
             <Route path="/try-on" element={<VirtualTryOnPage />} />
             <Route path="/try-on/:taskNo" element={<VirtualTryOnPage />} />
             <Route path="/settings" element={<Navigate to="/settings/models" replace />} />

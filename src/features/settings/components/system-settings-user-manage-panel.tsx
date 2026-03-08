@@ -22,6 +22,11 @@ function getUserFallback(user: Pick<TryOnUserManageItem, "name" | "email">) {
 }
 
 const PAGE_SIZE = 12
+const ROOT_USER_EMAIL = "chengyao0320@foxmail.com"
+
+function isRootUserEmail(email: string) {
+  return email.trim().toLowerCase() === ROOT_USER_EMAIL.toLowerCase()
+}
 
 export function SystemSettingsUserManagePanel() {
   const [users, setUsers] = useState<TryOnUserManageItem[]>([])
@@ -176,6 +181,10 @@ export function SystemSettingsUserManagePanel() {
           {users.length > 0 ? (
             <div className="overflow-hidden rounded-2xl border border-border/60 bg-background/80">
               {users.map((user, index) => (
+                (() => {
+                  const isRootUser = isRootUserEmail(user.email)
+
+                  return (
                 <div
                   key={user.uuid}
                   className={cn(
@@ -191,6 +200,12 @@ export function SystemSettingsUserManagePanel() {
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate text-sm font-semibold text-foreground">{user.name || "未命名用户"}</p>
+                        {isRootUser ? (
+                          <Badge className="bg-emerald-500/10 text-emerald-600">
+                            <ShieldCheck className="size-3.5" />
+                            Root
+                          </Badge>
+                        ) : null}
                         <Badge className={user.isDisabled ? "bg-destructive/10 text-destructive" : "bg-emerald-500/10 text-emerald-600"}>
                           {user.isDisabled ? <Ban className="size-3.5" /> : <ShieldCheck className="size-3.5" />}
                           {user.isDisabled ? "已禁用" : "已启用"}
@@ -224,15 +239,23 @@ export function SystemSettingsUserManagePanel() {
                     </Button>
                     <Button
                       type="button"
-                      variant={user.isDisabled ? "outline" : "destructive"}
+                      variant={isRootUser || user.isDisabled ? "outline" : "destructive"}
                       className="rounded-xl"
-                      onClick={() => setPendingUser(user)}
+                      onClick={() => {
+                        if (isRootUser) {
+                          return
+                        }
+                        setPendingUser(user)
+                      }}
+                      disabled={isRootUser}
                     >
-                      {user.isDisabled ? <ShieldCheck className="size-4" /> : <Ban className="size-4" />}
-                      {user.isDisabled ? "启用用户" : "禁用用户"}
+                      {isRootUser ? <ShieldCheck className="size-4" /> : user.isDisabled ? <ShieldCheck className="size-4" /> : <Ban className="size-4" />}
+                      {isRootUser ? "Root 不可禁用" : user.isDisabled ? "启用用户" : "禁用用户"}
                     </Button>
                   </div>
                 </div>
+                  )
+                })()
               ))}
             </div>
           ) : null}

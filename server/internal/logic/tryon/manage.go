@@ -640,6 +640,72 @@ func (s *sTryOn) UpdateUserPoints(ctx context.Context, in dto.TryOnUpdateUserPoi
 	return &dto.TryOnUpdateUserPointsOutput{UserUuid: in.UserUuid, Points: in.Points}, nil
 }
 
+func (s *sTryOn) GetMyWalletLedgerList(ctx context.Context, in dto.TryOnWalletLedgerListInput) (out *dto.TryOnWalletLedgerListOutput, err error) {
+	in.UserUuid = strings.TrimSpace(in.UserUuid)
+	if in.UserUuid == "" {
+		return nil, gerror.New("用户UUID不能为空")
+	}
+
+	page := in.Page
+	if page <= 0 {
+		page = 1
+	}
+	pageSize := in.PageSize
+	if pageSize <= 0 {
+		pageSize = 10
+	}
+	if pageSize > 50 {
+		pageSize = 50
+	}
+
+	ledgerCols := dao.WalletLedger.Columns()
+	buildLedgerQuery := func() *gdb.Model {
+		return dao.WalletLedger.Ctx(ctx).
+			Where(ledgerCols.UserId, in.UserUuid).
+			Where(fmt.Sprintf("%s IS NULL", ledgerCols.DeletedAt))
+	}
+
+	total, err := buildLedgerQuery().Count()
+	if err != nil {
+		return nil, err
+	}
+
+	var ledgers []*entity.WalletLedger
+	err = buildLedgerQuery().
+		OrderDesc(ledgerCols.CreatedAt).
+		OrderDesc(ledgerCols.Id).
+		Page(page, pageSize).
+		Scan(&ledgers)
+	if err != nil {
+		return nil, err
+	}
+
+	list := make([]*dto.TryOnWalletLedgerItemOutput, 0, len(ledgers))
+	for _, item := range ledgers {
+		if item == nil {
+			continue
+		}
+		list = append(list, &dto.TryOnWalletLedgerItemOutput{
+			OrderNo:       item.OrderNo,
+			ChangeType:    item.ChangeType,
+			Direction:     item.Direction,
+			Amount:        item.Amount,
+			BalanceBefore: item.BalanceBefore,
+			BalanceAfter:  item.BalanceAfter,
+			BizType:       item.BizType,
+			BizId:         item.BizId,
+			CreatedAt:     formatTime(item.CreatedAt),
+		})
+	}
+
+	return &dto.TryOnWalletLedgerListOutput{
+		List:     list,
+		Total:    total,
+		Page:     page,
+		PageSize: pageSize,
+	}, nil
+}
+
 func (s *sTryOn) GetTaskManageList(ctx context.Context, in dto.TryOnTaskManageListInput) (out *dto.TryOnTaskManageListOutput, err error) {
 	page := in.Page
 	if page <= 0 {

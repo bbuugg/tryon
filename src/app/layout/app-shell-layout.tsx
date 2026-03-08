@@ -19,6 +19,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -245,6 +246,10 @@ export function AppShellLayout() {
                             </p>
                           </div>
                         </DropdownMenuLabel>
+                        <DropdownMenuItem onSelect={() => navigate("/me")}>
+                          <UserRound className="size-4" />
+                          我的
+                        </DropdownMenuItem>
                         {isRoot ? (
                           <>
                             <DropdownMenuItem onSelect={() => navigate("/settings/models")}>
@@ -253,6 +258,7 @@ export function AppShellLayout() {
                             </DropdownMenuItem>
                           </>
                         ) : null}
+                        <DropdownMenuSeparator />
                         <DropdownMenuItem
                           variant="destructive"
                           onSelect={() =>

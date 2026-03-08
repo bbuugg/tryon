@@ -268,6 +268,19 @@ type GetTaskListRes struct {
 	PageSize int                  `json:"pageSize"`
 }
 
+type GetMyWalletLedgerListReq struct {
+	g.Meta   `path:"/api/try-on/wallet/ledger/my/list" tags:"TryOn" method:"get" summary:"分页查询当前登录用户积分流水"`
+	Page     int `json:"page" dc:"页码，默认1"`
+	PageSize int `json:"pageSize" dc:"分页大小，默认10"`
+}
+
+type GetMyWalletLedgerListRes struct {
+	List     []*TryOnWalletLedgerItemDTO `json:"list"`
+	Total    int                         `json:"total"`
+	Page     int                         `json:"page"`
+	PageSize int                         `json:"pageSize"`
+}
+
 type CallbackTaskReq struct {
 	g.Meta          `path:"/api/try-on/task/callback" tags:"TryOn" method:"post" summary:"回写AI试衣任务结果"`
 	TaskId          int64  `json:"taskId" v:"required#任务ID不能为空" dc:"任务ID"`
@@ -338,6 +351,18 @@ type TryOnUserManageItemDTO struct {
 	TaskCount  int    `json:"taskCount"`
 	CreatedAt  string `json:"createdAt"`
 	UpdatedAt  string `json:"updatedAt"`
+}
+
+type TryOnWalletLedgerItemDTO struct {
+	OrderNo       string `json:"orderNo"`
+	ChangeType    string `json:"changeType"`
+	Direction     string `json:"direction"`
+	Amount        int64  `json:"amount"`
+	BalanceBefore int64  `json:"balanceBefore"`
+	BalanceAfter  int64  `json:"balanceAfter"`
+	BizType       string `json:"bizType"`
+	BizId         string `json:"bizId"`
+	CreatedAt     string `json:"createdAt"`
 }
 
 type TryOnTaskManageUserDTO struct {
