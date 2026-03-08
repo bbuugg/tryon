@@ -11,7 +11,9 @@ import (
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
+	"github.com/google/uuid"
 
+	"server/internal/consts"
 	"server/internal/dao"
 	"server/internal/model/entity"
 	"server/utility/authctx"
@@ -375,6 +377,7 @@ func (s *sTryOn) GetUserManageList(ctx context.Context, in dto.TryOnUserManageLi
 
 	userCols := dao.Users.Columns()
 	taskCols := dao.AiTryOnTask.Columns()
+	walletCols := dao.WalletAccounts.Columns()
 
 	buildUserManageQuery := func() *gdb.Model {
 		query := dao.Users.Ctx(ctx).
@@ -440,6 +443,30 @@ func (s *sTryOn) GetUserManageList(ctx context.Context, in dto.TryOnUserManageLi
 		taskCountMap[item.UserId] = item.TaskCount
 	}
 
+	type walletBalanceRow struct {
+		UserId  string `json:"user_id"`
+		Balance int64  `json:"balance"`
+	}
+	var walletBalances []*walletBalanceRow
+	if len(userUuids) > 0 {
+		err = dao.WalletAccounts.Ctx(ctx).
+			Fields(fmt.Sprintf("%s AS user_id", walletCols.UserId), walletCols.Balance).
+			Where(fmt.Sprintf("%s IS NULL", walletCols.DeletedAt)).
+			WhereIn(walletCols.UserId, userUuids).
+			Scan(&walletBalances)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	pointsMap := make(map[string]int64, len(walletBalances))
+	for _, item := range walletBalances {
+		if item == nil {
+			continue
+		}
+		pointsMap[item.UserId] = item.Balance
+	}
+
 	list := make([]*dto.TryOnUserManageItemOutput, 0, len(users))
 	for _, item := range users {
 		if item == nil {
@@ -451,6 +478,7 @@ func (s *sTryOn) GetUserManageList(ctx context.Context, in dto.TryOnUserManageLi
 			Email:      item.Email,
 			Avatar:     item.Avatar,
 			IsDisabled: item.IsDisabled > 0,
+			Points:     pointsMap[item.Uuid],
 			TaskCount:  taskCountMap[item.Uuid],
 			CreatedAt:  formatTime(item.CreatedAt),
 			UpdatedAt:  formatTime(item.UpdatedAt),
@@ -503,6 +531,113 @@ func (s *sTryOn) UpdateUserDisabled(ctx context.Context, in dto.TryOnUpdateUserD
 	}
 
 	return &dto.TryOnUpdateUserDisabledOutput{UserUuid: in.UserUuid, IsDisabled: in.IsDisabled > 0}, nil
+}
+
+func (s *sTryOn) UpdateUserPoints(ctx context.Context, in dto.TryOnUpdateUserPointsInput) (out *dto.TryOnUpdateUserPointsOutput, err error) {
+	in.UserUuid = strings.TrimSpace(in.UserUuid)
+	if in.UserUuid == "" {
+		return nil, gerror.New("用户UUID不能为空")
+	}
+	if in.Points < 0 {
+		return nil, gerror.New("积分不能小于0")
+	}
+
+	userCols := dao.Users.Columns()
+	var user entity.Users
+	err = dao.Users.Ctx(ctx).
+		Where(userCols.Uuid, in.UserUuid).
+		Where(fmt.Sprintf("%s IS NULL", userCols.DeletedAt)).
+		Limit(1).
+		Scan(&user)
+	if err != nil {
+		return nil, err
+	}
+	if user.Id == 0 {
+		return nil, gerror.New("用户不存在")
+	}
+
+	now := gtime.Now()
+	operatorUuid := authctx.GetUserUuid(ctx)
+	walletCols := dao.WalletAccounts.Columns()
+	ledgerCols := dao.WalletLedger.Columns()
+
+	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		_, err = tx.Model(dao.WalletAccounts.Table()).InsertIgnore(g.Map{
+			walletCols.UserId:    in.UserUuid,
+			walletCols.Balance:   0,
+			walletCols.CreatedAt: now,
+			walletCols.UpdatedAt: now,
+		})
+		if err != nil {
+			return err
+		}
+
+		type walletRow struct {
+			Balance int64 `json:"balance"`
+		}
+		var wallet *walletRow
+		if err = tx.Model(dao.WalletAccounts.Table()).
+			Where(walletCols.UserId, in.UserUuid).
+			Where(fmt.Sprintf("%s IS NULL", walletCols.DeletedAt)).
+			LockUpdate().
+			Fields(walletCols.Balance).
+			Limit(1).
+			Scan(&wallet); err != nil {
+			return err
+		}
+		if wallet == nil {
+			return gerror.New("用户钱包不存在")
+		}
+
+		balanceBefore := wallet.Balance
+		balanceAfter := in.Points
+		delta := balanceAfter - balanceBefore
+		if delta == 0 {
+			return nil
+		}
+
+		if delta > 0 {
+			_, err = tx.Model(dao.WalletAccounts.Table()).
+				Where(walletCols.UserId, in.UserUuid).
+				Where(fmt.Sprintf("%s IS NULL", walletCols.DeletedAt)).
+				Increment(walletCols.Balance, delta)
+		} else {
+			_, err = tx.Model(dao.WalletAccounts.Table()).
+				Where(walletCols.UserId, in.UserUuid).
+				Where(fmt.Sprintf("%s IS NULL", walletCols.DeletedAt)).
+				Decrement(walletCols.Balance, -delta)
+		}
+		if err != nil {
+			return err
+		}
+
+		direction := consts.WalletDirectionCredit
+		amount := delta
+		if delta < 0 {
+			direction = consts.WalletDirectionDebit
+			amount = -delta
+		}
+
+		_, err = tx.Model(dao.WalletLedger.Table()).Insert(g.Map{
+			ledgerCols.OrderNo:       uuid.Must(uuid.NewV7()).String(),
+			ledgerCols.UserId:        in.UserUuid,
+			ledgerCols.ChangeType:    consts.WalletChangeTypeAdminAdjust,
+			ledgerCols.Direction:     direction,
+			ledgerCols.Amount:        amount,
+			ledgerCols.BalanceBefore: balanceBefore,
+			ledgerCols.BalanceAfter:  balanceAfter,
+			ledgerCols.BizType:       consts.WalletBizTypeAdminAdjust,
+			ledgerCols.BizId:         operatorUuid,
+			ledgerCols.CreatedAt:     now,
+			ledgerCols.UpdatedAt:     now,
+		})
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.TryOnUpdateUserPointsOutput{UserUuid: in.UserUuid, Points: in.Points}, nil
 }
 
 func (s *sTryOn) GetTaskManageList(ctx context.Context, in dto.TryOnTaskManageListInput) (out *dto.TryOnTaskManageListOutput, err error) {

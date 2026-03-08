@@ -114,6 +114,17 @@ type UpdateUserDisabledRes struct {
 	IsDisabled bool   `json:"isDisabled"`
 }
 
+type UpdateUserPointsReq struct {
+	g.Meta   `path:"/api/try-on/user/manage/points/update" tags:"TryOn" method:"post" summary:"更新用户积分"`
+	UserUuid string `json:"userUuid" v:"required#用户UUID不能为空" dc:"用户 UUID"`
+	Points   int64  `json:"points" dc:"修改后的积分余额，必须大于等于0"`
+}
+
+type UpdateUserPointsRes struct {
+	UserUuid string `json:"userUuid"`
+	Points   int64  `json:"points"`
+}
+
 type GetTaskManageListReq struct {
 	g.Meta   `path:"/api/try-on/task/manage/list" tags:"TryOn" method:"get" summary:"分页查询管理端试衣任务"`
 	Status   string `json:"status" dc:"任务状态过滤"`
@@ -323,6 +334,7 @@ type TryOnUserManageItemDTO struct {
 	Email      string `json:"email"`
 	Avatar     string `json:"avatar"`
 	IsDisabled bool   `json:"isDisabled"`
+	Points     int64  `json:"points"`
 	TaskCount  int    `json:"taskCount"`
 	CreatedAt  string `json:"createdAt"`
 	UpdatedAt  string `json:"updatedAt"`

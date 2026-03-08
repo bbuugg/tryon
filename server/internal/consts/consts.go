@@ -19,12 +19,14 @@ const (
 	WalletChangeTypeRegisterBonus = "register_bonus"
 	WalletChangeTypeTaskDeduct    = "task_deduct"
 	WalletChangeTypeTaskRefund    = "task_refund"
+	WalletChangeTypeAdminAdjust   = "admin_adjust"
 
 	WalletDirectionCredit = "credit"
 	WalletDirectionDebit  = "debit"
 
 	WalletBizTypeRegisterBonus = "register_bonus"
 	WalletBizTypeTryOnTask     = "try_on_task"
+	WalletBizTypeAdminAdjust   = "admin_adjust"
 )
 
 // WalletTaskCostAmount is the number of points consumed per try-on task.

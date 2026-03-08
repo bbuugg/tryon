@@ -16,6 +16,7 @@ type ITryOn interface {
 	DeleteModel(ctx context.Context, in dto.TryOnModelDeleteInput) (out *dto.TryOnModelDeleteOutput, err error)
 	GetUserManageList(ctx context.Context, in dto.TryOnUserManageListInput) (out *dto.TryOnUserManageListOutput, err error)
 	UpdateUserDisabled(ctx context.Context, in dto.TryOnUpdateUserDisabledInput) (out *dto.TryOnUpdateUserDisabledOutput, err error)
+	UpdateUserPoints(ctx context.Context, in dto.TryOnUpdateUserPointsInput) (out *dto.TryOnUpdateUserPointsOutput, err error)
 	GetTaskManageList(ctx context.Context, in dto.TryOnTaskManageListInput) (out *dto.TryOnTaskManageListOutput, err error)
 	DeleteManageTask(ctx context.Context, in dto.TryOnTaskManageDeleteInput) (out *dto.TryOnTaskManageDeleteOutput, err error)
 	CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (out *dto.TryOnTaskCreateOutput, err error)

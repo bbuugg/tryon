@@ -131,6 +131,7 @@ type TryOnUserManageItemOutput struct {
 	Email      string
 	Avatar     string
 	IsDisabled bool
+	Points     int64
 	TaskCount  int
 	CreatedAt  string
 	UpdatedAt  string
@@ -144,6 +145,16 @@ type TryOnUpdateUserDisabledInput struct {
 type TryOnUpdateUserDisabledOutput struct {
 	UserUuid   string
 	IsDisabled bool
+}
+
+type TryOnUpdateUserPointsInput struct {
+	UserUuid string
+	Points   int64
+}
+
+type TryOnUpdateUserPointsOutput struct {
+	UserUuid string
+	Points   int64
 }
 
 type TryOnTaskManageListInput struct {

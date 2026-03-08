@@ -74,6 +74,16 @@ type UpdateUserDisabledResponse = {
   isDisabled: boolean
 }
 
+type UpdateUserPointsPayload = {
+  userUuid: string
+  points: number
+}
+
+type UpdateUserPointsResponse = {
+  userUuid: string
+  points: number
+}
+
 type TaskManageListResponse = {
   list: TryOnTaskManageItem[]
   total: number
@@ -167,6 +177,16 @@ export async function getTryOnUserManageList(page = 1, pageSize = 12, search?: s
 
 export async function updateTryOnUserDisabled(payload: UpdateUserDisabledPayload) {
   return request<UpdateUserDisabledResponse>("/api/try-on/user/manage/disable", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateTryOnUserPoints(payload: UpdateUserPointsPayload) {
+  return request<UpdateUserPointsResponse>("/api/try-on/user/manage/points/update", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

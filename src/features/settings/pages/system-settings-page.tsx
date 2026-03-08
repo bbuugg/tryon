@@ -25,11 +25,11 @@ const settingsMenuItems = [
   {
     key: "users",
     title: "用户管理",
-    description: "查看用户信息、生成记录数量与启禁用状态",
+    description: "查看用户信息、积分、生成记录数量与启禁用状态",
     href: "/settings/users",
     icon: UserRound,
     panelTitle: "用户管理",
-    panelDescription: "查看用户基本信息、生成记录数量，并支持启用 / 禁用账号状态。",
+    panelDescription: "查看用户基本信息、积分、生成记录数量，并支持启用 / 禁用账号状态。",
   },
   {
     key: "tasks",

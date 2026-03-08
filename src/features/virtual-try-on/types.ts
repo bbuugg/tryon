@@ -95,6 +95,7 @@ export type TryOnUserManageItem = {
   email: string
   avatar: string
   isDisabled: boolean
+  points: number
   taskCount: number
   createdAt: string
   updatedAt: string

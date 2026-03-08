@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { Ban, LoaderCircle, RefreshCw, ShieldCheck } from "lucide-react"
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react"
+import { Ban, Coins, LoaderCircle, RefreshCw, ShieldCheck } from "lucide-react"
 import { toast } from "sonner"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
-import { getTryOnUserManageList, updateTryOnUserDisabled } from "@/features/virtual-try-on/api/try-on"
+import { getTryOnUserManageList, updateTryOnUserDisabled, updateTryOnUserPoints } from "@/features/virtual-try-on/api/try-on"
 import type { TryOnUserManageItem } from "@/features/virtual-try-on/types"
 import { cn } from "@/lib/utils"
 
@@ -30,7 +30,11 @@ export function SystemSettingsUserManagePanel() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pendingUser, setPendingUser] = useState<TryOnUserManageItem | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [editingPointsUser, setEditingPointsUser] = useState<TryOnUserManageItem | null>(null)
+  const [pointsValue, setPointsValue] = useState("")
+  const [pointsError, setPointsError] = useState<string | null>(null)
+  const [isToggleSubmitting, setIsToggleSubmitting] = useState(false)
+  const [isPointsSubmitting, setIsPointsSubmitting] = useState(false)
 
   const totalPages = useMemo(() => Math.max(1, Math.ceil(pagination.total / Math.max(pagination.pageSize, 1))), [pagination.pageSize, pagination.total])
   const disabledCount = useMemo(() => users.filter((item) => item.isDisabled).length, [users])
@@ -72,7 +76,7 @@ export function SystemSettingsUserManagePanel() {
       return
     }
 
-    setIsSubmitting(true)
+    setIsToggleSubmitting(true)
 
     try {
       await updateTryOnUserDisabled({
@@ -89,7 +93,48 @@ export function SystemSettingsUserManagePanel() {
       toast.error(message)
       setError(message)
     } finally {
-      setIsSubmitting(false)
+      setIsToggleSubmitting(false)
+    }
+  }
+
+  const openPointsDialog = (user: TryOnUserManageItem) => {
+    setEditingPointsUser(user)
+    setPointsValue(String(user.points))
+    setPointsError(null)
+  }
+
+  const handleSubmitPoints = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    if (!editingPointsUser) {
+      return
+    }
+
+    const nextPoints = Number(pointsValue)
+    if (!Number.isInteger(nextPoints) || nextPoints < 0) {
+      setPointsError("请输入大于等于 0 的整数积分")
+      return
+    }
+
+    setIsPointsSubmitting(true)
+    setPointsError(null)
+
+    try {
+      const response = await updateTryOnUserPoints({
+        userUuid: editingPointsUser.uuid,
+        points: nextPoints,
+      })
+
+      toast.success(`用户积分已更新为 ${response.points}`)
+      setEditingPointsUser(null)
+      await loadUsers(pagination.page, searchKeyword)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "更新用户积分失败，请稍后重试"
+      toast.error(message)
+      setPointsError(message)
+      setError(message)
+    } finally {
+      setIsPointsSubmitting(false)
     }
   }
 
@@ -99,7 +144,7 @@ export function SystemSettingsUserManagePanel() {
         <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>用户列表</CardTitle>
-            <CardDescription>共 {pagination.total} 个用户，支持按姓名 / 邮箱搜索并分页管理；当前页禁用 {disabledCount} 个用户。</CardDescription>
+            <CardDescription>共 {pagination.total} 个用户，支持按姓名 / 邮箱搜索、查看积分并分页管理；当前页禁用 {disabledCount} 个用户。</CardDescription>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <Input
@@ -150,6 +195,10 @@ export function SystemSettingsUserManagePanel() {
                           {user.isDisabled ? <Ban className="size-3.5" /> : <ShieldCheck className="size-3.5" />}
                           {user.isDisabled ? "已禁用" : "已启用"}
                         </Badge>
+                        <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-300">
+                          <Coins className="size-3.5" />
+                          积分 {user.points}
+                        </Badge>
                         <Badge variant="secondary">生成记录 {user.taskCount}</Badge>
                       </div>
                       <p className="truncate text-sm text-muted-foreground">{user.email || "未提供邮箱"}</p>
@@ -168,7 +217,11 @@ export function SystemSettingsUserManagePanel() {
                     </div>
                   </div>
 
-                  <div className="flex justify-end lg:w-[120px] lg:flex-none">
+                  <div className="flex flex-wrap justify-end gap-2 lg:w-[240px] lg:flex-none">
+                    <Button type="button" variant="outline" className="rounded-xl" onClick={() => openPointsDialog(user)}>
+                      <Coins className="size-4" />
+                      修改积分
+                    </Button>
                     <Button
                       type="button"
                       variant={user.isDisabled ? "outline" : "destructive"}
@@ -199,8 +252,8 @@ export function SystemSettingsUserManagePanel() {
         </CardFooter>
       </Card>
 
-      <Dialog open={!!pendingUser} onOpenChange={(open) => (!open && !isSubmitting ? setPendingUser(null) : undefined)}>
-        <DialogContent className="max-w-md" showCloseButton={!isSubmitting}>
+      <Dialog open={!!pendingUser} onOpenChange={(open) => (!open && !isToggleSubmitting ? setPendingUser(null) : undefined)}>
+        <DialogContent className="max-w-md" showCloseButton={!isToggleSubmitting}>
           <DialogHeader>
             <DialogTitle>{pendingUser?.isDisabled ? "确认启用该用户？" : "确认禁用该用户？"}</DialogTitle>
             <DialogDescription>
@@ -210,12 +263,58 @@ export function SystemSettingsUserManagePanel() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setPendingUser(null)} disabled={isSubmitting}>
+            <Button type="button" variant="outline" onClick={() => setPendingUser(null)} disabled={isToggleSubmitting}>
               取消
             </Button>
-            <Button type="button" variant={pendingUser?.isDisabled ? "default" : "destructive"} onClick={() => void handleConfirmToggle()} disabled={isSubmitting}>
-              {isSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : pendingUser?.isDisabled ? <ShieldCheck className="size-4" /> : <Ban className="size-4" />}
+            <Button type="button" variant={pendingUser?.isDisabled ? "default" : "destructive"} onClick={() => void handleConfirmToggle()} disabled={isToggleSubmitting}>
+              {isToggleSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : pendingUser?.isDisabled ? <ShieldCheck className="size-4" /> : <Ban className="size-4" />}
               {pendingUser?.isDisabled ? "确认启用" : "确认禁用"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editingPointsUser} onOpenChange={(open) => (!open && !isPointsSubmitting ? setEditingPointsUser(null) : undefined)}>
+        <DialogContent className="max-w-md" showCloseButton={!isPointsSubmitting}>
+          <DialogHeader>
+            <DialogTitle>修改用户积分</DialogTitle>
+            <DialogDescription>
+              {editingPointsUser
+                ? `当前正在修改 ${editingPointsUser.name || editingPointsUser.email || "该用户"} 的积分余额。保存后会立即生效，并写入积分流水。`
+                : "请输入新的积分余额。"}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form id="user-points-form" className="space-y-4" onSubmit={handleSubmitPoints}>
+            <div className="rounded-2xl bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+              <p>当前积分：{editingPointsUser?.points ?? 0}</p>
+              <p className="mt-1 truncate">用户：{editingPointsUser?.name || editingPointsUser?.email || editingPointsUser?.uuid || "—"}</p>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-foreground">新的积分余额</p>
+              <Input
+                type="number"
+                min={0}
+                step={1}
+                inputMode="numeric"
+                value={pointsValue}
+                onChange={(event) => setPointsValue(event.target.value)}
+                placeholder="请输入大于等于 0 的整数"
+                className="h-10 rounded-xl"
+                disabled={isPointsSubmitting}
+              />
+              {pointsError ? <p className="text-sm text-destructive">{pointsError}</p> : null}
+            </div>
+          </form>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setEditingPointsUser(null)} disabled={isPointsSubmitting}>
+              取消
+            </Button>
+            <Button type="submit" form="user-points-form" className="rounded-xl" disabled={isPointsSubmitting}>
+              {isPointsSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : <Coins className="size-4" />}
+              保存积分
             </Button>
           </DialogFooter>
         </DialogContent>

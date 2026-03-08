@@ -27,6 +27,7 @@ func (c *ControllerV1) GetUserManageList(ctx context.Context, req *v1.GetUserMan
 			Email:      item.Email,
 			Avatar:     item.Avatar,
 			IsDisabled: item.IsDisabled,
+			Points:     item.Points,
 			TaskCount:  item.TaskCount,
 			CreatedAt:  item.CreatedAt,
 			UpdatedAt:  item.UpdatedAt,
@@ -51,6 +52,18 @@ func (c *ControllerV1) UpdateUserDisabled(ctx context.Context, req *v1.UpdateUse
 	}
 
 	return &v1.UpdateUserDisabledRes{UserUuid: out.UserUuid, IsDisabled: out.IsDisabled}, nil
+}
+
+func (c *ControllerV1) UpdateUserPoints(ctx context.Context, req *v1.UpdateUserPointsReq) (res *v1.UpdateUserPointsRes, err error) {
+	out, err := service.TryOn().UpdateUserPoints(ctx, dto.TryOnUpdateUserPointsInput{
+		UserUuid: strings.TrimSpace(req.UserUuid),
+		Points:   req.Points,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &v1.UpdateUserPointsRes{UserUuid: out.UserUuid, Points: out.Points}, nil
 }
 
 func (c *ControllerV1) GetTaskManageList(ctx context.Context, req *v1.GetTaskManageListReq) (res *v1.GetTaskManageListRes, err error) {
