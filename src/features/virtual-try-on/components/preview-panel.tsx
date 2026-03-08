@@ -159,10 +159,6 @@ export function PreviewPanel({
                       <ZoomIn className="size-3.5" />
                       点击预览
                     </div>
-                    <div className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white shadow-sm backdrop-blur-sm">
-                      <RotateCw className="size-3.5" />
-                      支持缩放旋转
-                    </div>
                     {/* Overlay for summary when result exists */}
                     {preview.summary && (
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-4 pt-10">
