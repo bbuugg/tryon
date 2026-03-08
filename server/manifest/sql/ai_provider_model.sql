@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS `ai_provider` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_provider_key` (`provider_key`),
   KEY `idx_status_sort` (`status`, `sort`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI服务商表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI服务商表';
 
 CREATE TABLE IF NOT EXISTS `ai_model` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS `ai_model` (
   UNIQUE KEY `uk_provider_model` (`provider_id`, `model_key`),
   KEY `idx_provider_status_sort` (`provider_id`, `status`, `sort`),
   KEY `idx_capability` (`capability`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI模型表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI模型表';
 
 INSERT INTO `ai_provider` (
   `provider_key`,

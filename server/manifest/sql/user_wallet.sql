@@ -1,13 +1,15 @@
-CREATE TABLE IF NOT EXISTS `users` (
-  `uuid`       VARCHAR(36)  NOT NULL                        COMMENT '用户 UUID（来自 Passport）',
-  `name`       VARCHAR(64)  NOT NULL DEFAULT ''             COMMENT '用户姓名',
-  `email`      VARCHAR(128) NOT NULL DEFAULT ''             COMMENT '邮箱',
-  `avatar`     VARCHAR(500) NOT NULL DEFAULT ''             COMMENT '头像地址',
-  `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `updated_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`uuid`),
-  KEY `idx_email` (`email`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
+CREATE TABLE `users` (
+ `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+ `uuid` varchar(36) NOT NULL COMMENT '用户 UUID（来自 Passport）',
+ `name` varchar(64) NOT NULL DEFAULT '' COMMENT '用户姓名',
+ `email` varchar(128) NOT NULL DEFAULT '' COMMENT '邮箱',
+ `avatar` varchar(500) NOT NULL DEFAULT '' COMMENT '头像地址',
+ `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+ `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+ PRIMARY KEY (`id`) USING BTREE,
+ UNIQUE KEY `uuid` (`uuid`) USING BTREE,
+ KEY `idx_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
 
 CREATE TABLE IF NOT EXISTS `wallet_accounts` (
   `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT     COMMENT '主键ID',
@@ -17,7 +19,7 @@ CREATE TABLE IF NOT EXISTS `wallet_accounts` (
   `updated_at` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_user_id` (`user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户钱包账户表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户钱包账户表';
 
 CREATE TABLE IF NOT EXISTS `wallet_ledger` (
   `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
@@ -36,5 +38,5 @@ CREATE TABLE IF NOT EXISTS `wallet_ledger` (
   UNIQUE KEY `uk_order_no` (`order_no`),
   KEY `idx_user_id` (`user_id`),
   KEY `idx_user_change_type` (`user_id`, `change_type`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='钱包流水账本表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='钱包流水账本表';
 
