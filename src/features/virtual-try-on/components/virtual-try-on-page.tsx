@@ -43,6 +43,10 @@ const genericTaskSyncRetryMessage = "任务状态同步中，正在自动重试�
 const disabledAccountMessage = "当前账号已被禁用，如有需要请联系管理员。"
 const sharedTaskUnavailableMessage = "分享内容不存在或未公开。"
 
+function shouldPollTaskStatus(status: TryOnTaskDetail["status"]) {
+    return status === "pending" || status === "processing"
+}
+
 const initialFormState: TryOnFormState = {
     prompt: defaultPreset.prompt,
     providerKey: "",
@@ -594,6 +598,10 @@ export function VirtualTryOnPage() {
 
             applyTaskDetailToForm(detail)
             applyTaskDetailToPreview(detail)
+
+            if (isLoggedIn && !isDisabled && shouldPollTaskStatus(detail.status)) {
+                schedulePoll(detail.taskNo)
+            }
         } catch (error) {
             const publicMessage = getPublicFailureMessage(
                 getErrorMessage(error),
