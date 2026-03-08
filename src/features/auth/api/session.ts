@@ -18,7 +18,12 @@ export type CurrentSessionResponse = {
   loggedIn: boolean
   isRoot: boolean
   isDisabled: boolean
+  hasAcceptedAgreement: boolean
   user?: SessionUser | null
+}
+
+type AcceptAgreementResponse = {
+  hasAcceptedAgreement: boolean
 }
 
 function buildUrl(path: string) {
@@ -49,4 +54,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export async function getCurrentSession() {
 	return request<CurrentSessionResponse>("/api/passport/me")
+}
+
+export async function acceptAgreement() {
+  return request<AcceptAgreementResponse>("/api/passport/agreement/accept", {
+    method: "POST",
+  })
 }

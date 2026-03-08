@@ -19,7 +19,7 @@ func (c *ControllerV1) CurrentUser(ctx context.Context, req *v1.CurrentUserReq) 
 	sessionVal, _ := r.Session.Get(consts.UserIdKey)
 	userUuid := strings.TrimSpace(sessionVal.String())
 	if userUuid == "" {
-		return &v1.CurrentUserRes{LoggedIn: false, IsRoot: false, IsDisabled: false}, nil
+		return &v1.CurrentUserRes{LoggedIn: false, IsRoot: false, IsDisabled: false, HasAcceptedAgreement: false}, nil
 	}
 
 	var user entity.Users
@@ -32,7 +32,7 @@ func (c *ControllerV1) CurrentUser(ctx context.Context, req *v1.CurrentUserReq) 
 		return nil, err
 	}
 	if user.Id == 0 {
-		return &v1.CurrentUserRes{LoggedIn: false, IsRoot: false, IsDisabled: false}, nil
+		return &v1.CurrentUserRes{LoggedIn: false, IsRoot: false, IsDisabled: false, HasAcceptedAgreement: false}, nil
 	}
 
 	type walletRow struct {
@@ -58,9 +58,10 @@ func (c *ControllerV1) CurrentUser(ctx context.Context, req *v1.CurrentUserReq) 
 	}
 
 	return &v1.CurrentUserRes{
-		LoggedIn:   true,
-		IsRoot:     authctx.IsRootEmail(user.Email),
-		IsDisabled: user.IsDisabled > 0,
+		LoggedIn:             true,
+		IsRoot:               authctx.IsRootEmail(user.Email),
+		IsDisabled:           user.IsDisabled > 0,
+		HasAcceptedAgreement: user.AgreementAcceptedAt != nil,
 		User: &v1.PassportCurrentUser{
 			Uuid:   resolvedUuid,
 			Name:   strings.TrimSpace(user.Name),
