@@ -25,7 +25,6 @@ type volcengineProviderConfig struct {
 }
 
 type volcengineModelConfig struct {
-	Model          string `json:"model"`
 	Size           string `json:"size"`
 	OutputFormat   string `json:"outputFormat"`
 	ResponseFormat string `json:"responseFormat"`
@@ -51,9 +50,6 @@ func (a *volcengineTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 		if err := json.Unmarshal([]byte(modelItem.ConfigJson), &mCfg); err != nil {
 			return nil, gerror.Wrap(err, "解析火山模型配置失败")
 		}
-	}
-	if mCfg.Model == "" {
-		return nil, gerror.New("Volcengine 模型名称未配置")
 	}
 
 	if mCfg.Size == "" {
@@ -92,7 +88,7 @@ func (a *volcengineTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 
 	client := arkruntime.NewClientWithApiKey(pCfg.APIKey, arkruntime.WithBaseUrl(pCfg.BaseURL))
 	generateReq := arkmodel.GenerateImagesRequest{
-		Model:          mCfg.Model,
+		Model:          modelItem.ModelKey,
 		Prompt:         buildTryOnPrompt(task),
 		Image:          []string{modelImageDataURL, garmentImageDataURL},
 		ResponseFormat: volcengine.String(responseFormat),

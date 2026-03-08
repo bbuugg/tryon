@@ -138,7 +138,7 @@ function parseInteger(value: string) {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="grid gap-1.5">
+    <label className="grid min-w-0 gap-1.5">
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
       {children}
     </label>
@@ -464,7 +464,7 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
           </DialogHeader>
 
           <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 pb-6 lg:grid-cols-2">
-            <Card className="flex min-h-0 flex-col ring-1 ring-foreground/8">
+            <Card className="min-w-0 flex min-h-0 flex-col ring-1 ring-foreground/8">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   服务商配置
@@ -476,12 +476,12 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
                 </CardTitle>
                 <CardDescription>维护 providerKey、名称、状态、排序和 JSON 扩展配置。</CardDescription>
               </CardHeader>
-              <CardContent className="min-h-0 flex-1 overflow-y-auto pr-1">
-                <form id="provider-settings-form" className="grid gap-4" onSubmit={handleSaveProvider}>
+              <CardContent className="min-w-0 min-h-0 flex-1 overflow-y-auto pr-1">
+                <form id="provider-settings-form" className="grid min-w-0 gap-4" onSubmit={handleSaveProvider}>
                   <Field label="服务商">
                     <Select value={selectedProviderId ? String(selectedProviderId) : NEW_PROVIDER_VALUE} onValueChange={handleProviderSelect}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="选择服务商" />
+                      <SelectTrigger className="min-w-0 w-full overflow-hidden">
+                        <SelectValue className="min-w-0" placeholder="选择服务商" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value={NEW_PROVIDER_VALUE}>
@@ -492,14 +492,16 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
                         </SelectItem>
                         {providers.map((item) => (
                           <SelectItem key={item.id} value={String(item.id)}>
-                            {item.providerName} · {item.providerKey}
+                            <span className="block min-w-0 truncate" title={`${item.providerName} · ${item.providerKey}`}>
+                              {item.providerName} · {item.providerKey}
+                            </span>
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </Field>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid min-w-0 gap-4 sm:grid-cols-2">
                     <Field label="providerKey">
                       <Input
                         required
@@ -520,14 +522,14 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
                     </Field>
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid min-w-0 gap-4 sm:grid-cols-2">
                     <Field label="状态">
                       <Select
                         value={providerForm.status}
                         onValueChange={(value) => setProviderForm((current) => ({ ...current, status: value }))}
                       >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="选择状态" />
+                        <SelectTrigger className="min-w-0 w-full">
+                          <SelectValue className="min-w-0" placeholder="选择状态" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="1">启用</SelectItem>
@@ -601,21 +603,21 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
               </CardFooter>
             </Card>
 
-            <Card className="flex min-h-0 flex-col ring-1 ring-foreground/8">
+            <Card className="min-w-0 flex min-h-0 flex-col ring-1 ring-foreground/8">
               <CardHeader>
                 <CardTitle>模型配置</CardTitle>
                 <CardDescription>为选中的服务商维护模型标识、默认模型、能力描述和 JSON 扩展配置。</CardDescription>
               </CardHeader>
-              <CardContent className="min-h-0 flex-1 overflow-y-auto pr-1">
-                <form id="model-settings-form" className="grid gap-4" onSubmit={handleSaveModel}>
+              <CardContent className="min-w-0 min-h-0 flex-1 overflow-y-auto pr-1">
+                <form id="model-settings-form" className="grid min-w-0 gap-4" onSubmit={handleSaveModel}>
                   <Field label="模型">
                     <Select
                       disabled={!canEditModel || isLoadingModels}
                       value={selectedModelId ? String(selectedModelId) : NEW_MODEL_VALUE}
                       onValueChange={handleModelSelect}
                     >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder={canEditModel ? "选择模型" : "请先保存服务商"} />
+                      <SelectTrigger className="min-w-0 w-full overflow-hidden">
+                        <SelectValue className="min-w-0" placeholder={canEditModel ? "选择模型" : "请先保存服务商"} />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value={NEW_MODEL_VALUE}>
@@ -626,7 +628,9 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
                         </SelectItem>
                         {models.map((item) => (
                           <SelectItem key={item.id} value={String(item.id)}>
-                            {item.modelName} · {item.modelKey}
+                            <span className="block min-w-0 truncate" title={`${item.modelName} · ${item.modelKey}`}>
+                              {item.modelName} · {item.modelKey}
+                            </span>
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -639,7 +643,7 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
                     </p>
                   ) : null}
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid min-w-0 gap-4 sm:grid-cols-2">
                     <Field label="modelKey">
                       <Input
                         required
@@ -662,7 +666,7 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
                     </Field>
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid min-w-0 gap-4 sm:grid-cols-2">
                     <Field label="能力 capability">
                       <Input
                         disabled={!canEditModel}
@@ -684,15 +688,15 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
                     </Field>
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid min-w-0 gap-4 sm:grid-cols-2">
                     <Field label="状态">
                       <Select
                         disabled={!canEditModel}
                         value={modelForm.status}
                         onValueChange={(value) => setModelForm((current) => ({ ...current, status: value }))}
                       >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="选择状态" />
+                        <SelectTrigger className="min-w-0 w-full">
+                          <SelectValue className="min-w-0" placeholder="选择状态" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="1">启用</SelectItem>
@@ -706,8 +710,8 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
                         value={modelForm.isDefault}
                         onValueChange={(value) => setModelForm((current) => ({ ...current, isDefault: value }))}
                       >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="选择默认状态" />
+                        <SelectTrigger className="min-w-0 w-full">
+                          <SelectValue className="min-w-0" placeholder="选择默认状态" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="1">是</SelectItem>
