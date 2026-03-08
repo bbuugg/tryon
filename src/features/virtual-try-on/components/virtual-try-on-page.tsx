@@ -31,6 +31,10 @@ import { TryOnForm } from "./try-on-form"
 const defaultPreset = tryOnPresets[0]
 const loginRequiredMessage = "请先登录后再上传素材并生成试穿效果。"
 const taskCostPoints = 100
+const genericTryOnFailureMessage = "试穿生成失败，请稍后重试。"
+const genericHistoryDetailFailureMessage = "读取历史任务详情失败，请稍后重试。"
+const genericTaskDetailFailureMessage = "获取任务详情失败，请稍后重试。"
+const genericTaskCreateFailureMessage = "创建试穿任务失败，请稍后重试。"
 
 const initialFormState: TryOnFormState = {
   prompt: defaultPreset.prompt,
@@ -110,6 +114,10 @@ function normalizeFormSelection(formState: TryOnFormState, providerOptions: TryO
   }
 }
 
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message.trim() : ""
+}
+
 export function VirtualTryOnPage() {
   const { pathname, search, hash } = useLocation()
   const redirectURI = `${pathname}${search}${hash}` || "/try-on"
@@ -133,6 +141,38 @@ export function VirtualTryOnPage() {
   const currentModelOptions = currentProvider?.models ?? []
   const currentPoints = sessionUser?.points ?? 0
   const insufficientPointsMessage = `积分不足（当前 ${currentPoints}，需要 ${taskCostPoints}）`
+
+  const getPublicFailureMessage = (rawMessage: string | null | undefined, fallback: string) => {
+    const message = rawMessage?.trim() ?? ""
+
+    if (!message) {
+      return fallback
+    }
+
+    if (message.includes("请先登录")) {
+      return loginRequiredMessage
+    }
+
+    if (message.includes("积分不足")) {
+      return insufficientPointsMessage
+    }
+
+    if (
+      message.includes("预设模特图") ||
+      message.includes("预设服饰图") ||
+      message.includes("历史素材地址缺失") ||
+      message.includes("重新选择") ||
+      message.includes("重新上传")
+    ) {
+      return "素材处理失败，请重新选择图片后再试。"
+    }
+
+    if (message.includes("上传")) {
+      return "素材上传失败，请稍后重试。"
+    }
+
+    return fallback
+  }
 
   const applyTaskDetailToForm = (detail: TryOnTaskDetail) => {
     setFormState((current) =>
@@ -321,19 +361,23 @@ export function VirtualTryOnPage() {
           ? "failed"
           : "generating"
 
+    const summary =
+      detail.status === "failed"
+        ? getPublicFailureMessage(detail.failReason, genericTryOnFailureMessage)
+        : detail.status === "succeeded"
+          ? detail.resultSummary || "试穿结果已生成，可查看大图细节。"
+          : detail.status === "pending"
+            ? "任务已进入队列，等待处理。"
+            : "正在执行试穿生成流程。"
+
     setPreview({
       status: nextStatus,
-      summary:
-        detail.failReason ||
-        detail.resultSummary ||
-        (detail.status === "pending"
-          ? "任务已进入队列，等待处理。"
-          : "正在执行试穿生成流程。"),
+      summary,
       lastGeneratedAt: detail.finishedAt || detail.updatedAt || null,
       taskId: detail.taskId,
       taskNo: detail.taskNo,
       resultImageUrl: detail.resultImageUrl ? resolveTryOnFileUrl(detail.resultImageUrl) : null,
-      failReason: detail.failReason || null,
+      failReason: detail.status === "failed" ? summary : null,
     })
   }
 
@@ -359,11 +403,16 @@ export function VirtualTryOnPage() {
       applyTaskDetailToForm(detail)
       applyTaskDetailToPreview(detail)
     } catch (error) {
+      const publicMessage = getPublicFailureMessage(
+        getErrorMessage(error),
+        genericHistoryDetailFailureMessage,
+      )
+
       setPreview({
         status: "failed",
-        summary: error instanceof Error ? error.message : "读取历史任务详情失败",
+        summary: publicMessage,
         lastGeneratedAt: null,
-        failReason: error instanceof Error ? error.message : "读取历史任务详情失败",
+        failReason: publicMessage,
       })
     }
   }
@@ -391,11 +440,16 @@ export function VirtualTryOnPage() {
 
       schedulePoll(taskId, attempt + 1)
     } catch (error) {
+      const publicMessage = getPublicFailureMessage(
+        getErrorMessage(error),
+        genericTaskDetailFailureMessage,
+      )
+
       setPreview({
         status: "failed",
-        summary: error instanceof Error ? error.message : "获取任务详情失败",
+        summary: publicMessage,
         lastGeneratedAt: null,
-        failReason: error instanceof Error ? error.message : "获取任务详情失败",
+        failReason: publicMessage,
       })
     }
   }
@@ -499,14 +553,22 @@ export function VirtualTryOnPage() {
       await Promise.all([refreshHistory(), refreshSession()])
       void pollTask(createdTask.taskId)
     } catch (error) {
-      if (error instanceof Error && error.message.includes("请先登录")) {
+      const errorMessage = getErrorMessage(error)
+
+      if (errorMessage.includes("请先登录")) {
         void refreshSession()
       }
+
+      const publicMessage = getPublicFailureMessage(
+        errorMessage,
+        genericTaskCreateFailureMessage,
+      )
+
       setPreview({
         status: "failed",
-        summary: error instanceof Error ? error.message : "创建试穿任务失败",
+        summary: publicMessage,
         lastGeneratedAt: null,
-        failReason: error instanceof Error ? error.message : "创建试穿任务失败",
+        failReason: publicMessage,
         resultImageUrl: null,
       })
     }
