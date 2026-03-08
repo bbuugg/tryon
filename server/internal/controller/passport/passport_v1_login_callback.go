@@ -7,7 +7,7 @@ import (
 	"server/internal/dao"
 	"server/internal/service/passport"
 
-	"server/api/passport/v1"
+	v1 "server/api/passport/v1"
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
@@ -26,13 +26,13 @@ func (c *ControllerV1) LoginCallback(ctx context.Context, req *v1.LoginCallbackR
 	}
 	if req.Code == "" {
 		r.Response.RedirectTo(redirectURI, http.StatusFound)
-		return &v1.LoginCallbackRes{}, nil
+		return nil, nil
 	}
 
 	token, err := passport.Exchange(context.Background(), req.Code)
 	if err != nil {
 		r.Response.RedirectTo(redirectURI, http.StatusFound)
-		return &v1.LoginCallbackRes{}, nil
+		return nil, nil
 	}
 
 	info, err := passport.GetUserInfo(token)
@@ -119,11 +119,11 @@ func (c *ControllerV1) LoginCallback(ctx context.Context, req *v1.LoginCallbackR
 	})
 	if err != nil {
 		r.Response.RedirectTo(redirectURI, http.StatusFound)
-		return &v1.LoginCallbackRes{}, nil
+		return nil, nil
 	}
 
 	r.Session.Set(consts.UserIdKey, info.Uuid)
 	r.Response.RedirectTo(redirectURI, http.StatusFound)
 
-	return &v1.LoginCallbackRes{}, nil
+	return nil, nil
 }

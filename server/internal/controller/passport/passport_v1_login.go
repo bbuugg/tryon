@@ -8,7 +8,7 @@ import (
 
 	"github.com/gogf/gf/v2/frame/g"
 
-	"server/api/passport/v1"
+	v1 "server/api/passport/v1"
 )
 
 func (c *ControllerV1) Login(ctx context.Context, req *v1.LoginReq) (res *v1.LoginRes, err error) {
@@ -16,5 +16,5 @@ func (c *ControllerV1) Login(ctx context.Context, req *v1.LoginReq) (res *v1.Log
 	r.Session.Set(consts.RedirectURIKey, req.RedirectURI)
 	r.Response.RedirectTo(passport.Redirect("state"), http.StatusFound)
 
-	return &v1.LoginRes{}, nil
+	return nil, nil
 }
