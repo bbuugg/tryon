@@ -1,4 +1,6 @@
 import {useEffect, useRef, useState} from "react"
+import {useParams} from "react-router"
+import {toast} from "sonner"
 
 import {ThreePanelWorkspace} from "@/app/layout/three-panel-workspace"
 import {Spinner} from "@/components/ui/spinner"
@@ -121,7 +123,9 @@ function getErrorMessage(error: unknown) {
 }
 
 export function VirtualTryOnPage() {
+    const {taskNo: routeTaskNoParam} = useParams()
     const {sessionUser, isLoggedIn, isDisabled, isSessionLoading, refreshSession} = useSessionStore()
+    const routeTaskNo = routeTaskNoParam?.trim() ?? ""
     const [formState, setFormState] = useState(initialFormState)
     const [catalogState, setCatalogState] = useState<ProviderCatalogState>({status: "loading"})
     const [modelAsset, setModelAsset] = useState<SelectedImageAsset | null>(null)
@@ -140,6 +144,7 @@ export function VirtualTryOnPage() {
     const [isHistoryLoading, setIsHistoryLoading] = useState(false)
     const pollTimerRef = useRef<number | null>(null)
     const historyRequestRef = useRef(0)
+    const routeTaskLoadKeyRef = useRef<string | null>(null)
 
     const providerOptions = catalogState.status === "ready" ? catalogState.providers : []
     const currentProvider =
@@ -186,8 +191,8 @@ export function VirtualTryOnPage() {
 
     const applyTaskDetailToForm = (detail: TryOnTaskDetail) => {
         setFormState((current) =>
-            normalizeFormSelection(
-                {
+            {
+                const nextState = {
                     ...current,
                     prompt: detail.prompt,
                     providerKey: detail.providerKey,
@@ -195,9 +200,12 @@ export function VirtualTryOnPage() {
                     garmentType: detail.garmentType,
                     fitPriority: detail.fitPriority,
                     strength: detail.strength,
-                },
-                providerOptions,
-            ),
+                }
+
+                return providerOptions.length > 0
+                    ? normalizeFormSelection(nextState, providerOptions)
+                    : nextState
+            },
         )
 
         setModelAsset((previous) => {
@@ -339,6 +347,25 @@ export function VirtualTryOnPage() {
             historyRequestRef.current += 1
         }
     }, [isDisabled, isLoggedIn, isSessionLoading])
+
+    useEffect(() => {
+        if (!routeTaskNo) {
+            routeTaskLoadKeyRef.current = null
+            return
+        }
+
+        if (isSessionLoading || catalogState.status === "loading") {
+            return
+        }
+
+        const loadKey = `${routeTaskNo}::${isLoggedIn ? 1 : 0}::${isDisabled ? 1 : 0}::${catalogState.status}`
+        if (routeTaskLoadKeyRef.current === loadKey) {
+            return
+        }
+
+        routeTaskLoadKeyRef.current = loadKey
+        void loadTaskDetailByTaskNo(routeTaskNo, genericTaskDetailFailureMessage)
+    }, [catalogState.status, isDisabled, isLoggedIn, isSessionLoading, routeTaskNo])
 
     useEffect(() => {
         return () => {
@@ -515,13 +542,21 @@ export function VirtualTryOnPage() {
         })
     }
 
-    const loadHistoryDetail = async (entry: TryOnTaskListItem) => {
+    const stopPolling = () => {
+        if (pollTimerRef.current) {
+            window.clearTimeout(pollTimerRef.current)
+            pollTimerRef.current = null
+        }
+    }
+
+    const loadTaskDetailByTaskNo = async (taskNo: string, fallbackMessage: string) => {
         if (!isLoggedIn) {
             setPreview({
                 status: "failed",
                 summary: loginRequiredMessage,
                 lastGeneratedAt: null,
                 failReason: loginRequiredMessage,
+                resultImageUrl: null,
             })
             void refreshSession()
             return
@@ -539,19 +574,16 @@ export function VirtualTryOnPage() {
             return
         }
 
-        if (pollTimerRef.current) {
-            window.clearTimeout(pollTimerRef.current)
-            pollTimerRef.current = null
-        }
+        stopPolling()
 
         try {
-			const detail = await getTryOnTaskDetail(entry.taskNo)
+            const detail = await getTryOnTaskDetail(taskNo)
             applyTaskDetailToForm(detail)
             applyTaskDetailToPreview(detail)
         } catch (error) {
             const publicMessage = getPublicFailureMessage(
                 getErrorMessage(error),
-                genericHistoryDetailFailureMessage,
+                fallbackMessage,
             )
 
             setPreview({
@@ -559,8 +591,13 @@ export function VirtualTryOnPage() {
                 summary: publicMessage,
                 lastGeneratedAt: null,
                 failReason: publicMessage,
+                resultImageUrl: null,
             })
         }
+    }
+
+    const loadHistoryDetail = async (entry: TryOnTaskListItem) => {
+        await loadTaskDetailByTaskNo(entry.taskNo, genericHistoryDetailFailureMessage)
     }
 
     const handleHistorySelect = (entry: TryOnTaskListItem) => {
@@ -589,6 +626,16 @@ export function VirtualTryOnPage() {
         }
 
         void loadHistoryDetail(entry)
+    }
+
+    const handleHistoryShare = async (entry: TryOnTaskListItem) => {
+        try {
+            const shareUrl = new URL(`/try-on/${encodeURIComponent(entry.taskNo)}`, window.location.origin).toString()
+            await navigator.clipboard.writeText(shareUrl)
+            toast.success("分享链接已复制")
+        } catch {
+            toast.error("复制分享链接失败，请稍后重试")
+        }
     }
 
 	const pollTask = async (taskNo: string) => {
@@ -905,6 +952,7 @@ export function VirtualTryOnPage() {
                                             : "登录后可查看你的个人试穿记录。"
                             }
                             onSelect={handleHistorySelect}
+                            onShare={handleHistoryShare}
                             onRefresh={handleHistoryRefresh}
                             onPageChange={handleHistoryPageChange}
                         />

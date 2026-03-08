@@ -9,6 +9,7 @@ import {
   LoaderCircle,
   RotateCw,
   RefreshCw,
+  Share2,
   Sparkles,
   X,
   ZoomIn,
@@ -215,6 +216,7 @@ type HistoryPanelProps = {
   total?: number
   isLoading?: boolean
   onSelect?: (entry: TryOnTaskListItem) => void
+  onShare?: (entry: TryOnTaskListItem) => void
   onRefresh?: () => void
   onPageChange?: (page: number) => void
   emptyText?: ReactNode
@@ -228,6 +230,7 @@ export function HistoryPanel({
   total = 0,
   isLoading = false,
   onSelect,
+  onShare,
   onRefresh,
   onPageChange,
   emptyText,
@@ -253,60 +256,74 @@ export function HistoryPanel({
         <CardContent className="space-y-2 pb-4">
           {history.length > 0 ? (
             history.map((entry) => (
-              <button
+              <div
                 key={entry.taskNo}
-                type="button"
-                onClick={() => onSelect?.(entry)}
                 className={cn(
-                  "flex w-full items-start gap-3 overflow-hidden rounded-2xl p-3 text-left transition-colors",
+                  "flex items-start gap-2 overflow-hidden rounded-2xl p-3 transition-colors",
                   activeTaskNo === entry.taskNo
                     ? "bg-primary/10 ring-1 ring-primary/15"
                     : "bg-muted/35 hover:bg-muted/55",
                 )}
               >
-                {/* Thumbnail */}
-                <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
-                  {entry.resultImageUrl ? (
-                    <img
-                      src={entry.resultImageUrl}
-                      alt={entry.taskNo}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : entry.modelImageUrl ? (
-                    <img
-                      src={entry.modelImageUrl}
-                      alt={entry.taskNo}
-                      className="h-full w-full object-cover opacity-50"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center">
-                      <Sparkles className="size-4 text-muted-foreground/40" />
-                    </div>
-                  )}
-                </div>
-                {/* Info */}
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-medium text-foreground">
-                      {entry.taskNo}
-                    </span>
-                    <Badge
-                      variant="secondary"
-                      className={cn(
-                        "shrink-0 border-transparent text-xs",
-                        entry.status === "succeeded" && "bg-primary/12 text-primary",
-                        entry.status === "failed" && "bg-destructive/12 text-destructive",
-                      )}
-                    >
-                      {getHistoryStatusText(entry.status)}
-                    </Badge>
+                <button
+                  type="button"
+                  onClick={() => onSelect?.(entry)}
+                  className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                >
+                  <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+                    {entry.resultImageUrl ? (
+                      <img
+                        src={entry.resultImageUrl}
+                        alt={entry.taskNo}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : entry.modelImageUrl ? (
+                      <img
+                        src={entry.modelImageUrl}
+                        alt={entry.taskNo}
+                        className="h-full w-full object-cover opacity-50"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center">
+                        <Sparkles className="size-4 text-muted-foreground/40" />
+                      </div>
+                    )}
                   </div>
-                  <p className="line-clamp-2 text-xs text-muted-foreground">{entry.prompt}</p>
-                  <p className="text-xs text-muted-foreground/60">
-                    {entry.finishedAt || entry.createdAt || "刚刚创建"}
-                  </p>
-                </div>
-              </button>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-medium text-foreground">
+                        {entry.taskNo}
+                      </span>
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          "shrink-0 border-transparent text-xs",
+                          entry.status === "succeeded" && "bg-primary/12 text-primary",
+                          entry.status === "failed" && "bg-destructive/12 text-destructive",
+                        )}
+                      >
+                        {getHistoryStatusText(entry.status)}
+                      </Badge>
+                    </div>
+                    <p className="line-clamp-2 text-xs text-muted-foreground">{entry.prompt}</p>
+                    <p className="text-xs text-muted-foreground/60">
+                      {entry.finishedAt || entry.createdAt || "刚刚创建"}
+                    </p>
+                  </div>
+                </button>
+                {onShare ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    className="mt-1 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+                    onClick={() => onShare(entry)}
+                    aria-label={`分享任务 ${entry.taskNo}`}
+                  >
+                    <Share2 className="size-3.5" />
+                  </Button>
+                ) : null}
+              </div>
             ))
           ) : (
             <div className="rounded-2xl bg-muted/35 px-3 py-6 text-center text-xs text-muted-foreground">

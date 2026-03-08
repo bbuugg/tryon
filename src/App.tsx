@@ -22,6 +22,7 @@ function App() {
           <Route element={<AppShellLayout />}>
             <Route index element={<Navigate to="/try-on" replace />} />
             <Route path="/try-on" element={<VirtualTryOnPage />} />
+            <Route path="/try-on/:taskNo" element={<VirtualTryOnPage />} />
             <Route path="/settings" element={<Navigate to="/settings/models" replace />} />
             <Route path="/settings/models" element={<SystemSettingsPage />} />
             <Route path="/settings/users" element={<SystemSettingsPage />} />
