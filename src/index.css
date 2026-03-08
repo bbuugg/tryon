@@ -109,10 +109,16 @@
 
 @layer components {
   .try-on-photo-preview .PhotoView-Slider__BannerWrap {
-    justify-content: flex-end;
+    justify-content: center;
+    background-color: transparent;
   }
 
-  .try-on-photo-preview .PhotoView-Slider__Counter {
+  .try-on-photo-preview .PhotoView-Slider__BannerRight {
+    position: static;
+  }
+
+  .try-on-photo-preview .PhotoView-Slider__Counter,
+  .try-on-photo-preview .PhotoView-Slider__toolbarIcon {
     display: none;
   }
 }

@@ -8,6 +8,7 @@ import {
   RotateCw,
   RefreshCw,
   Sparkles,
+  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react"
@@ -72,13 +73,13 @@ export function PreviewPanel({
                 className="try-on-photo-preview"
                 maskOpacity={0.96}
                 photoClosable={false}
-                toolbarRender={({ scale, onScale, rotate, onRotate }) => (
-                  <div className="mr-2 flex items-center gap-2 sm:mr-3">
+                toolbarRender={({ scale, onScale, rotate, onRotate, onClose }) => (
+                  <div className="pointer-events-auto absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/12 bg-black/50 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.28)] backdrop-blur-md">
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      className="border border-white/15 bg-black/35 text-white shadow-sm hover:bg-white/10 hover:text-white"
+                      className="rounded-full border-0 bg-transparent text-white/88 shadow-none hover:bg-white/12 hover:text-white"
                       onClick={(event) => {
                         event.stopPropagation()
                         onScale(clampPreviewScale(scale - PREVIEW_SCALE_STEP))
@@ -91,7 +92,7 @@ export function PreviewPanel({
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      className="border border-white/15 bg-black/35 text-white shadow-sm hover:bg-white/10 hover:text-white"
+                      className="rounded-full border-0 bg-transparent text-white/88 shadow-none hover:bg-white/12 hover:text-white"
                       onClick={(event) => {
                         event.stopPropagation()
                         onScale(clampPreviewScale(scale + PREVIEW_SCALE_STEP))
@@ -104,7 +105,7 @@ export function PreviewPanel({
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      className="border border-white/15 bg-black/35 text-white shadow-sm hover:bg-white/10 hover:text-white"
+                      className="rounded-full border-0 bg-transparent text-white/88 shadow-none hover:bg-white/12 hover:text-white"
                       onClick={(event) => {
                         event.stopPropagation()
                         onRotate(rotate + 90)
@@ -117,7 +118,7 @@ export function PreviewPanel({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="border border-white/15 bg-black/35 text-white shadow-sm hover:bg-white/10 hover:text-white"
+                      className="rounded-full border-0 bg-transparent px-3 text-white/88 shadow-none hover:bg-white/12 hover:text-white"
                       onClick={(event) => {
                         event.stopPropagation()
                         onScale(1)
@@ -126,13 +127,20 @@ export function PreviewPanel({
                     >
                       重置
                     </Button>
-                  </div>
-                )}
-                overlayRender={() => (
-                  <div className="pointer-events-none fixed inset-x-0 bottom-5 z-10 flex justify-center px-4">
-                    <div className="rounded-full border border-white/10 bg-black/45 px-3 py-1.5 text-[11px] text-white/80 shadow-sm backdrop-blur-sm">
-                      支持滚轮缩放、拖拽查看与旋转
-                    </div>
+                    <div className="mx-1 h-5 w-px bg-white/12" />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="rounded-full border-0 bg-transparent text-white/88 shadow-none hover:bg-white/12 hover:text-white"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onClose(event)
+                      }}
+                      aria-label="关闭预览"
+                    >
+                      <X className="size-4" />
+                    </Button>
                   </div>
                 )}
               >
