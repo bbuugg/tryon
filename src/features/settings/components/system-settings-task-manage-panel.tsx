@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
 import { deleteTryOnManageTask, getTryOnTaskManageList, resolveTryOnFileUrl } from "@/features/virtual-try-on/api/try-on"
 import { fitPriorityLabels, garmentTypeLabels } from "@/features/virtual-try-on/data/mock"
 import type { TryOnTaskManageItem, TryOnTaskStatus } from "@/features/virtual-try-on/types"
@@ -162,7 +163,12 @@ export function SystemSettingsTaskManagePanel() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          {isLoading ? <p className="text-sm text-muted-foreground">正在读取任务列表...</p> : null}
+          {isLoading ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Spinner className="size-4 text-muted-foreground" />
+              <span>正在读取任务列表...</span>
+            </div>
+          ) : null}
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
           {!isLoading && tasks.length === 0 ? (
             <div className="rounded-2xl bg-muted/40 px-4 py-8 text-center text-sm text-muted-foreground">

@@ -3,6 +3,7 @@ import {useLocation} from "react-router"
 
 import {createPassportLoginUrl} from "@/app/navigation"
 import {ThreePanelWorkspace} from "@/app/layout/three-panel-workspace"
+import {Spinner} from "@/components/ui/spinner"
 import {useSessionStore} from "@/features/auth/store/session-store"
 
 import {
@@ -777,9 +778,19 @@ export function VirtualTryOnPage() {
                         isLoading={isHistoryLoading}
                         emptyText={
                             isSessionLoading
-                                ? "正在同步登录状态..."
+                                ? (
+                                    <span className="inline-flex items-center gap-2">
+                                        <Spinner className="size-3.5 text-muted-foreground" />
+                                        <span>正在同步登录状态...</span>
+                                    </span>
+                                )
                                 : isHistoryLoading
-                                    ? "正在加载历史记录..."
+                                    ? (
+                                        <span className="inline-flex items-center gap-2">
+                                            <Spinner className="size-3.5 text-muted-foreground" />
+                                            <span>正在加载历史记录...</span>
+                                        </span>
+                                    )
                                     : isDisabled
                                         ? "当前账号已被禁用，暂不可查看个人试穿记录。"
                                     : isLoggedIn

@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 
 const NEW_PROVIDER_VALUE = "__new_provider__"
@@ -526,7 +527,7 @@ export function SystemSettingsModelConfigPanel() {
 
               {isLoadingProviders ? (
                 <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-                  <LoaderCircle className="size-4 animate-spin" />
+                  <Spinner className="size-4 text-muted-foreground" />
                   正在读取服务商配置...
                 </p>
               ) : null}
@@ -687,7 +688,7 @@ export function SystemSettingsModelConfigPanel() {
 
               {isLoadingModels ? (
                 <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-                  <LoaderCircle className="size-4 animate-spin" />
+                  <Spinner className="size-4 text-muted-foreground" />
                   正在读取模型配置...
                 </p>
               ) : null}

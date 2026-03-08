@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Slider } from "@/components/ui/slider"
+import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
@@ -177,7 +178,10 @@ export function TryOnForm({
           <div className="flex items-center gap-2">
             <CardTitle className="text-base">生成参数</CardTitle>
             {catalogState.status === "loading" && (
-              <span className="text-xs text-muted-foreground">正在加载服务商...</span>
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Spinner className="size-3.5 text-muted-foreground" />
+                <span>正在加载服务商...</span>
+              </span>
             )}
             {catalogState.status === "error" && (
               <span className="text-xs text-destructive">{catalogState.message}</span>

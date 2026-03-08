@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+
 import {
   AlertCircle,
   ChevronLeft,
@@ -215,7 +217,7 @@ type HistoryPanelProps = {
   onSelect?: (entry: TryOnTaskListItem) => void
   onRefresh?: () => void
   onPageChange?: (page: number) => void
-  emptyText?: string
+  emptyText?: ReactNode
 }
 
 export function HistoryPanel({
