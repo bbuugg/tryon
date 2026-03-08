@@ -122,6 +122,8 @@ export type PreviewState = {
   taskNo?: string | null
   resultImageUrl?: string | null
   failReason?: string | null
+  queuePosition?: number | null
+  aheadCount?: number | null
 }
 
 export type TryOnTaskAsset = {

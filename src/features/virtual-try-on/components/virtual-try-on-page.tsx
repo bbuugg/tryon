@@ -443,9 +443,7 @@ export function VirtualTryOnPage() {
                 : detail.status === "succeeded"
                     ? detail.resultSummary || "试穿结果已生成，可查看大图细节。"
                     : detail.status === "pending"
-                        ? detail.queuePosition > 0
-                            ? `当前排队第 ${detail.queuePosition} 位，前方剩余 ${Math.max(detail.aheadCount, 0)} 个任务。`
-                            : "任务已进入队列，等待处理。"
+	                        ? "任务已进入队列，轮到后会自动开始生成。"
                         : "正在执行试穿生成流程。"
 
         setPreview({
@@ -455,6 +453,8 @@ export function VirtualTryOnPage() {
             taskNo: detail.taskNo,
             resultImageUrl: detail.resultImageUrl ? resolveTryOnFileUrl(detail.resultImageUrl) : null,
             failReason: detail.status === "failed" ? summary : null,
+	            queuePosition: detail.status === "pending" ? detail.queuePosition : null,
+	            aheadCount: detail.status === "pending" ? detail.aheadCount : null,
         })
     }
 

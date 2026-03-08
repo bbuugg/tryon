@@ -46,6 +46,18 @@ export function PreviewPanel({
     preview.status === "uploading" ||
     preview.status === "queued" ||
     preview.status === "generating"
+  const queueHeading =
+    preview.status === "queued"
+      ? preview.queuePosition && preview.queuePosition > 0
+        ? `排队等待中（第 ${preview.queuePosition} 位）`
+        : "排队等待中..."
+      : null
+  const queueSummary =
+    preview.status === "queued"
+      ? preview.queuePosition && preview.queuePosition > 0
+        ? `前方还有 ${Math.max(preview.aheadCount ?? 0, 0)} 个任务，请等待。`
+        : "任务已进入队列，即将开始生成。"
+      : null
 
   return (
     <div className="xl:sticky xl:top-30 xl:self-start">
@@ -96,10 +108,10 @@ export function PreviewPanel({
                 )}
                 <div className="space-y-1">
                   <p className="text-sm font-medium text-foreground/70">
-                    {getPreviewHeading(preview)}
+                    {queueHeading ?? getPreviewHeading(preview)}
                   </p>
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    {preview.summary}
+                    {queueSummary ?? preview.summary}
                   </p>
                 </div>
                 {preview.taskNo && (
