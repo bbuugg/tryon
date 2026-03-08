@@ -3,13 +3,12 @@ package tryon
 import (
 	"context"
 	"encoding/json"
+	"server/internal/dto"
 	"strings"
 
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
 	amqp "github.com/rabbitmq/amqp091-go"
-
-	"server/internal/model"
 )
 
 type rabbitMQConfig struct {
@@ -28,7 +27,7 @@ func getRabbitMQConfig(ctx context.Context) rabbitMQConfig {
 	}
 }
 
-func publishGenerateMessage(ctx context.Context, message model.TryOnGenerateMessage) error {
+func publishGenerateMessage(ctx context.Context, message dto.TryOnGenerateMessage) error {
 	config := getRabbitMQConfig(ctx)
 	if !config.Enabled {
 		return gerror.New("RabbitMQ 未启用")

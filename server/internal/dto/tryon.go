@@ -1,4 +1,4 @@
-package model
+package dto
 
 type TryOnUploadFileInput struct {
 	AssetType string
@@ -120,7 +120,6 @@ type TryOnModelOptionOutput struct {
 
 type TryOnTaskCreateInput struct {
 	UserUuid         string // passport UUID，从 session 取
-	UserId           int64
 	Prompt           string
 	ProviderKey      string
 	ModelKey         string
@@ -140,7 +139,7 @@ type TryOnTaskCreateOutput struct {
 }
 
 type TryOnTaskListInput struct {
-	UserId   int64
+	UserUuid string
 	Status   string
 	Page     int
 	PageSize int
@@ -178,7 +177,8 @@ type TryOnTaskListItemOutput struct {
 }
 
 type TryOnTaskDetailInput struct {
-	TaskId int64
+	TaskId   int64
+	UserUuid string
 }
 
 type TryOnTaskDetailOutput struct {
@@ -203,6 +203,8 @@ type TryOnTaskDetailOutput struct {
 	FinishedAt       string
 	CreatedAt        string
 	UpdatedAt        string
+	QueuePosition    int
+	AheadCount       int
 	Assets           []*TryOnTaskAssetOutput
 }
 

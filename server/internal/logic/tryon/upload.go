@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"server/internal/dto"
 	"strings"
 	"time"
 
@@ -17,11 +18,9 @@ import (
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/gogf/gf/v2/os/gtime"
-
-	"server/internal/model"
 )
 
-func (s *sTryOn) UploadFile(ctx context.Context, in model.TryOnUploadFileInput) (out *model.TryOnUploadFileOutput, err error) {
+func (s *sTryOn) UploadFile(ctx context.Context, in dto.TryOnUploadFileInput) (out *dto.TryOnUploadFileOutput, err error) {
 	in.AssetType = strings.TrimSpace(in.AssetType)
 	if !isValidAssetType(in.AssetType) {
 		return nil, gerror.New("非法素材类型")
@@ -55,7 +54,7 @@ func (s *sTryOn) UploadFile(ctx context.Context, in model.TryOnUploadFileInput) 
 	urlPrefix := "/" + strings.Trim(strings.ReplaceAll(g.Cfg().MustGet(ctx, "tryon.uploadUrlPrefix", "/uploads/try-on").String(), "\\", "/"), "/")
 	fileURL := fmt.Sprintf("%s/%s/%s", urlPrefix, datePath, savedName)
 
-	return &model.TryOnUploadFileOutput{
+	return &dto.TryOnUploadFileOutput{
 		AssetType: in.AssetType,
 		FileName:  savedName,
 		FileUrl:   fileURL,

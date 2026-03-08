@@ -448,8 +448,8 @@ export function SystemSettingsDialog({ open, onOpenChange }: SystemSettingsDialo
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="flex max-h-[min(88vh,960px)] max-w-6xl flex-col overflow-hidden border-0 p-0 sm:max-w-6xl">
+	      <Dialog open={open} onOpenChange={onOpenChange}>
+	        <DialogContent className="flex max-h-[min(88vh,960px)] max-w-[82rem] flex-col overflow-hidden border-0 p-0 sm:max-w-[82rem]">
           <DialogHeader className="border-b border-border/60 px-6 py-5 pr-14">
             <div className="flex items-center gap-2">
               <DialogTitle>系统设置</DialogTitle>

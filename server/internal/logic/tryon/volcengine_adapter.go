@@ -81,10 +81,9 @@ func (a *volcengineTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 	if err != nil {
 		return nil, err
 	}
-	outputFormat, outputFormatText, err := normalizeVolcengineOutputFormat(mCfg.OutputFormat)
-	if err != nil {
-		return nil, err
-	}
+
+	mCfg.OutputFormat = strings.ToLower(strings.TrimSpace(mCfg.OutputFormat))
+	outputFormat := arkmodel.OutputFormat(mCfg.OutputFormat)
 
 	client := arkruntime.NewClientWithApiKey(pCfg.APIKey, arkruntime.WithBaseUrl(pCfg.BaseURL))
 	generateReq := arkmodel.GenerateImagesRequest{
@@ -93,7 +92,7 @@ func (a *volcengineTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 		Image:          []string{modelImageDataURL, garmentImageDataURL},
 		ResponseFormat: volcengine.String(responseFormat),
 		Watermark:      volcengine.Bool(mCfg.Watermark),
-		OutputFormat:   outputFormat,
+		OutputFormat:   &outputFormat,
 	}
 	if mCfg.Size != "" {
 		generateReq.Size = volcengine.String(mCfg.Size)
@@ -114,9 +113,9 @@ func (a *volcengineTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 	var resultImageName string
 	var resultImageUrl string
 	if resultImage.B64Json != nil && strings.TrimSpace(*resultImage.B64Json) != "" {
-		resultImageName, resultImageUrl, err = saveGeneratedImageWithFormat(ctx, *resultImage.B64Json, task.TaskNo, outputFormatText)
+		resultImageName, resultImageUrl, err = saveGeneratedImageWithFormat(ctx, *resultImage.B64Json, task.TaskNo, mCfg.OutputFormat)
 	} else if resultImage.Url != nil && strings.TrimSpace(*resultImage.Url) != "" {
-		resultImageName, resultImageUrl, err = saveGeneratedImageFromURL(ctx, *resultImage.Url, task.TaskNo, outputFormatText)
+		resultImageName, resultImageUrl, err = saveGeneratedImageFromURL(ctx, *resultImage.Url, task.TaskNo, mCfg.OutputFormat)
 	} else {
 		return nil, gerror.New("Volcengine 未返回可用的结果图片")
 	}

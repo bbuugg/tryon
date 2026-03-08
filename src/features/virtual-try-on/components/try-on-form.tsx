@@ -352,7 +352,7 @@ function UploadField({
 
   return (
     <div className="min-w-0 flex flex-col gap-2">
-      <div className="flex items-center gap-1.5 text-sm font-medium">
+      <div className="flex items-center gap-1.5 text-sm font-medium h-10">
         <span className="flex size-6 items-center justify-center rounded-lg bg-primary/10 text-primary">
           {icon}
         </span>

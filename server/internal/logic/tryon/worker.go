@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"server/internal/dto"
 	"strings"
 	"sync"
 	"time"
@@ -15,7 +16,6 @@ import (
 
 	"server/internal/consts"
 	"server/internal/dao"
-	"server/internal/model"
 	"server/internal/model/entity"
 	"server/internal/service"
 )
@@ -81,7 +81,7 @@ func runConsumeSession(ctx context.Context) error {
 }
 
 func handleGenerateDelivery(ctx context.Context, delivery amqp.Delivery) {
-	var message model.TryOnGenerateMessage
+	var message dto.TryOnGenerateMessage
 	if err := json.Unmarshal(delivery.Body, &message); err != nil {
 		g.Log().Error(ctx, err)
 		_ = delivery.Ack(false)
@@ -91,7 +91,7 @@ func handleGenerateDelivery(ctx context.Context, delivery amqp.Delivery) {
 	if err := processGenerateMessage(ctx, message); err != nil {
 		g.Log().Error(ctx, err)
 		if message.TaskId > 0 {
-			_, _ = service.TryOn().CallbackTask(ctx, model.TryOnTaskCallbackInput{
+			_, _ = service.TryOn().CallbackTask(ctx, dto.TryOnTaskCallbackInput{
 				TaskId:     message.TaskId,
 				Status:     consts.TryOnTaskStatusFailed,
 				FailReason: err.Error(),
@@ -102,7 +102,7 @@ func handleGenerateDelivery(ctx context.Context, delivery amqp.Delivery) {
 	_ = delivery.Ack(false)
 }
 
-func processGenerateMessage(ctx context.Context, message model.TryOnGenerateMessage) error {
+func processGenerateMessage(ctx context.Context, message dto.TryOnGenerateMessage) error {
 	if message.TaskId <= 0 {
 		return gerror.New("任务ID不能为空")
 	}
@@ -126,7 +126,7 @@ func processGenerateMessage(ctx context.Context, message model.TryOnGenerateMess
 		return err
 	}
 
-	_, err = service.TryOn().CallbackTask(ctx, model.TryOnTaskCallbackInput{
+	_, err = service.TryOn().CallbackTask(ctx, dto.TryOnTaskCallbackInput{
 		TaskId:        message.TaskId,
 		Status:        consts.TryOnTaskStatusProcessing,
 		ResultSummary: fmt.Sprintf("已接单，正在调用 %s/%s 执行试衣生成流程...", provider.Provider.ProviderKey, modelItem.ModelKey),
@@ -140,7 +140,7 @@ func processGenerateMessage(ctx context.Context, message model.TryOnGenerateMess
 		return err
 	}
 
-	_, err = service.TryOn().CallbackTask(ctx, model.TryOnTaskCallbackInput{
+	_, err = service.TryOn().CallbackTask(ctx, dto.TryOnTaskCallbackInput{
 		TaskId:          message.TaskId,
 		Status:          consts.TryOnTaskStatusSucceeded,
 		ResultImageName: result.ResultImageName,

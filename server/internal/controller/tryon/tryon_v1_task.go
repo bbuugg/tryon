@@ -2,15 +2,15 @@ package tryon
 
 import (
 	"context"
+	"server/internal/dto"
 
 	v1 "server/api/tryon/v1"
-	"server/internal/model"
 	"server/internal/service"
 	"server/utility/authctx"
 )
 
 func (c *ControllerV1) UploadFile(ctx context.Context, req *v1.UploadFileReq) (res *v1.UploadFileRes, err error) {
-	out, err := service.TryOn().UploadFile(ctx, model.TryOnUploadFileInput{AssetType: req.AssetType})
+	out, err := service.TryOn().UploadFile(ctx, dto.TryOnUploadFileInput{AssetType: req.AssetType})
 	if err != nil {
 		return nil, err
 	}
@@ -26,7 +26,7 @@ func (c *ControllerV1) GetProviderOptions(ctx context.Context, req *v1.GetProvid
 }
 
 func (c *ControllerV1) GetProviderManageList(ctx context.Context, req *v1.GetProviderManageListReq) (res *v1.GetProviderManageListRes, err error) {
-	out, err := service.TryOn().GetProviderManageList(ctx, model.TryOnProviderManageListInput{})
+	out, err := service.TryOn().GetProviderManageList(ctx, dto.TryOnProviderManageListInput{})
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +49,7 @@ func (c *ControllerV1) GetProviderManageList(ctx context.Context, req *v1.GetPro
 }
 
 func (c *ControllerV1) SaveProvider(ctx context.Context, req *v1.SaveProviderReq) (res *v1.SaveProviderRes, err error) {
-	out, err := service.TryOn().SaveProvider(ctx, model.TryOnProviderSaveInput{
+	out, err := service.TryOn().SaveProvider(ctx, dto.TryOnProviderSaveInput{
 		Id:           req.Id,
 		ProviderKey:  req.ProviderKey,
 		ProviderName: req.ProviderName,
@@ -65,7 +65,7 @@ func (c *ControllerV1) SaveProvider(ctx context.Context, req *v1.SaveProviderReq
 }
 
 func (c *ControllerV1) DeleteProvider(ctx context.Context, req *v1.DeleteProviderReq) (res *v1.DeleteProviderRes, err error) {
-	out, err := service.TryOn().DeleteProvider(ctx, model.TryOnProviderDeleteInput{Id: req.Id})
+	out, err := service.TryOn().DeleteProvider(ctx, dto.TryOnProviderDeleteInput{Id: req.Id})
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +73,7 @@ func (c *ControllerV1) DeleteProvider(ctx context.Context, req *v1.DeleteProvide
 }
 
 func (c *ControllerV1) GetModelManageList(ctx context.Context, req *v1.GetModelManageListReq) (res *v1.GetModelManageListRes, err error) {
-	out, err := service.TryOn().GetModelManageList(ctx, model.TryOnModelManageListInput{ProviderId: req.ProviderId})
+	out, err := service.TryOn().GetModelManageList(ctx, dto.TryOnModelManageListInput{ProviderId: req.ProviderId})
 	if err != nil {
 		return nil, err
 	}
@@ -100,7 +100,7 @@ func (c *ControllerV1) GetModelManageList(ctx context.Context, req *v1.GetModelM
 }
 
 func (c *ControllerV1) SaveModel(ctx context.Context, req *v1.SaveModelReq) (res *v1.SaveModelRes, err error) {
-	out, err := service.TryOn().SaveModel(ctx, model.TryOnModelSaveInput{
+	out, err := service.TryOn().SaveModel(ctx, dto.TryOnModelSaveInput{
 		Id:          req.Id,
 		ProviderId:  req.ProviderId,
 		ModelKey:    req.ModelKey,
@@ -119,7 +119,7 @@ func (c *ControllerV1) SaveModel(ctx context.Context, req *v1.SaveModelReq) (res
 }
 
 func (c *ControllerV1) DeleteModel(ctx context.Context, req *v1.DeleteModelReq) (res *v1.DeleteModelRes, err error) {
-	out, err := service.TryOn().DeleteModel(ctx, model.TryOnModelDeleteInput{Id: req.Id})
+	out, err := service.TryOn().DeleteModel(ctx, dto.TryOnModelDeleteInput{Id: req.Id})
 	if err != nil {
 		return nil, err
 	}
@@ -129,9 +129,8 @@ func (c *ControllerV1) DeleteModel(ctx context.Context, req *v1.DeleteModelReq) 
 func (c *ControllerV1) CreateTask(ctx context.Context, req *v1.CreateTaskReq) (res *v1.CreateTaskRes, err error) {
 	userUuid := authctx.GetUserUuid(ctx)
 
-	out, err := service.TryOn().CreateTask(ctx, model.TryOnTaskCreateInput{
+	out, err := service.TryOn().CreateTask(ctx, dto.TryOnTaskCreateInput{
 		UserUuid:         userUuid,
-		UserId:           req.UserId,
 		Prompt:           req.Prompt,
 		ProviderKey:      req.ProviderKey,
 		ModelKey:         req.ModelKey,
@@ -150,7 +149,9 @@ func (c *ControllerV1) CreateTask(ctx context.Context, req *v1.CreateTaskReq) (r
 }
 
 func (c *ControllerV1) GetTaskDetail(ctx context.Context, req *v1.GetTaskDetailReq) (res *v1.GetTaskDetailRes, err error) {
-	out, err := service.TryOn().GetTaskDetail(ctx, model.TryOnTaskDetailInput{TaskId: req.TaskId})
+	userUuid := authctx.GetUserUuid(ctx)
+
+	out, err := service.TryOn().GetTaskDetail(ctx, dto.TryOnTaskDetailInput{TaskId: req.TaskId, UserUuid: userUuid})
 	if err != nil {
 		return nil, err
 	}
@@ -186,13 +187,17 @@ func (c *ControllerV1) GetTaskDetail(ctx context.Context, req *v1.GetTaskDetailR
 		FinishedAt:       out.FinishedAt,
 		CreatedAt:        out.CreatedAt,
 		UpdatedAt:        out.UpdatedAt,
+		QueuePosition:    out.QueuePosition,
+		AheadCount:       out.AheadCount,
 		Assets:           assets,
 	}, nil
 }
 
 func (c *ControllerV1) GetTaskList(ctx context.Context, req *v1.GetTaskListReq) (res *v1.GetTaskListRes, err error) {
-	out, err := service.TryOn().GetTaskList(ctx, model.TryOnTaskListInput{
-		UserId:   req.UserId,
+	userUuid := authctx.GetUserUuid(ctx)
+
+	out, err := service.TryOn().GetTaskList(ctx, dto.TryOnTaskListInput{
+		UserUuid: userUuid,
 		Status:   req.Status,
 		Page:     req.Page,
 		PageSize: req.PageSize,
@@ -232,7 +237,7 @@ func (c *ControllerV1) GetTaskList(ctx context.Context, req *v1.GetTaskListReq) 
 }
 
 func (c *ControllerV1) CallbackTask(ctx context.Context, req *v1.CallbackTaskReq) (res *v1.CallbackTaskRes, err error) {
-	out, err := service.TryOn().CallbackTask(ctx, model.TryOnTaskCallbackInput{
+	out, err := service.TryOn().CallbackTask(ctx, dto.TryOnTaskCallbackInput{
 		TaskId:          req.TaskId,
 		Status:          req.Status,
 		ResultImageName: req.ResultImageName,
@@ -246,7 +251,7 @@ func (c *ControllerV1) CallbackTask(ctx context.Context, req *v1.CallbackTaskReq
 	return &v1.CallbackTaskRes{TaskId: out.TaskId, Status: out.Status}, nil
 }
 
-func buildProviderOptionDTOs(items []*model.TryOnProviderOptionOutput) []*v1.TryOnProviderOptionDTO {
+func buildProviderOptionDTOs(items []*dto.TryOnProviderOptionOutput) []*v1.TryOnProviderOptionDTO {
 	list := make([]*v1.TryOnProviderOptionDTO, 0, len(items))
 	for _, item := range items {
 		models := make([]*v1.TryOnModelOptionDTO, 0, len(item.Models))

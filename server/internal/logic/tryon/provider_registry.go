@@ -3,13 +3,13 @@ package tryon
 import (
 	"context"
 	"fmt"
+	"server/internal/dto"
 	"strings"
 
 	"github.com/gogf/gf/v2/errors/gerror"
 
 	"server/internal/consts"
 	"server/internal/dao"
-	"server/internal/model"
 	"server/internal/model/entity"
 )
 
@@ -105,16 +105,16 @@ func loadProviderCatalog(ctx context.Context) ([]*tryOnProviderRuntime, error) {
 	return filtered, nil
 }
 
-func buildProviderCatalogOutput(catalog []*tryOnProviderRuntime) *model.TryOnProviderCatalogOutput {
-	list := make([]*model.TryOnProviderOptionOutput, 0, len(catalog))
+func buildProviderCatalogOutput(catalog []*tryOnProviderRuntime) *dto.TryOnProviderCatalogOutput {
+	list := make([]*dto.TryOnProviderOptionOutput, 0, len(catalog))
 	for _, provider := range catalog {
-		models := make([]*model.TryOnModelOptionOutput, 0, len(provider.Models))
+		models := make([]*dto.TryOnModelOptionOutput, 0, len(provider.Models))
 		for _, modelItem := range provider.Models {
 			label := strings.TrimSpace(modelItem.ModelName)
 			if label == "" {
 				label = modelItem.ModelKey
 			}
-			models = append(models, &model.TryOnModelOptionOutput{
+			models = append(models, &dto.TryOnModelOptionOutput{
 				ModelKey:    modelItem.ModelKey,
 				Label:       label,
 				Description: modelItem.Description,
@@ -126,7 +126,7 @@ func buildProviderCatalogOutput(catalog []*tryOnProviderRuntime) *model.TryOnPro
 			label = provider.Provider.ProviderKey
 		}
 
-		list = append(list, &model.TryOnProviderOptionOutput{
+		list = append(list, &dto.TryOnProviderOptionOutput{
 			ProviderKey: provider.Provider.ProviderKey,
 			Label:       label,
 			Description: provider.Provider.Description,
@@ -134,7 +134,7 @@ func buildProviderCatalogOutput(catalog []*tryOnProviderRuntime) *model.TryOnPro
 		})
 	}
 
-	return &model.TryOnProviderCatalogOutput{List: list}
+	return &dto.TryOnProviderCatalogOutput{List: list}
 }
 
 func normalizeCreateProviderSelection(ctx context.Context, providerKey string, modelKey string) (string, string, error) {

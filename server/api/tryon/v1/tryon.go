@@ -91,7 +91,7 @@ type DeleteModelRes struct {
 
 type CreateTaskReq struct {
 	g.Meta           `path:"/api/try-on/task/create" tags:"TryOn" method:"post" summary:"创建AI试衣任务"`
-	UserId           int64  `json:"userId" dc:"用户ID，鉴权后通常无需前端传递"`
+	UserId           int64  `json:"userId" dc:"兼容保留字段，后端以当前登录用户为准"`
 	Prompt           string `json:"prompt" v:"required#提示词不能为空" dc:"试衣提示词"`
 	ProviderKey      string `json:"providerKey" dc:"服务商标识，例如 openai"`
 	ModelKey         string `json:"modelKey" dc:"模型标识，例如 v3"`
@@ -137,12 +137,14 @@ type GetTaskDetailRes struct {
 	FinishedAt       string           `json:"finishedAt"`
 	CreatedAt        string           `json:"createdAt"`
 	UpdatedAt        string           `json:"updatedAt"`
+	QueuePosition    int              `json:"queuePosition"`
+	AheadCount       int              `json:"aheadCount"`
 	Assets           []*TryOnAssetDTO `json:"assets"`
 }
 
 type GetTaskListReq struct {
 	g.Meta   `path:"/api/try-on/task/list" tags:"TryOn" method:"get" summary:"分页查询AI试衣任务"`
-	UserId   int64  `json:"userId" dc:"用户ID"`
+	UserId   int64  `json:"userId" dc:"兼容保留字段，后端以当前登录用户为准"`
 	Status   string `json:"status" dc:"任务状态过滤"`
 	Page     int    `json:"page" dc:"页码，默认1"`
 	PageSize int    `json:"pageSize" dc:"分页大小，默认10"`

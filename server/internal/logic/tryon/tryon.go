@@ -3,6 +3,8 @@ package tryon
 import (
 	"context"
 	"fmt"
+	"hash/fnv"
+	"server/internal/dto"
 	"strings"
 
 	"github.com/gogf/gf/v2/database/gdb"
@@ -14,7 +16,6 @@ import (
 
 	"server/internal/consts"
 	"server/internal/dao"
-	"server/internal/model"
 	"server/internal/model/entity"
 	"server/internal/service"
 )
@@ -29,7 +30,7 @@ func init() {
 	service.RegisterTryOn(New())
 }
 
-func (s *sTryOn) GetProviderOptions(ctx context.Context) (out *model.TryOnProviderCatalogOutput, err error) {
+func (s *sTryOn) GetProviderOptions(ctx context.Context) (out *dto.TryOnProviderCatalogOutput, err error) {
 	catalog, err := loadProviderCatalog(ctx)
 	if err != nil {
 		return nil, err
@@ -37,7 +38,7 @@ func (s *sTryOn) GetProviderOptions(ctx context.Context) (out *model.TryOnProvid
 	return buildProviderCatalogOutput(catalog), nil
 }
 
-func (s *sTryOn) CreateTask(ctx context.Context, in model.TryOnTaskCreateInput) (out *model.TryOnTaskCreateOutput, err error) {
+func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (out *dto.TryOnTaskCreateOutput, err error) {
 	in.Prompt = strings.TrimSpace(in.Prompt)
 	in.ProviderKey = strings.TrimSpace(in.ProviderKey)
 	in.ModelKey = strings.TrimSpace(in.ModelKey)
@@ -55,6 +56,7 @@ func (s *sTryOn) CreateTask(ctx context.Context, in model.TryOnTaskCreateInput) 
 	}
 
 	taskNo := generateTaskNo()
+	taskOwnerId := resolveTaskOwnerID(in.UserUuid)
 	now := gtime.Now()
 	var taskId int64
 	cols := dao.AiTryOnTask.Columns()
@@ -106,7 +108,7 @@ func (s *sTryOn) CreateTask(ctx context.Context, in model.TryOnTaskCreateInput) 
 
 		insertId, err := tx.Model(dao.AiTryOnTask.Table()).Data(g.Map{
 			cols.TaskNo:           taskNo,
-			cols.UserId:           in.UserId,
+			cols.UserId:           taskOwnerId,
 			cols.Status:           consts.TryOnTaskStatusPending,
 			cols.Prompt:           in.Prompt,
 			cols.ProviderKey:      in.ProviderKey,
@@ -152,10 +154,10 @@ func (s *sTryOn) CreateTask(ctx context.Context, in model.TryOnTaskCreateInput) 
 		return nil, err
 	}
 
-	err = publishGenerateMessage(ctx, model.TryOnGenerateMessage{TaskId: taskId})
+	err = publishGenerateMessage(ctx, dto.TryOnGenerateMessage{TaskId: taskId})
 	if err != nil {
 		failReason := fmt.Sprintf("任务已创建，但投递RabbitMQ失败：%v", err)
-		if _, callbackErr := s.CallbackTask(ctx, model.TryOnTaskCallbackInput{
+		if _, callbackErr := s.CallbackTask(ctx, dto.TryOnTaskCallbackInput{
 			TaskId:     taskId,
 			Status:     consts.TryOnTaskStatusFailed,
 			FailReason: failReason,
@@ -165,16 +167,19 @@ func (s *sTryOn) CreateTask(ctx context.Context, in model.TryOnTaskCreateInput) 
 		return nil, gerror.Wrap(err, "试衣任务投递失败")
 	}
 
-	return &model.TryOnTaskCreateOutput{
+	return &dto.TryOnTaskCreateOutput{
 		TaskId: taskId,
 		TaskNo: taskNo,
 		Status: consts.TryOnTaskStatusPending,
 	}, nil
 }
 
-func (s *sTryOn) GetTaskDetail(ctx context.Context, in model.TryOnTaskDetailInput) (out *model.TryOnTaskDetailOutput, err error) {
+func (s *sTryOn) GetTaskDetail(ctx context.Context, in dto.TryOnTaskDetailInput) (out *dto.TryOnTaskDetailOutput, err error) {
 	if in.TaskId <= 0 {
 		return nil, gerror.New("任务ID不能为空")
+	}
+	if strings.TrimSpace(in.UserUuid) == "" {
+		return nil, gerror.New("请先登录")
 	}
 
 	var task entity.AiTryOnTask
@@ -188,6 +193,9 @@ func (s *sTryOn) GetTaskDetail(ctx context.Context, in model.TryOnTaskDetailInpu
 	if task.Id == 0 {
 		return nil, gerror.New("试衣任务不存在")
 	}
+	if task.UserId != resolveTaskOwnerID(in.UserUuid) {
+		return nil, gerror.New("试衣任务不存在")
+	}
 
 	var assets []*entity.AiTryOnAsset
 	err = dao.AiTryOnAsset.Ctx(ctx).
@@ -199,10 +207,19 @@ func (s *sTryOn) GetTaskDetail(ctx context.Context, in model.TryOnTaskDetailInpu
 		return nil, err
 	}
 
-	return buildTaskDetailOutput(&task, assets), nil
+	queuePosition, aheadCount, err := getTaskQueueInfo(ctx, &task)
+	if err != nil {
+		return nil, err
+	}
+
+	return buildTaskDetailOutput(&task, assets, queuePosition, aheadCount), nil
 }
 
-func (s *sTryOn) GetTaskList(ctx context.Context, in model.TryOnTaskListInput) (out *model.TryOnTaskListOutput, err error) {
+func (s *sTryOn) GetTaskList(ctx context.Context, in dto.TryOnTaskListInput) (out *dto.TryOnTaskListOutput, err error) {
+	if strings.TrimSpace(in.UserUuid) == "" {
+		return nil, gerror.New("请先登录")
+	}
+
 	page := in.Page
 	if page <= 0 {
 		page = 1
@@ -234,12 +251,12 @@ func (s *sTryOn) GetTaskList(ctx context.Context, in model.TryOnTaskListInput) (
 		return nil, err
 	}
 
-	list := make([]*model.TryOnTaskListItemOutput, 0, len(tasks))
+	list := make([]*dto.TryOnTaskListItemOutput, 0, len(tasks))
 	for _, item := range tasks {
 		list = append(list, buildTaskListItemOutput(item))
 	}
 
-	return &model.TryOnTaskListOutput{
+	return &dto.TryOnTaskListOutput{
 		List:     list,
 		Total:    total,
 		Page:     page,
@@ -247,7 +264,7 @@ func (s *sTryOn) GetTaskList(ctx context.Context, in model.TryOnTaskListInput) (
 	}, nil
 }
 
-func (s *sTryOn) CallbackTask(ctx context.Context, in model.TryOnTaskCallbackInput) (out *model.TryOnTaskCallbackOutput, err error) {
+func (s *sTryOn) CallbackTask(ctx context.Context, in dto.TryOnTaskCallbackInput) (out *dto.TryOnTaskCallbackOutput, err error) {
 	in.Status = strings.TrimSpace(in.Status)
 	in.ResultImageName = strings.TrimSpace(in.ResultImageName)
 	in.ResultImageUrl = strings.TrimSpace(in.ResultImageUrl)
@@ -342,7 +359,7 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in model.TryOnTaskCallbackInp
 		return nil, err
 	}
 
-	return &model.TryOnTaskCallbackOutput{TaskId: in.TaskId, Status: in.Status}, nil
+	return &dto.TryOnTaskCallbackOutput{TaskId: in.TaskId, Status: in.Status}, nil
 }
 
 func shouldRefundTaskPoints(currentStatus string, targetStatus string) bool {
@@ -437,11 +454,11 @@ func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *g
 	return err
 }
 
-func buildTaskListModel(ctx context.Context, in model.TryOnTaskListInput) *gdb.Model {
+func buildTaskListModel(ctx context.Context, in dto.TryOnTaskListInput) *gdb.Model {
 	m := dao.AiTryOnTask.Ctx(ctx)
 	cols := dao.AiTryOnTask.Columns()
-	if in.UserId > 0 {
-		m = m.Where(cols.UserId, in.UserId)
+	if ownerId := resolveTaskOwnerID(in.UserUuid); ownerId > 0 {
+		m = m.Where(cols.UserId, ownerId)
 	}
 	if in.Status != "" {
 		m = m.Where(cols.Status, in.Status)
@@ -449,8 +466,8 @@ func buildTaskListModel(ctx context.Context, in model.TryOnTaskListInput) *gdb.M
 	return m
 }
 
-func buildTaskListItemOutput(task *entity.AiTryOnTask) *model.TryOnTaskListItemOutput {
-	return &model.TryOnTaskListItemOutput{
+func buildTaskListItemOutput(task *entity.AiTryOnTask) *dto.TryOnTaskListItemOutput {
+	return &dto.TryOnTaskListItemOutput{
 		TaskId:           int64(task.Id),
 		TaskNo:           task.TaskNo,
 		UserId:           int64(task.UserId),
@@ -475,17 +492,17 @@ func buildTaskListItemOutput(task *entity.AiTryOnTask) *model.TryOnTaskListItemO
 	}
 }
 
-func buildTaskDetailOutput(task *entity.AiTryOnTask, assets []*entity.AiTryOnAsset) *model.TryOnTaskDetailOutput {
-	assetOutputs := make([]*model.TryOnTaskAssetOutput, 0, len(assets))
+func buildTaskDetailOutput(task *entity.AiTryOnTask, assets []*entity.AiTryOnAsset, queuePosition, aheadCount int) *dto.TryOnTaskDetailOutput {
+	assetOutputs := make([]*dto.TryOnTaskAssetOutput, 0, len(assets))
 	for _, item := range assets {
-		assetOutputs = append(assetOutputs, &model.TryOnTaskAssetOutput{
+		assetOutputs = append(assetOutputs, &dto.TryOnTaskAssetOutput{
 			AssetType: item.AssetType,
 			FileName:  item.FileName,
 			FileUrl:   item.FileUrl,
 		})
 	}
 
-	return &model.TryOnTaskDetailOutput{
+	return &dto.TryOnTaskDetailOutput{
 		TaskId:           int64(task.Id),
 		TaskNo:           task.TaskNo,
 		UserId:           int64(task.UserId),
@@ -507,11 +524,45 @@ func buildTaskDetailOutput(task *entity.AiTryOnTask, assets []*entity.AiTryOnAss
 		FinishedAt:       formatTime(task.FinishedAt),
 		CreatedAt:        formatTime(task.CreatedAt),
 		UpdatedAt:        formatTime(task.UpdatedAt),
+		QueuePosition:    queuePosition,
+		AheadCount:       aheadCount,
 		Assets:           assetOutputs,
 	}
 }
 
-func validateCreateInput(ctx context.Context, in model.TryOnTaskCreateInput) error {
+func resolveTaskOwnerID(userUuid string) uint64 {
+	normalized := strings.TrimSpace(strings.ToLower(userUuid))
+	if normalized == "" {
+		return 0
+	}
+
+	hasher := fnv.New64a()
+	_, _ = hasher.Write([]byte(normalized))
+	ownerId := hasher.Sum64()
+	if ownerId == 0 {
+		return 1
+	}
+	return ownerId
+}
+
+func getTaskQueueInfo(ctx context.Context, task *entity.AiTryOnTask) (queuePosition, aheadCount int, err error) {
+	if task == nil || task.Status != consts.TryOnTaskStatusPending {
+		return 0, 0, nil
+	}
+
+	cols := dao.AiTryOnTask.Columns()
+	aheadCount, err = dao.AiTryOnTask.Ctx(ctx).
+		Where(cols.Status, consts.TryOnTaskStatusPending).
+		Where(fmt.Sprintf("%s < ?", cols.Id), task.Id).
+		Count()
+	if err != nil {
+		return 0, 0, err
+	}
+
+	return aheadCount + 1, aheadCount, nil
+}
+
+func validateCreateInput(ctx context.Context, in dto.TryOnTaskCreateInput) error {
 	if in.UserUuid == "" {
 		return gerror.New("请先登录")
 	}

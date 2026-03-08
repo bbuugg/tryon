@@ -153,6 +153,8 @@ export type TryOnTaskDetail = {
   finishedAt: string
   createdAt: string
   updatedAt: string
+  queuePosition: number
+  aheadCount: number
   assets: TryOnTaskAsset[]
 }
 

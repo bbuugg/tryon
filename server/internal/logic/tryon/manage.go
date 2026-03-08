@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"server/internal/dto"
 	"strings"
 
 	"github.com/gogf/gf/v2/database/gdb"
@@ -12,11 +13,10 @@ import (
 	"github.com/gogf/gf/v2/os/gtime"
 
 	"server/internal/dao"
-	"server/internal/model"
 	"server/internal/model/entity"
 )
 
-func (s *sTryOn) GetProviderManageList(ctx context.Context, in model.TryOnProviderManageListInput) (out *model.TryOnProviderManageListOutput, err error) {
+func (s *sTryOn) GetProviderManageList(ctx context.Context, in dto.TryOnProviderManageListInput) (out *dto.TryOnProviderManageListOutput, err error) {
 	providerCols := dao.AiProvider.Columns()
 	var providers []*entity.AiProvider
 	err = dao.AiProvider.Ctx(ctx).
@@ -28,9 +28,9 @@ func (s *sTryOn) GetProviderManageList(ctx context.Context, in model.TryOnProvid
 		return nil, err
 	}
 
-	list := make([]*model.TryOnProviderManageItemOutput, 0, len(providers))
+	list := make([]*dto.TryOnProviderManageItemOutput, 0, len(providers))
 	for _, item := range providers {
-		list = append(list, &model.TryOnProviderManageItemOutput{
+		list = append(list, &dto.TryOnProviderManageItemOutput{
 			Id:           int64(item.Id),
 			ProviderKey:  item.ProviderKey,
 			ProviderName: item.ProviderName,
@@ -42,10 +42,10 @@ func (s *sTryOn) GetProviderManageList(ctx context.Context, in model.TryOnProvid
 		})
 	}
 
-	return &model.TryOnProviderManageListOutput{List: list}, nil
+	return &dto.TryOnProviderManageListOutput{List: list}, nil
 }
 
-func (s *sTryOn) SaveProvider(ctx context.Context, in model.TryOnProviderSaveInput) (out *model.TryOnProviderSaveOutput, err error) {
+func (s *sTryOn) SaveProvider(ctx context.Context, in dto.TryOnProviderSaveInput) (out *dto.TryOnProviderSaveOutput, err error) {
 	in.ProviderKey = strings.TrimSpace(in.ProviderKey)
 	in.ProviderName = strings.TrimSpace(in.ProviderName)
 	in.Description = strings.TrimSpace(in.Description)
@@ -103,7 +103,7 @@ func (s *sTryOn) SaveProvider(ctx context.Context, in model.TryOnProviderSaveInp
 		if err != nil {
 			return nil, err
 		}
-		return &model.TryOnProviderSaveOutput{Id: in.Id}, nil
+		return &dto.TryOnProviderSaveOutput{Id: in.Id}, nil
 	}
 
 	data[providerCols.CreatedAt] = now
@@ -111,10 +111,10 @@ func (s *sTryOn) SaveProvider(ctx context.Context, in model.TryOnProviderSaveInp
 	if err != nil {
 		return nil, err
 	}
-	return &model.TryOnProviderSaveOutput{Id: id}, nil
+	return &dto.TryOnProviderSaveOutput{Id: id}, nil
 }
 
-func (s *sTryOn) DeleteProvider(ctx context.Context, in model.TryOnProviderDeleteInput) (out *model.TryOnProviderDeleteOutput, err error) {
+func (s *sTryOn) DeleteProvider(ctx context.Context, in dto.TryOnProviderDeleteInput) (out *dto.TryOnProviderDeleteOutput, err error) {
 	if in.Id <= 0 {
 		return nil, gerror.New("服务商ID不能为空")
 	}
@@ -159,10 +159,10 @@ func (s *sTryOn) DeleteProvider(ctx context.Context, in model.TryOnProviderDelet
 		return nil, err
 	}
 
-	return &model.TryOnProviderDeleteOutput{Id: in.Id}, nil
+	return &dto.TryOnProviderDeleteOutput{Id: in.Id}, nil
 }
 
-func (s *sTryOn) GetModelManageList(ctx context.Context, in model.TryOnModelManageListInput) (out *model.TryOnModelManageListOutput, err error) {
+func (s *sTryOn) GetModelManageList(ctx context.Context, in dto.TryOnModelManageListInput) (out *dto.TryOnModelManageListOutput, err error) {
 	modelCols := dao.AiModel.Columns()
 	providerCols := dao.AiProvider.Columns()
 	query := dao.AiModel.Ctx(ctx).
@@ -191,9 +191,9 @@ func (s *sTryOn) GetModelManageList(ctx context.Context, in model.TryOnModelMana
 		return nil, err
 	}
 
-	list := make([]*model.TryOnModelManageItemOutput, 0, len(rows))
+	list := make([]*dto.TryOnModelManageItemOutput, 0, len(rows))
 	for _, item := range rows {
-		list = append(list, &model.TryOnModelManageItemOutput{
+		list = append(list, &dto.TryOnModelManageItemOutput{
 			Id:           int64(item.Id),
 			ProviderId:   int64(item.ProviderId),
 			ProviderKey:  item.ProviderKey,
@@ -209,10 +209,10 @@ func (s *sTryOn) GetModelManageList(ctx context.Context, in model.TryOnModelMana
 		})
 	}
 
-	return &model.TryOnModelManageListOutput{List: list}, nil
+	return &dto.TryOnModelManageListOutput{List: list}, nil
 }
 
-func (s *sTryOn) SaveModel(ctx context.Context, in model.TryOnModelSaveInput) (out *model.TryOnModelSaveOutput, err error) {
+func (s *sTryOn) SaveModel(ctx context.Context, in dto.TryOnModelSaveInput) (out *dto.TryOnModelSaveOutput, err error) {
 	in.ModelKey = strings.TrimSpace(in.ModelKey)
 	in.ModelName = strings.TrimSpace(in.ModelName)
 	in.Description = strings.TrimSpace(in.Description)
@@ -321,10 +321,10 @@ func (s *sTryOn) SaveModel(ctx context.Context, in model.TryOnModelSaveInput) (o
 		return nil, err
 	}
 
-	return &model.TryOnModelSaveOutput{Id: savedID}, nil
+	return &dto.TryOnModelSaveOutput{Id: savedID}, nil
 }
 
-func (s *sTryOn) DeleteModel(ctx context.Context, in model.TryOnModelDeleteInput) (out *model.TryOnModelDeleteOutput, err error) {
+func (s *sTryOn) DeleteModel(ctx context.Context, in dto.TryOnModelDeleteInput) (out *dto.TryOnModelDeleteOutput, err error) {
 	if in.Id <= 0 {
 		return nil, gerror.New("模型ID不能为空")
 	}
@@ -354,7 +354,7 @@ func (s *sTryOn) DeleteModel(ctx context.Context, in model.TryOnModelDeleteInput
 		return nil, err
 	}
 
-	return &model.TryOnModelDeleteOutput{Id: in.Id}, nil
+	return &dto.TryOnModelDeleteOutput{Id: in.Id}, nil
 }
 
 func getProviderRecordByID(ctx context.Context, providerID uint64) (*entity.AiProvider, error) {

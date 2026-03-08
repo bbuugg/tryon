@@ -1,32 +1,32 @@
-import { useEffect, useRef, useState } from "react"
-import { useLocation } from "react-router"
+import {useEffect, useRef, useState} from "react"
+import {useLocation} from "react-router"
 
-import { createPassportLoginUrl } from "@/app/navigation"
-import { ThreePanelWorkspace } from "@/app/layout/three-panel-workspace"
-import { useSessionStore } from "@/features/auth/store/session-store"
+import {createPassportLoginUrl} from "@/app/navigation"
+import {ThreePanelWorkspace} from "@/app/layout/three-panel-workspace"
+import {useSessionStore} from "@/features/auth/store/session-store"
 
 import {
-  createTryOnTask,
-  getTryOnProviderOptions,
-  getTryOnTaskDetail,
-  getTryOnTaskList,
-  resolveTryOnFileUrl,
-  uploadTryOnFile,
+    createTryOnTask,
+    getTryOnProviderOptions,
+    getTryOnTaskDetail,
+    getTryOnTaskList,
+    resolveTryOnFileUrl,
+    uploadTryOnFile,
 } from "../api/try-on"
-import { tryOnPresets } from "../data/mock"
+import {tryOnPresets} from "../data/mock"
 import type {
-  PreviewState,
-  ProviderCatalogState,
-  SelectedImageAsset,
-  TryOnFormState,
-  TryOnPresetModel,
-  TryOnProviderOption,
-  TryOnTaskDetail,
-  TryOnTaskListItem,
-  TryOnPreset,
+    PreviewState,
+    ProviderCatalogState,
+    SelectedImageAsset,
+    TryOnFormState,
+    TryOnPreset,
+    TryOnPresetModel,
+    TryOnProviderOption,
+    TryOnTaskDetail,
+    TryOnTaskListItem,
 } from "../types"
-import { HistoryPanel, PreviewPanel } from "./preview-panel"
-import { TryOnForm } from "./try-on-form"
+import {HistoryPanel, PreviewPanel} from "./preview-panel"
+import {TryOnForm} from "./try-on-form"
 
 const defaultPreset = tryOnPresets[0]
 const loginRequiredMessage = "请先登录后再上传素材并生成试穿效果。"
@@ -36,679 +36,692 @@ const genericTryOnFailureMessage = "试穿生成失败，请稍后重试。"
 const genericHistoryDetailFailureMessage = "读取历史任务详情失败，请稍后重试。"
 const genericTaskDetailFailureMessage = "获取任务详情失败，请稍后重试。"
 const genericTaskCreateFailureMessage = "创建试穿任务失败，请稍后重试。"
+const genericTaskSyncRetryMessage = "任务状态同步中，正在自动重试。"
 
 const initialFormState: TryOnFormState = {
-  prompt: defaultPreset.prompt,
-  providerKey: "",
-  modelKey: "",
-  garmentType: defaultPreset.garmentType,
-  fitPriority: defaultPreset.fitPriority,
-  strength: defaultPreset.strength,
+    prompt: defaultPreset.prompt,
+    providerKey: "",
+    modelKey: "",
+    garmentType: defaultPreset.garmentType,
+    fitPriority: defaultPreset.fitPriority,
+    strength: defaultPreset.strength,
 }
 
 function revokeAssetPreview(asset: SelectedImageAsset | null) {
-  if (asset?.previewUrl?.startsWith("blob:")) {
-    URL.revokeObjectURL(asset.previewUrl)
-  }
+    if (asset?.previewUrl?.startsWith("blob:")) {
+        URL.revokeObjectURL(asset.previewUrl)
+    }
 }
 
 function createHistoryAsset(name: string, fileUrl: string): SelectedImageAsset | null {
-  if (!fileUrl) {
-    return null
-  }
+    if (!fileUrl) {
+        return null
+    }
 
-  return {
-    name: name || "已上传图片",
-    previewUrl: resolveTryOnFileUrl(fileUrl),
-    uploadedFileName: name || undefined,
-    uploadedFileUrl: fileUrl,
-  }
+    return {
+        name: name || "已上传图片",
+        previewUrl: resolveTryOnFileUrl(fileUrl),
+        uploadedFileName: name || undefined,
+        uploadedFileUrl: fileUrl,
+    }
 }
 
 function createPresetModelAsset(preset: TryOnPresetModel): SelectedImageAsset {
-  return {
-    name: preset.title,
-    previewUrl: preset.previewUrl,
-    sourceFileName: preset.fileName,
-  }
+    return {
+        name: preset.title,
+        previewUrl: preset.previewUrl,
+        sourceFileName: preset.fileName,
+    }
 }
 
 async function resolveSelectedAssetUpload(asset: SelectedImageAsset, assetType: "model" | "garment") {
-  if (asset.file) {
-    return uploadTryOnFile(asset.file, assetType)
-  }
+    if (asset.file) {
+        return uploadTryOnFile(asset.file, assetType)
+    }
 
-  if (asset.uploadedFileName && asset.uploadedFileUrl) {
-    return Promise.resolve({
-      assetType,
-      fileName: asset.uploadedFileName,
-      fileUrl: asset.uploadedFileUrl,
+    if (asset.uploadedFileName && asset.uploadedFileUrl) {
+        return Promise.resolve({
+            assetType,
+            fileName: asset.uploadedFileName,
+            fileUrl: asset.uploadedFileUrl,
+        })
+    }
+
+    const response = await fetch(asset.previewUrl)
+    if (!response.ok) {
+        throw new Error(`读取${assetType === "model" ? "预设模特图" : "预设服饰图"}失败，请重新选择后再试`)
+    }
+
+    const blob = await response.blob()
+    const file = new File([blob], asset.sourceFileName || asset.name, {
+        type: blob.type || "image/png",
     })
-  }
 
-  const response = await fetch(asset.previewUrl)
-  if (!response.ok) {
-    throw new Error(`读取${assetType === "model" ? "预设模特图" : "预设服饰图"}失败，请重新选择后再试`)
-  }
-
-  const blob = await response.blob()
-  const file = new File([blob], asset.sourceFileName || asset.name, {
-    type: blob.type || "image/png",
-  })
-
-  return uploadTryOnFile(file, assetType)
+    return uploadTryOnFile(file, assetType)
 }
 
 function normalizeFormSelection(formState: TryOnFormState, providerOptions: TryOnProviderOption[]) {
-  if (providerOptions.length === 0) {
-    return { ...formState, providerKey: "", modelKey: "" }
-  }
-  const provider =
-    providerOptions.find((item) => item.providerKey === formState.providerKey) ?? providerOptions[0]
-  const model =
-    provider!.models.find((item) => item.modelKey === formState.modelKey) ?? provider!.models[0]
+    if (providerOptions.length === 0) {
+        return {...formState, providerKey: "", modelKey: ""}
+    }
+    const provider =
+        providerOptions.find((item) => item.providerKey === formState.providerKey) ?? providerOptions[0]
+    const model =
+        provider!.models.find((item) => item.modelKey === formState.modelKey) ?? provider!.models[0]
 
-  return {
-    ...formState,
-    providerKey: provider!.providerKey,
-    modelKey: model?.modelKey ?? "",
-  }
+    return {
+        ...formState,
+        providerKey: provider!.providerKey,
+        modelKey: model?.modelKey ?? "",
+    }
 }
 
 function getErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message.trim() : ""
+    return error instanceof Error ? error.message.trim() : ""
 }
 
 export function VirtualTryOnPage() {
-  const { pathname, search, hash } = useLocation()
-  const redirectURI = `${pathname}${search}${hash}` || "/try-on"
-  const loginUrl = createPassportLoginUrl(redirectURI)
-  const { sessionUser, isLoggedIn, isSessionLoading, refreshSession } = useSessionStore()
-  const [formState, setFormState] = useState(initialFormState)
-  const [catalogState, setCatalogState] = useState<ProviderCatalogState>({ status: "loading" })
-  const [modelAsset, setModelAsset] = useState<SelectedImageAsset | null>(null)
-  const [garmentAsset, setGarmentAsset] = useState<SelectedImageAsset | null>(null)
-  const [preview, setPreview] = useState<PreviewState>({
-    status: "idle",
-    summary: "上传素材后即可开始试穿。创建任务后会进入队列等待处理。",
-    lastGeneratedAt: null,
-  })
-  const [history, setHistory] = useState<TryOnTaskListItem[]>([])
-  const [historyPagination, setHistoryPagination] = useState({
-    page: 1,
-    pageSize: defaultHistoryPageSize,
-    total: 0,
-  })
-  const [isHistoryLoading, setIsHistoryLoading] = useState(false)
-  const pollTimerRef = useRef<number | null>(null)
-  const historyRequestRef = useRef(0)
-
-  const providerOptions = catalogState.status === "ready" ? catalogState.providers : []
-  const currentProvider =
-    providerOptions.find((item) => item.providerKey === formState.providerKey) ?? providerOptions[0]
-  const currentModelOptions = currentProvider?.models ?? []
-  const currentPoints = sessionUser?.points ?? 0
-  const insufficientPointsMessage = `积分不足（当前 ${currentPoints}，需要 ${taskCostPoints}）`
-
-  const getPublicFailureMessage = (rawMessage: string | null | undefined, fallback: string) => {
-    const message = rawMessage?.trim() ?? ""
-
-    if (!message) {
-      return fallback
-    }
-
-    if (message.includes("请先登录")) {
-      return loginRequiredMessage
-    }
-
-    if (message.includes("积分不足")) {
-      return insufficientPointsMessage
-    }
-
-    if (
-      message.includes("预设模特图") ||
-      message.includes("预设服饰图") ||
-      message.includes("历史素材地址缺失") ||
-      message.includes("重新选择") ||
-      message.includes("重新上传")
-    ) {
-      return "素材处理失败，请重新选择图片后再试。"
-    }
-
-    if (message.includes("上传")) {
-      return "素材上传失败，请稍后重试。"
-    }
-
-    return fallback
-  }
-
-  const applyTaskDetailToForm = (detail: TryOnTaskDetail) => {
-    setFormState((current) =>
-      normalizeFormSelection(
-        {
-          ...current,
-          prompt: detail.prompt,
-          providerKey: detail.providerKey,
-          modelKey: detail.modelKey,
-          garmentType: detail.garmentType,
-          fitPriority: detail.fitPriority,
-          strength: detail.strength,
-        },
-        providerOptions,
-      ),
-    )
-
-    setModelAsset((previous) => {
-      revokeAssetPreview(previous)
-      return createHistoryAsset(detail.modelImageName, detail.modelImageUrl)
+    const {pathname, search, hash} = useLocation()
+    const redirectURI = `${pathname}${search}${hash}` || "/try-on"
+    const loginUrl = createPassportLoginUrl(redirectURI)
+    const {sessionUser, isLoggedIn, isSessionLoading, refreshSession} = useSessionStore()
+    const [formState, setFormState] = useState(initialFormState)
+    const [catalogState, setCatalogState] = useState<ProviderCatalogState>({status: "loading"})
+    const [modelAsset, setModelAsset] = useState<SelectedImageAsset | null>(null)
+    const [garmentAsset, setGarmentAsset] = useState<SelectedImageAsset | null>(null)
+    const [preview, setPreview] = useState<PreviewState>({
+        status: "idle",
+        summary: "上传素材后即可开始试穿。创建任务后会进入队列等待处理。",
+        lastGeneratedAt: null,
     })
-
-    setGarmentAsset((previous) => {
-      revokeAssetPreview(previous)
-      return createHistoryAsset(detail.garmentImageName, detail.garmentImageUrl)
-    })
-  }
-
-  const resetHistory = () => {
-    historyRequestRef.current += 1
-    setHistory([])
-    setHistoryPagination({
-      page: 1,
-      pageSize: defaultHistoryPageSize,
-      total: 0,
-    })
-    setIsHistoryLoading(false)
-  }
-
-  async function loadHistory(targetPage = historyPagination.page) {
-    if (!isLoggedIn) {
-      resetHistory()
-      return
-    }
-
-    const requestId = ++historyRequestRef.current
-    const safePage = Math.max(1, targetPage)
-
-    setIsHistoryLoading(true)
-
-    try {
-      const response = await getTryOnTaskList(safePage, historyPagination.pageSize)
-
-      if (requestId !== historyRequestRef.current) {
-        return
-      }
-
-      const totalPages = Math.max(1, Math.ceil(response.total / Math.max(response.pageSize, 1)))
-
-      if (response.total > 0 && response.list.length === 0 && safePage > totalPages) {
-        const fallbackResponse = await getTryOnTaskList(totalPages, response.pageSize)
-
-        if (requestId !== historyRequestRef.current) {
-          return
-        }
-
-        setHistory(fallbackResponse.list)
-        setHistoryPagination({
-          page: fallbackResponse.page,
-          pageSize: fallbackResponse.pageSize,
-          total: fallbackResponse.total,
-        })
-        return
-      }
-
-      setHistory(response.list)
-      setHistoryPagination({
-        page: response.page,
-        pageSize: response.pageSize,
-        total: response.total,
-      })
-    } catch {
-      if (requestId !== historyRequestRef.current) {
-        return
-      }
-
-      setHistory([])
-      setHistoryPagination((current) => ({
-        ...current,
-        page: safePage,
+    const [history, setHistory] = useState<TryOnTaskListItem[]>([])
+    const [historyPagination, setHistoryPagination] = useState({
+        page: 1,
+        pageSize: defaultHistoryPageSize,
         total: 0,
-      }))
-    } finally {
-      if (requestId === historyRequestRef.current) {
-        setIsHistoryLoading(false)
-      }
+    })
+    const [isHistoryLoading, setIsHistoryLoading] = useState(false)
+    const pollTimerRef = useRef<number | null>(null)
+    const historyRequestRef = useRef(0)
+
+    const providerOptions = catalogState.status === "ready" ? catalogState.providers : []
+    const currentProvider =
+        providerOptions.find((item) => item.providerKey === formState.providerKey) ?? providerOptions[0]
+    const currentModelOptions = currentProvider?.models ?? []
+    const currentPoints = sessionUser?.points ?? 0
+    const insufficientPointsMessage = `积分不足（当前 ${currentPoints}，需要 ${taskCostPoints}）`
+
+    const getPublicFailureMessage = (rawMessage: string | null | undefined, fallback: string) => {
+        const message = rawMessage?.trim() ?? ""
+
+        if (!message) {
+            return fallback
+        }
+
+        if (message.includes("请先登录")) {
+            return loginRequiredMessage
+        }
+
+        if (message.includes("积分不足")) {
+            return insufficientPointsMessage
+        }
+
+        if (
+            message.includes("预设模特图") ||
+            message.includes("预设服饰图") ||
+            message.includes("历史素材地址缺失") ||
+            message.includes("重新选择") ||
+            message.includes("重新上传")
+        ) {
+            return "素材处理失败，请重新选择图片后再试。"
+        }
+
+        if (message.includes("上传")) {
+            return "素材上传失败，请稍后重试。"
+        }
+
+        return fallback
     }
-  }
 
-  async function refreshHistory(page = historyPagination.page) {
-    await loadHistory(page)
-  }
+    const applyTaskDetailToForm = (detail: TryOnTaskDetail) => {
+        setFormState((current) =>
+            normalizeFormSelection(
+                {
+                    ...current,
+                    prompt: detail.prompt,
+                    providerKey: detail.providerKey,
+                    modelKey: detail.modelKey,
+                    garmentType: detail.garmentType,
+                    fitPriority: detail.fitPriority,
+                    strength: detail.strength,
+                },
+                providerOptions,
+            ),
+        )
 
-  useEffect(() => {
-    let cancelled = false
-
-    void getTryOnProviderOptions()
-      .then((response) => {
-        if (cancelled) {
-          return
-        }
-
-        const list = response.list
-        if (list.length > 0) {
-          setCatalogState({ status: "ready", providers: list })
-          setFormState((current) => normalizeFormSelection(current, list))
-        } else {
-          setCatalogState({ status: "empty" })
-        }
-      })
-      .catch((error) => {
-        if (cancelled) {
-          return
-        }
-
-        setCatalogState({
-          status: "error",
-          message: error instanceof Error ? error.message : "加载 AI 服务商列表失败",
+        setModelAsset((previous) => {
+            revokeAssetPreview(previous)
+            return createHistoryAsset(detail.modelImageName, detail.modelImageUrl)
         })
-      })
 
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    if (isSessionLoading) {
-      return
+        setGarmentAsset((previous) => {
+            revokeAssetPreview(previous)
+            return createHistoryAsset(detail.garmentImageName, detail.garmentImageUrl)
+        })
     }
 
-    if (!isLoggedIn) {
-      resetHistory()
-      return
+    const resetHistory = () => {
+        historyRequestRef.current += 1
+        setHistory([])
+        setHistoryPagination({
+            page: 1,
+            pageSize: defaultHistoryPageSize,
+            total: 0,
+        })
+        setIsHistoryLoading(false)
     }
 
-    void loadHistory(historyPagination.page)
+    async function loadHistory(targetPage = historyPagination.page) {
+        if (!isLoggedIn) {
+            resetHistory()
+            return
+        }
 
-    return () => {
-      historyRequestRef.current += 1
+        const requestId = ++historyRequestRef.current
+        const safePage = Math.max(1, targetPage)
+
+        setIsHistoryLoading(true)
+
+        try {
+            const response = await getTryOnTaskList(safePage, historyPagination.pageSize)
+
+            if (requestId !== historyRequestRef.current) {
+                return
+            }
+
+            const totalPages = Math.max(1, Math.ceil(response.total / Math.max(response.pageSize, 1)))
+
+            if (response.total > 0 && response.list.length === 0 && safePage > totalPages) {
+                const fallbackResponse = await getTryOnTaskList(totalPages, response.pageSize)
+
+                if (requestId !== historyRequestRef.current) {
+                    return
+                }
+
+                setHistory(fallbackResponse.list)
+                setHistoryPagination({
+                    page: fallbackResponse.page,
+                    pageSize: fallbackResponse.pageSize,
+                    total: fallbackResponse.total,
+                })
+                return
+            }
+
+            setHistory(response.list)
+            setHistoryPagination({
+                page: response.page,
+                pageSize: response.pageSize,
+                total: response.total,
+            })
+        } catch {
+            if (requestId !== historyRequestRef.current) {
+                return
+            }
+
+            setHistory([])
+            setHistoryPagination((current) => ({
+                ...current,
+                page: safePage,
+                total: 0,
+            }))
+        } finally {
+            if (requestId === historyRequestRef.current) {
+                setIsHistoryLoading(false)
+            }
+        }
     }
-  }, [isLoggedIn, isSessionLoading])
 
-  useEffect(() => {
-    return () => {
-      if (pollTimerRef.current) {
-        window.clearTimeout(pollTimerRef.current)
-      }
+    async function refreshHistory(page = historyPagination.page) {
+        await loadHistory(page)
     }
-  }, [])
 
-  useEffect(() => {
-    const previewUrl = modelAsset?.previewUrl
+    useEffect(() => {
+        let cancelled = false
 
-    return () => {
-      if (previewUrl?.startsWith("blob:")) {
-        URL.revokeObjectURL(previewUrl)
-      }
+        void getTryOnProviderOptions()
+            .then((response) => {
+                if (cancelled) {
+                    return
+                }
+
+                const list = response.list
+                if (list.length > 0) {
+                    setCatalogState({status: "ready", providers: list})
+                    setFormState((current) => normalizeFormSelection(current, list))
+                } else {
+                    setCatalogState({status: "empty"})
+                }
+            })
+            .catch((error) => {
+                if (cancelled) {
+                    return
+                }
+
+                setCatalogState({
+                    status: "error",
+                    message: error instanceof Error ? error.message : "加载 AI 服务商列表失败",
+                })
+            })
+
+        return () => {
+            cancelled = true
+        }
+    }, [])
+
+    useEffect(() => {
+        if (isSessionLoading) {
+            return
+        }
+
+        if (!isLoggedIn) {
+            resetHistory()
+            return
+        }
+
+        void loadHistory(historyPagination.page)
+
+        return () => {
+            historyRequestRef.current += 1
+        }
+    }, [isLoggedIn, isSessionLoading])
+
+    useEffect(() => {
+        return () => {
+            if (pollTimerRef.current) {
+                window.clearTimeout(pollTimerRef.current)
+            }
+        }
+    }, [])
+
+    useEffect(() => {
+        const previewUrl = modelAsset?.previewUrl
+
+        return () => {
+            if (previewUrl?.startsWith("blob:")) {
+                URL.revokeObjectURL(previewUrl)
+            }
+        }
+    }, [modelAsset?.previewUrl])
+
+    useEffect(() => {
+        const previewUrl = garmentAsset?.previewUrl
+
+        return () => {
+            if (previewUrl?.startsWith("blob:")) {
+                URL.revokeObjectURL(previewUrl)
+            }
+        }
+    }, [garmentAsset?.previewUrl])
+
+    const handleFormChange = (patch: Partial<TryOnFormState>) => {
+        setFormState((current) => normalizeFormSelection({...current, ...patch}, providerOptions))
     }
-  }, [modelAsset?.previewUrl])
 
-  useEffect(() => {
-    const previewUrl = garmentAsset?.previewUrl
-
-    return () => {
-      if (previewUrl?.startsWith("blob:")) {
-        URL.revokeObjectURL(previewUrl)
-      }
+    const handleApplyPreset = (preset: TryOnPreset) => {
+        setFormState((current) =>
+            normalizeFormSelection(
+                {
+                    ...current,
+                    prompt: preset.prompt,
+                    garmentType: preset.garmentType,
+                    fitPriority: preset.fitPriority,
+                    strength: preset.strength,
+                },
+                providerOptions,
+            ),
+        )
     }
-  }, [garmentAsset?.previewUrl])
 
-  const handleFormChange = (patch: Partial<TryOnFormState>) => {
-    setFormState((current) => normalizeFormSelection({ ...current, ...patch }, providerOptions))
-  }
+    const handleSelectPresetModel = (preset: TryOnPresetModel) => {
+        setModelAsset((previous) => {
+            revokeAssetPreview(previous)
+            return createPresetModelAsset(preset)
+        })
+    }
 
-  const handleApplyPreset = (preset: TryOnPreset) => {
-    setFormState((current) =>
-      normalizeFormSelection(
-        {
-          ...current,
-          prompt: preset.prompt,
-          garmentType: preset.garmentType,
-          fitPriority: preset.fitPriority,
-          strength: preset.strength,
-        },
-        providerOptions,
-      ),
+    const handleAssetChange = (slot: "model" | "garment", file: File | null) => {
+        const setAsset = slot === "model" ? setModelAsset : setGarmentAsset
+
+        setAsset((previous) => {
+            revokeAssetPreview(previous)
+
+            return file
+                ? {
+                    file,
+                    name: file.name,
+                    previewUrl: URL.createObjectURL(file),
+                }
+                : null
+        })
+    }
+
+    const schedulePoll = (taskId: number) => {
+        if (pollTimerRef.current) {
+            window.clearTimeout(pollTimerRef.current)
+        }
+
+        pollTimerRef.current = window.setTimeout(() => {
+            void pollTask(taskId)
+        }, 1500)
+    }
+
+    const handleHistoryRefresh = () => {
+        void refreshHistory()
+    }
+
+    const handleHistoryPageChange = (page: number) => {
+        if (page === historyPagination.page || isHistoryLoading) {
+            return
+        }
+
+        void loadHistory(page)
+    }
+
+    const applyTaskDetailToPreview = (detail: TryOnTaskDetail) => {
+        const nextStatus =
+            detail.status === "succeeded"
+                ? "ready"
+                : detail.status === "failed"
+                    ? "failed"
+                    : detail.status === "pending"
+                        ? "queued"
+                        : "generating"
+
+        const summary =
+            detail.status === "failed"
+                ? getPublicFailureMessage(detail.failReason, genericTryOnFailureMessage)
+                : detail.status === "succeeded"
+                    ? detail.resultSummary || "试穿结果已生成，可查看大图细节。"
+                    : detail.status === "pending"
+                        ? detail.queuePosition > 0
+                            ? `当前排队第 ${detail.queuePosition} 位，前方剩余 ${Math.max(detail.aheadCount, 0)} 个任务。`
+                            : "任务已进入队列，等待处理。"
+                        : "正在执行试穿生成流程。"
+
+        setPreview({
+            status: nextStatus,
+            summary,
+            lastGeneratedAt: detail.finishedAt || detail.updatedAt || null,
+            taskId: detail.taskId,
+            taskNo: detail.taskNo,
+            resultImageUrl: detail.resultImageUrl ? resolveTryOnFileUrl(detail.resultImageUrl) : null,
+            failReason: detail.status === "failed" ? summary : null,
+        })
+    }
+
+    const handleHistorySelect = async (entry: TryOnTaskListItem) => {
+        if (!isLoggedIn) {
+            setPreview({
+                status: "failed",
+                summary: loginRequiredMessage,
+                lastGeneratedAt: null,
+                failReason: loginRequiredMessage,
+            })
+            void refreshSession()
+            return
+        }
+
+        if (pollTimerRef.current) {
+            window.clearTimeout(pollTimerRef.current)
+            pollTimerRef.current = null
+        }
+
+        try {
+            const detail = await getTryOnTaskDetail(entry.taskId)
+            applyTaskDetailToForm(detail)
+            applyTaskDetailToPreview(detail)
+        } catch (error) {
+            const publicMessage = getPublicFailureMessage(
+                getErrorMessage(error),
+                genericHistoryDetailFailureMessage,
+            )
+
+            setPreview({
+                status: "failed",
+                summary: publicMessage,
+                lastGeneratedAt: null,
+                failReason: publicMessage,
+            })
+        }
+    }
+
+    const pollTask = async (taskId: number) => {
+        try {
+            const detail = await getTryOnTaskDetail(taskId)
+            applyTaskDetailToPreview(detail)
+
+            if (detail.status === "succeeded" || detail.status === "failed") {
+                await refreshHistory()
+                return
+            }
+
+            schedulePoll(taskId)
+        } catch (error) {
+            const errorMessage = getErrorMessage(error)
+
+            if (errorMessage.includes("请先登录")) {
+                void refreshSession()
+                setPreview({
+                    status: "failed",
+                    summary: loginRequiredMessage,
+                    lastGeneratedAt: null,
+                    failReason: loginRequiredMessage,
+                    resultImageUrl: null,
+                })
+                return
+            }
+
+            const publicMessage = getPublicFailureMessage(
+                errorMessage,
+                genericTaskDetailFailureMessage,
+            )
+
+            setPreview((current) => ({
+                ...current,
+                status: current.status === "idle" ? "queued" : current.status,
+                summary: publicMessage === genericTaskDetailFailureMessage ? genericTaskSyncRetryMessage : publicMessage,
+                failReason: null,
+            }))
+            schedulePoll(taskId)
+        }
+    }
+
+    const handleGenerate = async () => {
+        if (!isLoggedIn) {
+            setPreview({
+                status: "failed",
+                summary: loginRequiredMessage,
+                lastGeneratedAt: null,
+                failReason: loginRequiredMessage,
+                resultImageUrl: null,
+            })
+            void refreshSession()
+            return
+        }
+
+        if (!modelAsset || !garmentAsset || !formState.prompt.trim()) {
+            return
+        }
+
+        if (currentPoints < taskCostPoints) {
+            setPreview({
+                status: "failed",
+                summary: insufficientPointsMessage,
+                lastGeneratedAt: null,
+                failReason: insufficientPointsMessage,
+                resultImageUrl: null,
+            })
+            return
+        }
+
+        if (pollTimerRef.current) {
+            window.clearTimeout(pollTimerRef.current)
+        }
+
+        try {
+            setPreview({
+                status: "uploading",
+                summary: "正在上传模特图和服饰图，请稍候...",
+                lastGeneratedAt: null,
+                resultImageUrl: null,
+                failReason: null,
+            })
+
+            const [uploadedModel, uploadedGarment] = await Promise.all([
+                resolveSelectedAssetUpload(modelAsset, "model"),
+                resolveSelectedAssetUpload(garmentAsset, "garment"),
+            ])
+
+            if (!uploadedModel.fileName || !uploadedModel.fileUrl || !uploadedGarment.fileName || !uploadedGarment.fileUrl) {
+                throw new Error("历史素材地址缺失，请重新上传模特图和服饰图后再试")
+            }
+
+            setModelAsset((current) =>
+                current
+                    ? {
+                        ...current,
+                        uploadedFileName: uploadedModel.fileName,
+                        uploadedFileUrl: uploadedModel.fileUrl,
+                    }
+                    : current,
+            )
+            setGarmentAsset((current) =>
+                current
+                    ? {
+                        ...current,
+                        uploadedFileName: uploadedGarment.fileName,
+                        uploadedFileUrl: uploadedGarment.fileUrl,
+                    }
+                    : current,
+            )
+
+            setPreview({
+                status: "queued",
+                summary: "素材上传完成，正在创建试穿任务并投递队列...",
+                lastGeneratedAt: null,
+            })
+
+            const createdTask = await createTryOnTask({
+                prompt: formState.prompt.trim(),
+                providerKey: formState.providerKey,
+                modelKey: formState.modelKey,
+                garmentType: formState.garmentType,
+                fitPriority: formState.fitPriority,
+                strength: formState.strength,
+                modelImageName: uploadedModel.fileName,
+                modelImageUrl: uploadedModel.fileUrl,
+                garmentImageName: uploadedGarment.fileName,
+                garmentImageUrl: uploadedGarment.fileUrl,
+            })
+
+            setPreview({
+                status: "queued",
+                summary: `任务 ${createdTask.taskNo} 已创建，正在等待处理。`,
+                lastGeneratedAt: null,
+                taskId: createdTask.taskId,
+                taskNo: createdTask.taskNo,
+            })
+
+            await Promise.all([refreshHistory(1), refreshSession()])
+            void pollTask(createdTask.taskId)
+        } catch (error) {
+            const errorMessage = getErrorMessage(error)
+
+            if (errorMessage.includes("请先登录")) {
+                void refreshSession()
+            }
+
+            const publicMessage = getPublicFailureMessage(
+                errorMessage,
+                genericTaskCreateFailureMessage,
+            )
+
+            setPreview({
+                status: "failed",
+                summary: publicMessage,
+                lastGeneratedAt: null,
+                failReason: publicMessage,
+                resultImageUrl: null,
+            })
+        }
+    }
+
+    const isBusy = preview.status === "uploading" || preview.status === "queued" || preview.status === "generating"
+    const submitLabel =
+        preview.status === "uploading"
+            ? "正在上传素材..."
+            : preview.status === "queued"
+                ? "队列排队中..."
+                : preview.status === "generating"
+                    ? "正在生成中..."
+                    : "生成试穿效果"
+    const footerStatusMessage =
+        isSessionLoading
+            ? "正在同步登录态..."
+            : !isLoggedIn
+                ? "请先登录后上传模特图、服饰图，并生成个人试穿记录。"
+                : currentPoints < taskCostPoints
+                    ? insufficientPointsMessage
+                    : preview.status === "failed"
+                        ? preview.summary
+                        : "先上传两张素材图，再生成首版 AI 试穿预览。"
+
+    return (
+        <ThreePanelWorkspace
+            main={
+                <div className="mx-auto w-full space-y-4 xl:mx-0 xl:max-w-[560px] 2xl:max-w-[600px]">
+                    <TryOnForm
+                        formState={formState}
+                        catalogState={catalogState}
+                        providerOptions={providerOptions}
+                        modelOptions={currentModelOptions}
+                        modelAsset={modelAsset}
+                        garmentAsset={garmentAsset}
+                        isLoggedIn={isLoggedIn}
+                        isSessionLoading={isSessionLoading}
+                        isGenerating={isBusy}
+                        loginUrl={loginUrl}
+                        submitLabel={submitLabel}
+                        statusMessage={footerStatusMessage}
+                        onChange={handleFormChange}
+                        onAssetChange={handleAssetChange}
+                        onSelectPresetModel={handleSelectPresetModel}
+                        onApplyPreset={handleApplyPreset}
+                        onGenerate={handleGenerate}
+                    />
+                    <HistoryPanel
+                        history={history}
+                        activeTaskId={preview.taskId ?? null}
+                        currentPage={historyPagination.page}
+                        pageSize={historyPagination.pageSize}
+                        total={historyPagination.total}
+                        isLoading={isHistoryLoading}
+                        emptyText={
+                            isSessionLoading
+                                ? "正在同步登录状态..."
+                                : isHistoryLoading
+                                    ? "正在加载历史记录..."
+                                    : isLoggedIn
+                                        ? "生成后会在这里沉淀试穿版本记录。"
+                                        : "登录后可查看你的个人试穿记录。"
+                        }
+                        onSelect={handleHistorySelect}
+                        onRefresh={handleHistoryRefresh}
+                        onPageChange={handleHistoryPageChange}
+                    />
+                </div>
+            }
+            aside={<PreviewPanel preview={preview}/>}
+        />
     )
-  }
-
-  const handleSelectPresetModel = (preset: TryOnPresetModel) => {
-    setModelAsset((previous) => {
-      revokeAssetPreview(previous)
-      return createPresetModelAsset(preset)
-    })
-  }
-
-  const handleAssetChange = (slot: "model" | "garment", file: File | null) => {
-    const setAsset = slot === "model" ? setModelAsset : setGarmentAsset
-
-    setAsset((previous) => {
-      revokeAssetPreview(previous)
-
-      return file
-        ? {
-            file,
-            name: file.name,
-            previewUrl: URL.createObjectURL(file),
-          }
-        : null
-    })
-  }
-
-  const schedulePoll = (taskId: number, attempt = 0) => {
-    pollTimerRef.current = window.setTimeout(() => {
-      void pollTask(taskId, attempt)
-    }, 1500)
-  }
-
-  const handleHistoryRefresh = () => {
-    void refreshHistory()
-  }
-
-  const handleHistoryPageChange = (page: number) => {
-    if (page === historyPagination.page || isHistoryLoading) {
-      return
-    }
-
-    void loadHistory(page)
-  }
-
-  const applyTaskDetailToPreview = (detail: TryOnTaskDetail) => {
-    const nextStatus =
-      detail.status === "succeeded"
-        ? "ready"
-        : detail.status === "failed"
-          ? "failed"
-          : "generating"
-
-    const summary =
-      detail.status === "failed"
-        ? getPublicFailureMessage(detail.failReason, genericTryOnFailureMessage)
-        : detail.status === "succeeded"
-          ? detail.resultSummary || "试穿结果已生成，可查看大图细节。"
-          : detail.status === "pending"
-            ? "任务已进入队列，等待处理。"
-            : "正在执行试穿生成流程。"
-
-    setPreview({
-      status: nextStatus,
-      summary,
-      lastGeneratedAt: detail.finishedAt || detail.updatedAt || null,
-      taskId: detail.taskId,
-      taskNo: detail.taskNo,
-      resultImageUrl: detail.resultImageUrl ? resolveTryOnFileUrl(detail.resultImageUrl) : null,
-      failReason: detail.status === "failed" ? summary : null,
-    })
-  }
-
-  const handleHistorySelect = async (entry: TryOnTaskListItem) => {
-    if (!isLoggedIn) {
-      setPreview({
-        status: "failed",
-        summary: loginRequiredMessage,
-        lastGeneratedAt: null,
-        failReason: loginRequiredMessage,
-      })
-      void refreshSession()
-      return
-    }
-
-    if (pollTimerRef.current) {
-      window.clearTimeout(pollTimerRef.current)
-      pollTimerRef.current = null
-    }
-
-    try {
-      const detail = await getTryOnTaskDetail(entry.taskId)
-      applyTaskDetailToForm(detail)
-      applyTaskDetailToPreview(detail)
-    } catch (error) {
-      const publicMessage = getPublicFailureMessage(
-        getErrorMessage(error),
-        genericHistoryDetailFailureMessage,
-      )
-
-      setPreview({
-        status: "failed",
-        summary: publicMessage,
-        lastGeneratedAt: null,
-        failReason: publicMessage,
-      })
-    }
-  }
-
-  const pollTask = async (taskId: number, attempt = 0) => {
-    try {
-      const detail = await getTryOnTaskDetail(taskId)
-      applyTaskDetailToPreview(detail)
-
-      if (detail.status === "succeeded" || detail.status === "failed") {
-        await refreshHistory()
-        return
-      }
-
-      if (attempt >= 20) {
-        setPreview((current) => ({
-          ...current,
-          status: "failed",
-          summary: "轮询超时，请稍后刷新列表查看最终结果。",
-          failReason: "轮询超时",
-        }))
-        await refreshHistory()
-        return
-      }
-
-      schedulePoll(taskId, attempt + 1)
-    } catch (error) {
-      const publicMessage = getPublicFailureMessage(
-        getErrorMessage(error),
-        genericTaskDetailFailureMessage,
-      )
-
-      setPreview({
-        status: "failed",
-        summary: publicMessage,
-        lastGeneratedAt: null,
-        failReason: publicMessage,
-      })
-    }
-  }
-
-  const handleGenerate = async () => {
-    if (!isLoggedIn) {
-      setPreview({
-        status: "failed",
-        summary: loginRequiredMessage,
-        lastGeneratedAt: null,
-        failReason: loginRequiredMessage,
-        resultImageUrl: null,
-      })
-      void refreshSession()
-      return
-    }
-
-    if (!modelAsset || !garmentAsset || !formState.prompt.trim()) {
-      return
-    }
-
-    if (currentPoints < taskCostPoints) {
-      setPreview({
-        status: "failed",
-        summary: insufficientPointsMessage,
-        lastGeneratedAt: null,
-        failReason: insufficientPointsMessage,
-        resultImageUrl: null,
-      })
-      return
-    }
-
-    if (pollTimerRef.current) {
-      window.clearTimeout(pollTimerRef.current)
-    }
-
-    try {
-      setPreview({
-        status: "uploading",
-        summary: "正在上传模特图和服饰图，请稍候...",
-        lastGeneratedAt: null,
-        resultImageUrl: null,
-        failReason: null,
-      })
-
-      const [uploadedModel, uploadedGarment] = await Promise.all([
-        resolveSelectedAssetUpload(modelAsset, "model"),
-        resolveSelectedAssetUpload(garmentAsset, "garment"),
-      ])
-
-      if (!uploadedModel.fileName || !uploadedModel.fileUrl || !uploadedGarment.fileName || !uploadedGarment.fileUrl) {
-        throw new Error("历史素材地址缺失，请重新上传模特图和服饰图后再试")
-      }
-
-      setModelAsset((current) =>
-        current
-          ? {
-              ...current,
-              uploadedFileName: uploadedModel.fileName,
-              uploadedFileUrl: uploadedModel.fileUrl,
-            }
-          : current,
-      )
-      setGarmentAsset((current) =>
-        current
-          ? {
-              ...current,
-              uploadedFileName: uploadedGarment.fileName,
-              uploadedFileUrl: uploadedGarment.fileUrl,
-            }
-          : current,
-      )
-
-      setPreview({
-        status: "queued",
-        summary: "素材上传完成，正在创建试穿任务并投递队列...",
-        lastGeneratedAt: null,
-      })
-
-      const createdTask = await createTryOnTask({
-        prompt: formState.prompt.trim(),
-        providerKey: formState.providerKey,
-        modelKey: formState.modelKey,
-        garmentType: formState.garmentType,
-        fitPriority: formState.fitPriority,
-        strength: formState.strength,
-        modelImageName: uploadedModel.fileName,
-        modelImageUrl: uploadedModel.fileUrl,
-        garmentImageName: uploadedGarment.fileName,
-        garmentImageUrl: uploadedGarment.fileUrl,
-      })
-
-      setPreview({
-        status: "queued",
-        summary: `任务 ${createdTask.taskNo} 已创建，正在等待处理。`,
-        lastGeneratedAt: null,
-        taskId: createdTask.taskId,
-        taskNo: createdTask.taskNo,
-      })
-
-      await Promise.all([refreshHistory(1), refreshSession()])
-      void pollTask(createdTask.taskId)
-    } catch (error) {
-      const errorMessage = getErrorMessage(error)
-
-      if (errorMessage.includes("请先登录")) {
-        void refreshSession()
-      }
-
-      const publicMessage = getPublicFailureMessage(
-        errorMessage,
-        genericTaskCreateFailureMessage,
-      )
-
-      setPreview({
-        status: "failed",
-        summary: publicMessage,
-        lastGeneratedAt: null,
-        failReason: publicMessage,
-        resultImageUrl: null,
-      })
-    }
-  }
-
-  const isBusy = preview.status === "uploading" || preview.status === "queued" || preview.status === "generating"
-  const submitLabel =
-    preview.status === "uploading"
-      ? "正在上传素材..."
-      : preview.status === "queued"
-        ? "队列排队中..."
-        : preview.status === "generating"
-          ? "正在生成中..."
-          : "生成试穿效果"
-  const footerStatusMessage =
-    isSessionLoading
-      ? "正在同步登录态..."
-      : !isLoggedIn
-        ? "请先登录后上传模特图、服饰图，并生成个人试穿记录。"
-        : currentPoints < taskCostPoints
-          ? insufficientPointsMessage
-        : preview.status === "failed"
-          ? preview.summary
-          : "先上传两张素材图，再生成首版 AI 试穿预览。"
-
-  return (
-    <ThreePanelWorkspace
-      main={
-        <div className="mx-auto w-full space-y-4 xl:mx-0 xl:max-w-[560px] 2xl:max-w-[600px]">
-          <TryOnForm
-            formState={formState}
-            catalogState={catalogState}
-            providerOptions={providerOptions}
-            modelOptions={currentModelOptions}
-            modelAsset={modelAsset}
-            garmentAsset={garmentAsset}
-            isLoggedIn={isLoggedIn}
-            isSessionLoading={isSessionLoading}
-            isGenerating={isBusy}
-            loginUrl={loginUrl}
-            submitLabel={submitLabel}
-            statusMessage={footerStatusMessage}
-            onChange={handleFormChange}
-            onAssetChange={handleAssetChange}
-            onSelectPresetModel={handleSelectPresetModel}
-            onApplyPreset={handleApplyPreset}
-            onGenerate={handleGenerate}
-          />
-          <HistoryPanel
-            history={history}
-            activeTaskId={preview.taskId ?? null}
-            currentPage={historyPagination.page}
-            pageSize={historyPagination.pageSize}
-            total={historyPagination.total}
-            isLoading={isHistoryLoading}
-            emptyText={
-              isSessionLoading
-                ? "正在同步登录状态..."
-                : isHistoryLoading
-                  ? "正在加载历史记录..."
-                : isLoggedIn
-                  ? "生成后会在这里沉淀试穿版本记录。"
-                  : "登录后可查看你的个人试穿记录。"
-            }
-            onSelect={handleHistorySelect}
-            onRefresh={handleHistoryRefresh}
-            onPageChange={handleHistoryPageChange}
-          />
-        </div>
-      }
-      aside={<PreviewPanel preview={preview} />}
-    />
-  )
 }
