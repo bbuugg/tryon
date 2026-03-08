@@ -18,9 +18,9 @@ const capabilityCards = [
 ]
 
 const quickStats = [
-  { label: "首页定位", value: "品牌入口" },
-  { label: "核心能力", value: "AI 试衣" },
-  { label: "案例栏目", value: "公开试衣" },
+  { label: "精选内容", value: "AI 试衣" },
+  { label: "核心体验", value: "智能换装" },
+  { label: "案例展示", value: "公开案例" },
 ]
 
 type PublicFeedState =
@@ -79,10 +79,10 @@ export function HomePage() {
             </Badge>
             <div className="space-y-3">
               <h2 className="max-w-3xl text-3xl font-semibold tracking-tight md:text-4xl">
-                把首页变成 AI 试衣业务的展示入口，而不是直接跳转工作台。
+                在这里快速体验 AI 试衣，查看真实案例，找到你想要的上身效果。
               </h2>
               <p className="max-w-2xl text-sm leading-7 text-muted-foreground md:text-base">
-                这里聚合产品介绍、核心能力和公开试衣案例，既方便团队内部浏览，也适合作为对外演示页面。
+                上传人物与服饰图片，即可生成自然贴合的试衣结果；你也可以先浏览公开案例，获取搭配灵感与效果参考。
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -132,11 +132,11 @@ export function HomePage() {
           <CardHeader>
             <div className="flex items-center gap-2 text-primary">
               <Wand2 className="size-4" />
-              <span className="text-sm font-medium">工作流说明</span>
+              <span className="text-sm font-medium">使用方式</span>
             </div>
-            <CardTitle className="text-2xl">首页负责展示，工作台负责生产</CardTitle>
+            <CardTitle className="text-2xl">上传图片，快速生成自然真实的试衣效果</CardTitle>
             <CardDescription className="text-sm leading-6">
-              这样可以让产品入口更完整，也保留现有 AI 试衣工作台的操作效率。
+              从浏览案例到开始试衣，整个过程更直接，也更容易让用户快速理解这项能力能带来的效果。
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 md:grid-cols-3">
@@ -159,7 +159,7 @@ export function HomePage() {
               <Link to="/try-on">
                 <span className="text-left">
                   <span className="block text-sm font-medium">开始新的 AI 试衣</span>
-                  <span className="mt-1 block text-xs text-primary-foreground/80">进入上传与生成工作台</span>
+                  <span className="mt-1 block text-xs text-primary-foreground/80">上传图片，立即生成试衣效果</span>
                 </span>
                 <ArrowRight className="size-4" />
               </Link>
