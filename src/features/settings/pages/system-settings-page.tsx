@@ -1,10 +1,11 @@
-import { ArrowLeft, LoaderCircle, LogIn, Settings2, ShieldAlert, ShieldCheck } from "lucide-react"
+import { ArrowLeft, LogIn, Settings2, ShieldAlert, ShieldCheck } from "lucide-react"
 import { Link, NavLink, useLocation } from "react-router"
 
 import { createPassportLoginUrl } from "@/app/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Spinner } from "@/components/ui/spinner"
 import { useSessionStore } from "@/features/auth/store/session-store"
 import { SystemSettingsModelConfigPanel } from "@/features/settings/components/system-settings-model-config-panel"
 import { cn } from "@/lib/utils"
@@ -29,8 +30,8 @@ export function SystemSettingsPage() {
         <Card className="w-full rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
           <CardHeader>
             <div className="flex items-center gap-2 text-primary">
-              <LoaderCircle className="size-4 animate-spin" />
-              <span className="text-sm font-medium">正在校验权限</span>
+              <Spinner className="size-4" />
+              <span className="text-sm font-medium">权限校验中</span>
             </div>
             <CardTitle>读取系统设置权限中</CardTitle>
             <CardDescription className="text-sm leading-6">正在同步当前登录态与 Root 权限，请稍候。</CardDescription>

@@ -13,6 +13,7 @@ import { useSessionStore } from "@/features/auth/store/session-store";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -86,10 +87,10 @@ function AppSidebarContent({
 }
 
 export function AppShellLayout() {
-  const { pathname, search, hash } = useLocation();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
   const currentItem = getAppNavItemByPath(pathname);
-  const redirectURI = `${pathname}${search}${hash}` || "/try-on";
+  const redirectURI = window.location.href;
   const { sessionUser, isLoggedIn, isRoot, isSessionLoading, sessionError } = useSessionStore();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
@@ -186,8 +187,9 @@ export function AppShellLayout() {
                     variant="ghost"
                     className="rounded-xl"
                     disabled
+                    aria-label="正在同步登录态"
                   >
-                    正在同步
+                    <Spinner className="size-4 text-current" />
                   </Button>
                 ) : isLoggedIn ? (
                   <>

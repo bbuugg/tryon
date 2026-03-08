@@ -1,5 +1,5 @@
-import presetModel1 from "@/assets/images/models/1.png"
-import presetModel2 from "@/assets/images/models/2.png"
+import presetModel1 from "@/assets/images/models/1.png";
+import presetModel2 from "@/assets/images/models/2.png";
 
 import type {
   FeatureNavItem,
@@ -7,7 +7,7 @@ import type {
   GarmentType,
   TryOnPresetModel,
   TryOnPreset,
-} from "../types"
+} from "../types";
 
 export const featureNavItems: FeatureNavItem[] = [
   {
@@ -34,21 +34,23 @@ export const featureNavItems: FeatureNavItem[] = [
     description: "拓展到换背景、换姿势、商品图生成。",
     status: "planned",
   },
-]
+];
 
-export const garmentTypeOptions: Array<{ value: GarmentType; label: string }> = [
-  { value: "tops", label: "上衣" },
-  { value: "outerwear", label: "外套" },
-  { value: "dress", label: "连衣裙" },
-  { value: "bottoms", label: "下装" },
-  { value: "accessories", label: "饰品" },
-]
+export const garmentTypeOptions: Array<{ value: GarmentType; label: string }> =
+  [
+    { value: "tops", label: "上衣" },
+    { value: "outerwear", label: "外套" },
+    { value: "dress", label: "连衣裙" },
+    { value: "bottoms", label: "下装" },
+    { value: "accessories", label: "饰品" },
+  ];
 
-export const fitPriorityOptions: Array<{ value: FitPriority; label: string }> = [
-  { value: "fidelity", label: "细节保真" },
-  { value: "balanced", label: "平衡效果" },
-  { value: "stylized", label: "风格优先" },
-]
+export const fitPriorityOptions: Array<{ value: FitPriority; label: string }> =
+  [
+    { value: "fidelity", label: "细节保真" },
+    { value: "balanced", label: "平衡效果" },
+    { value: "stylized", label: "风格优先" },
+  ];
 
 export const garmentTypeLabels: Record<GarmentType, string> = {
   tops: "上衣",
@@ -56,13 +58,13 @@ export const garmentTypeLabels: Record<GarmentType, string> = {
   dress: "连衣裙",
   bottoms: "下装",
   accessories: "饰品",
-}
+};
 
 export const fitPriorityLabels: Record<FitPriority, string> = {
   fidelity: "细节保真",
   balanced: "平衡效果",
   stylized: "风格优先",
-}
+};
 
 export const tryOnPresets: TryOnPreset[] = [
   {
@@ -92,30 +94,37 @@ export const tryOnPresets: TryOnPreset[] = [
   {
     id: "accessory-styling",
     title: "饰品试穿",
-    prompt: "保持人物主体与现有穿搭稳定，让饰品以自然佩戴方式贴合人物，并突出材质、光泽与细节。",
+    prompt:
+      "保持人物主体与现有穿搭稳定，让饰品以自然佩戴方式贴合人物，并突出材质、光泽与细节。",
     garmentType: "accessories",
     fitPriority: "balanced",
     strength: 72,
   },
-]
+];
 
 export const presetModelOptions: TryOnPresetModel[] = [
   {
     id: "preset-model-1",
-    title: "预设模特 1",
+    title: "预设模特女1",
     fileName: "1.png",
     previewUrl: presetModel1,
   },
   {
     id: "preset-model-2",
-    title: "预设模特 2",
+    title: "预设模特女2",
     fileName: "2.png",
     previewUrl: presetModel2,
   },
-]
+  {
+    id: "preset-model-3",
+    title: "预设模特男1",
+    fileName: "2.png",
+    previewUrl: presetModel2,
+  },
+];
 
 export const workspaceGoals = [
   "先完成 AI 试穿 MVP，再接历史记录与数字衣橱。",
   "保持三栏工作台结构，后续功能可直接挂进左侧菜单。",
   "输入与预览分离，方便以后接入真实模型接口。",
-]
+];
