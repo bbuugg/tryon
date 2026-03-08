@@ -106,3 +106,13 @@
     @apply min-h-screen;
   }
 }
+
+@layer components {
+  .try-on-photo-preview .PhotoView-Slider__BannerWrap {
+    justify-content: flex-end;
+  }
+
+  .try-on-photo-preview .PhotoView-Slider__Counter {
+    display: none;
+  }
+}

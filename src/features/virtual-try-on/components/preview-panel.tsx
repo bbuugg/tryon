@@ -1,5 +1,3 @@
-import { useState } from "react"
-
 import {
   AlertCircle,
   ChevronLeft,
@@ -7,10 +5,13 @@ import {
   CheckCircle2,
   Clock,
   LoaderCircle,
+  RotateCw,
   RefreshCw,
   Sparkles,
   ZoomIn,
+  ZoomOut,
 } from "lucide-react"
+import { PhotoProvider, PhotoView } from "react-photo-view"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -20,13 +21,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 
 import type {
@@ -41,7 +35,6 @@ type PreviewPanelProps = {
 export function PreviewPanel({
   preview,
 }: PreviewPanelProps) {
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const isBusy =
     preview.status === "uploading" ||
     preview.status === "queued" ||
@@ -75,28 +68,102 @@ export function PreviewPanel({
           {/* Result image — primary focus */}
           <div className="relative overflow-hidden rounded-2xl bg-muted/30 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.04)] xl:min-h-0 xl:flex-1">
             {preview.resultImageUrl ? (
-              <button
-                type="button"
-                onClick={() => setIsPreviewOpen(true)}
-                className="group relative block h-full w-full cursor-zoom-in text-left"
-                aria-label="预览试穿结果大图"
-              >
-                <img
-                  src={preview.resultImageUrl}
-                  alt="AI试穿结果"
-                  className="aspect-[3/4] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01] xl:h-full xl:aspect-auto"
-                />
-                <div className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/88 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-sm">
-                  <ZoomIn className="size-3.5" />
-                  点击预览
-                </div>
-                {/* Overlay for summary when result exists */}
-                {preview.summary && (
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-4 pt-10">
-                    <p className="text-xs leading-relaxed text-white/90">{preview.summary}</p>
+              <PhotoProvider
+                className="try-on-photo-preview"
+                maskOpacity={0.96}
+                photoClosable={false}
+                toolbarRender={({ scale, onScale, rotate, onRotate }) => (
+                  <div className="mr-2 flex items-center gap-2 sm:mr-3">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="border border-white/15 bg-black/35 text-white shadow-sm hover:bg-white/10 hover:text-white"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onScale(clampPreviewScale(scale - PREVIEW_SCALE_STEP))
+                      }}
+                      aria-label="缩小预览"
+                    >
+                      <ZoomOut className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="border border-white/15 bg-black/35 text-white shadow-sm hover:bg-white/10 hover:text-white"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onScale(clampPreviewScale(scale + PREVIEW_SCALE_STEP))
+                      }}
+                      aria-label="放大预览"
+                    >
+                      <ZoomIn className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="border border-white/15 bg-black/35 text-white shadow-sm hover:bg-white/10 hover:text-white"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onRotate(rotate + 90)
+                      }}
+                      aria-label="顺时针旋转 90 度"
+                    >
+                      <RotateCw className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="border border-white/15 bg-black/35 text-white shadow-sm hover:bg-white/10 hover:text-white"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onScale(1)
+                        onRotate(0)
+                      }}
+                    >
+                      重置
+                    </Button>
                   </div>
                 )}
-              </button>
+                overlayRender={() => (
+                  <div className="pointer-events-none fixed inset-x-0 bottom-5 z-10 flex justify-center px-4">
+                    <div className="rounded-full border border-white/10 bg-black/45 px-3 py-1.5 text-[11px] text-white/80 shadow-sm backdrop-blur-sm">
+                      支持滚轮缩放、拖拽查看与旋转
+                    </div>
+                  </div>
+                )}
+              >
+                <PhotoView src={preview.resultImageUrl}>
+                  <button
+                    type="button"
+                    className="group relative block h-full w-full cursor-zoom-in text-left"
+                    aria-label="预览试穿结果大图"
+                  >
+                    <img
+                      src={preview.resultImageUrl}
+                      alt="AI试穿结果"
+                      className="aspect-[3/4] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01] xl:h-full xl:aspect-auto"
+                    />
+                    <div className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/88 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-sm">
+                      <ZoomIn className="size-3.5" />
+                      点击预览
+                    </div>
+                    <div className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white shadow-sm backdrop-blur-sm">
+                      <RotateCw className="size-3.5" />
+                      支持缩放旋转
+                    </div>
+                    {/* Overlay for summary when result exists */}
+                    {preview.summary && (
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-4 pt-10">
+                        <p className="text-xs leading-relaxed text-white/90">{preview.summary}</p>
+                      </div>
+                    )}
+                  </button>
+                </PhotoView>
+              </PhotoProvider>
             ) : (
               <div className="flex aspect-[3/4] flex-col items-center justify-center gap-3 p-6 text-center xl:h-full xl:aspect-auto">
                 {isBusy ? (
@@ -124,45 +191,14 @@ export function PreviewPanel({
           </div>
         </CardContent>
       </Card>
-
-      <Sheet open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
-        {preview.resultImageUrl && (
-          <SheetContent
-            side="top"
-            showCloseButton={false}
-            className="inset-0 h-dvh border-0 bg-black/92 p-0 text-white"
-          >
-            <SheetHeader className="absolute inset-x-0 top-0 z-10 gap-2 bg-gradient-to-b from-black/70 to-transparent px-4 py-4 sm:px-6">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <SheetTitle className="text-white">试穿结果预览</SheetTitle>
-                  <SheetDescription className="text-white/70">
-                    当前结果图按原始比例展示，支持完整查看细节。
-                  </SheetDescription>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="text-white hover:bg-white/10 hover:text-white"
-                  onClick={() => setIsPreviewOpen(false)}
-                >
-                  关闭
-                </Button>
-              </div>
-            </SheetHeader>
-
-            <div className="flex h-full items-center justify-center p-4 pt-24 sm:p-6 sm:pt-28">
-              <img
-                src={preview.resultImageUrl}
-                alt="AI试穿结果预览"
-                className="max-h-full max-w-full object-contain"
-              />
-            </div>
-          </SheetContent>
-        )}
-      </Sheet>
     </div>
   )
+}
+
+const PREVIEW_SCALE_STEP = 0.5
+
+function clampPreviewScale(scale: number) {
+  return Math.min(6, Math.max(1, Number(scale.toFixed(2))))
 }
 
 type HistoryPanelProps = {
