@@ -20,7 +20,7 @@ const settingsMenuItems = [
     href: "/settings/models",
     icon: Settings2,
     panelTitle: "模型配置",
-    panelDescription: "使用现有 provider/model 管理接口维护服务商与模型配置。新建模型前请先保存对应服务商。",
+    panelDescription: "新建模型前请先保存对应服务商。",
   },
   {
     key: "users",

@@ -443,7 +443,7 @@ export function SystemSettingsModelConfigPanel() {
                 </Badge>
               ) : null}
             </CardTitle>
-            <CardDescription>维护 providerKey、名称、状态、排序和 JSON 扩展配置。</CardDescription>
+            <CardDescription>服务提供商配置。</CardDescription>
           </CardHeader>
           <CardContent className="min-w-0 space-y-4">
             <form id="provider-settings-form" className="grid min-w-0 gap-4" onSubmit={handleSaveProvider}>
