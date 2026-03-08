@@ -170,8 +170,8 @@ export async function createTryOnTask(payload: CreateTaskPayload) {
   })
 }
 
-export async function getTryOnTaskDetail(taskId: number) {
-	return request<TryOnTaskDetail>(`/api/try-on/task/detail?taskId=${taskId}`)
+export async function getTryOnTaskDetail(taskNo: string) {
+	return request<TryOnTaskDetail>(`/api/try-on/task/detail?taskNo=${encodeURIComponent(taskNo)}`)
 }
 
 export async function getTryOnTaskList(page = 1, pageSize = 5) {

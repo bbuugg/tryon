@@ -12,6 +12,7 @@ import (
 // Users is the golang structure of table users for DAO operations like Where/Data.
 type Users struct {
 	g.Meta    `orm:"table:users, do:true"`
+	Id        any         //
 	Uuid      any         // 用户 UUID（来自 Passport）
 	Name      any         // 用户姓名
 	Email     any         // 邮箱

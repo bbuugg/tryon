@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS `ai_try_on_task` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `task_no` VARCHAR(32) NOT NULL COMMENT '任务编号',
-  `user_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '用户ID',
+  `user_id` char(32) NOT NULL DEFAULT 0 COMMENT '用户ID',
   `status` VARCHAR(16) NOT NULL DEFAULT 'pending' COMMENT '任务状态：pending/processing/succeeded/failed',
   `prompt` TEXT NOT NULL COMMENT '试衣提示词',
   `provider_key` VARCHAR(64) NOT NULL DEFAULT 'openai' COMMENT '服务商标识',

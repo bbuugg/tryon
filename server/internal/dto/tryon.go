@@ -177,6 +177,7 @@ type TryOnTaskListItemOutput struct {
 }
 
 type TryOnTaskDetailInput struct {
+	TaskNo   string
 	TaskId   int64
 	UserUuid string
 }

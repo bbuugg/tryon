@@ -405,13 +405,13 @@ export function VirtualTryOnPage() {
         })
     }
 
-    const schedulePoll = (taskId: number) => {
+	const schedulePoll = (taskNo: string) => {
         if (pollTimerRef.current) {
             window.clearTimeout(pollTimerRef.current)
         }
 
         pollTimerRef.current = window.setTimeout(() => {
-            void pollTask(taskId)
+			void pollTask(taskNo)
         }, 1500)
     }
 
@@ -477,7 +477,7 @@ export function VirtualTryOnPage() {
         }
 
         try {
-            const detail = await getTryOnTaskDetail(entry.taskId)
+			const detail = await getTryOnTaskDetail(entry.taskNo)
             applyTaskDetailToForm(detail)
             applyTaskDetailToPreview(detail)
         } catch (error) {
@@ -495,9 +495,9 @@ export function VirtualTryOnPage() {
         }
     }
 
-    const pollTask = async (taskId: number) => {
+	const pollTask = async (taskNo: string) => {
         try {
-            const detail = await getTryOnTaskDetail(taskId)
+			const detail = await getTryOnTaskDetail(taskNo)
             applyTaskDetailToPreview(detail)
 
             if (detail.status === "succeeded" || detail.status === "failed") {
@@ -505,7 +505,7 @@ export function VirtualTryOnPage() {
                 return
             }
 
-            schedulePoll(taskId)
+			schedulePoll(taskNo)
         } catch (error) {
             const errorMessage = getErrorMessage(error)
 
@@ -532,7 +532,7 @@ export function VirtualTryOnPage() {
                 summary: publicMessage === genericTaskDetailFailureMessage ? genericTaskSyncRetryMessage : publicMessage,
                 failReason: null,
             }))
-            schedulePoll(taskId)
+			schedulePoll(taskNo)
         }
     }
 
@@ -633,7 +633,7 @@ export function VirtualTryOnPage() {
             })
 
             await Promise.all([refreshHistory(1), refreshSession()])
-            void pollTask(createdTask.taskId)
+			void pollTask(createdTask.taskNo)
         } catch (error) {
             const errorMessage = getErrorMessage(error)
 

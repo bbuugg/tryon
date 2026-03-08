@@ -112,7 +112,8 @@ type CreateTaskRes struct {
 
 type GetTaskDetailReq struct {
 	g.Meta `path:"/api/try-on/task/detail" tags:"TryOn" method:"get" summary:"获取AI试衣任务详情"`
-	TaskId int64 `json:"taskId" v:"required#任务ID不能为空" dc:"任务ID"`
+	TaskNo string `json:"taskNo" dc:"任务编号，前端轮询优先使用该字段"`
+	TaskId int64  `json:"taskId" dc:"兼容保留字段，未提供 taskNo 时回退使用任务ID"`
 }
 
 type GetTaskDetailRes struct {

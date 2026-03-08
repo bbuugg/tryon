@@ -12,7 +12,7 @@ import (
 type AiTryOnTask struct {
 	Id               uint64      `json:"id"               orm:"id"                 description:"主键ID"`                                     // 主键ID
 	TaskNo           string      `json:"taskNo"           orm:"task_no"            description:"任务编号"`                                     // 任务编号
-	UserId           uint64      `json:"userId"           orm:"user_id"            description:"用户ID"`                                     // 用户ID
+	UserId           string      `json:"userId"           orm:"user_id"            description:"用户ID"`                                     // 用户ID
 	Status           string      `json:"status"           orm:"status"             description:"任务状态：pending/processing/succeeded/failed"` // 任务状态：pending/processing/succeeded/failed
 	Prompt           string      `json:"prompt"           orm:"prompt"             description:"试衣提示词"`                                    // 试衣提示词
 	ProviderKey      string      `json:"providerKey"      orm:"provider_key"       description:"服务商标识"`                                    // 服务商标识

@@ -151,7 +151,7 @@ func (c *ControllerV1) CreateTask(ctx context.Context, req *v1.CreateTaskReq) (r
 func (c *ControllerV1) GetTaskDetail(ctx context.Context, req *v1.GetTaskDetailReq) (res *v1.GetTaskDetailRes, err error) {
 	userUuid := authctx.GetUserUuid(ctx)
 
-	out, err := service.TryOn().GetTaskDetail(ctx, dto.TryOnTaskDetailInput{TaskId: req.TaskId, UserUuid: userUuid})
+	out, err := service.TryOn().GetTaskDetail(ctx, dto.TryOnTaskDetailInput{TaskNo: req.TaskNo, TaskId: req.TaskId, UserUuid: userUuid})
 	if err != nil {
 		return nil, err
 	}

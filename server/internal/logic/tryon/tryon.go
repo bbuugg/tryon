@@ -175,18 +175,23 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 }
 
 func (s *sTryOn) GetTaskDetail(ctx context.Context, in dto.TryOnTaskDetailInput) (out *dto.TryOnTaskDetailOutput, err error) {
-	if in.TaskId <= 0 {
-		return nil, gerror.New("任务ID不能为空")
-	}
+	in.TaskNo = strings.TrimSpace(in.TaskNo)
 	if strings.TrimSpace(in.UserUuid) == "" {
 		return nil, gerror.New("请先登录")
 	}
+	if in.TaskNo == "" && in.TaskId <= 0 {
+		return nil, gerror.New("任务编号不能为空")
+	}
 
+	cols := dao.AiTryOnTask.Columns()
 	var task entity.AiTryOnTask
-	err = dao.AiTryOnTask.Ctx(ctx).
-		Where(dao.AiTryOnTask.Columns().Id, in.TaskId).
-		Limit(1).
-		Scan(&task)
+	taskModel := dao.AiTryOnTask.Ctx(ctx)
+	if in.TaskNo != "" {
+		taskModel = taskModel.Where(cols.TaskNo, in.TaskNo)
+	} else {
+		taskModel = taskModel.Where(cols.Id, in.TaskId)
+	}
+	err = taskModel.Limit(1).Scan(&task)
 	if err != nil {
 		return nil, err
 	}
@@ -199,7 +204,7 @@ func (s *sTryOn) GetTaskDetail(ctx context.Context, in dto.TryOnTaskDetailInput)
 
 	var assets []*entity.AiTryOnAsset
 	err = dao.AiTryOnAsset.Ctx(ctx).
-		Where(dao.AiTryOnAsset.Columns().TaskId, in.TaskId).
+		Where(dao.AiTryOnAsset.Columns().TaskId, task.Id).
 		OrderAsc(dao.AiTryOnAsset.Columns().Sort).
 		OrderAsc(dao.AiTryOnAsset.Columns().Id).
 		Scan(&assets)

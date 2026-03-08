@@ -7,12 +7,12 @@ import (
 	"server/internal/dao"
 	"server/internal/service/passport"
 
+	"server/api/passport/v1"
+
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
 	"github.com/google/uuid"
-
-	v1 "server/api/passport/v1"
 )
 
 const registerBonusAmount int64 = 500

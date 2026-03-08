@@ -21,6 +21,7 @@ type UsersDao struct {
 
 // UsersColumns defines and stores column names for the table users.
 type UsersColumns struct {
+	Id        string //
 	Uuid      string // 用户 UUID（来自 Passport）
 	Name      string // 用户姓名
 	Email     string // 邮箱
@@ -31,6 +32,7 @@ type UsersColumns struct {
 
 // usersColumns holds the columns for the table users.
 var usersColumns = UsersColumns{
+	Id:        "id",
 	Uuid:      "uuid",
 	Name:      "name",
 	Email:     "email",

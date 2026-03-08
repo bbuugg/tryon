@@ -10,6 +10,7 @@ import (
 
 // Users is the golang structure for table users.
 type Users struct {
+	Id        uint64      `json:"id"        orm:"id"         description:""`                     //
 	Uuid      string      `json:"uuid"      orm:"uuid"       description:"用户 UUID（来自 Passport）"` // 用户 UUID（来自 Passport）
 	Name      string      `json:"name"      orm:"name"       description:"用户姓名"`                 // 用户姓名
 	Email     string      `json:"email"     orm:"email"      description:"邮箱"`                   // 邮箱
