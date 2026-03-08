@@ -48,7 +48,7 @@ export function PreviewPanel({
     preview.status === "generating"
 
   return (
-    <div className="xl:sticky xl:top-28 xl:self-start">
+    <div className="xl:sticky xl:top-30 xl:self-start">
       <Card className="overflow-hidden rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm xl:flex xl:h-[calc(100dvh-8rem)] xl:flex-col">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-3">

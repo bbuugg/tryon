@@ -1,42 +1,32 @@
 # https://goframe.org/docs/web/server-config-file-template
 server:
-  address:     ":8000"
+  address: ":8000"
   openapiPath: "/api.json"
   swaggerPath: "/swagger"
 
 # https://goframe.org/docs/core/glog-config
 logger:
-  level : "all"
+  level: "all"
   stdout: true
 
 # https://goframe.org/docs/core/gdb-config-file
 database:
   default:
-    link: "mysql:root:123456@tcp(127.0.0.1:3306)/try_on?charset=utf8mb4&parseTime=True&loc=Local"
+    link: "mysql:root:123456@tcp(127.0.0.1:3306)/try_on?charset=utf8mb4&parseTime=True&loc=Asia%2FShanghai"
+
+app:
+  url: "http://localhost:5173"
+  uploadDir: "resource/public/uploads"
+  uploadUrlPrefix: "/uploads"
+
+rabbitmq:
+  enabled: true
+  url: "amqp://user:password@127.0.0.1:5672/"
+  queue: "tryon.generate"
+  consumerTag: "tryon-worker"
 
 passport:
   baseURL: "https://www.codeemo.cn"
   clientId: "9aef0e68-6fdf-430f-811a-21da4195588d"
   clientSecret: "Z6aX7mepjJQSe6kIMa6dho65CDf81SIciP3ak3Yo"
   redirectURL: "http://localhost:5173/login/callback"
-
-tryon:
-  uploadDir: "resource/public/uploads/try-on"
-  uploadUrlPrefix: "/uploads/try-on"
-  rabbitmq:
-    enabled: true
-    url: "amqp://guest:guest@127.0.0.1:5672/"
-    queue: "tryon.generate"
-    consumerTag: "tryon-worker"
-  openai:
-    apiKey: "sk-your-api-key-here"
-    baseURL: ""                         # optional: custom base URL (e.g. proxy)
-    model: "gpt-image-1"               # gpt-image-1 / gpt-image-1-mini / dall-e-2
-  volcengine:
-    apiKey: "your-ark-api-key-here"
-    baseURL: "https://ark.cn-beijing.volces.com/api/v3"
-    model: "doubao-seedream-5-0-250821"
-    size: "2K"
-    outputFormat: "png"                # png / jpeg
-    responseFormat: "b64_json"         # b64_json / url
-    watermark: false

@@ -29,7 +29,7 @@ type SessionStoreValue = {
   isRoot: boolean
   isSessionLoading: boolean
   sessionError: string | null
-  refreshSession: () => Promise<void>
+  refreshSession: () => Promise<CurrentSessionResponse>
 }
 
 const SessionStoreContext = createContext<SessionStoreValue | null>(null)
@@ -44,9 +44,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const nextSession = await getCurrentSession()
       setSession(nextSession)
       setSessionError(null)
+      return nextSession
     } catch (error) {
       setSession(emptySession)
       setSessionError(error instanceof Error ? error.message : "登录态读取失败，请稍后重试")
+      return emptySession
     } finally {
       setIsSessionLoading(false)
     }

@@ -6,15 +6,13 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
 
 	openai "github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
 
-	"github.com/gogf/gf/v2/errors/gerror"
-	"github.com/gogf/gf/v2/frame/g"
-
 	"server/internal/model/entity"
+
+	"github.com/gogf/gf/v2/errors/gerror"
 )
 
 // openAIProviderConfig is parsed from entity.AiProvider.ConfigJson.
@@ -25,7 +23,6 @@ type openAIProviderConfig struct {
 
 // openAIModelConfig is parsed from entity.AiModel.ConfigJson.
 type openAIModelConfig struct {
-	Model         string `json:"model"`
 	Quality       string `json:"quality"`
 	Size          string `json:"size"`
 	OutputFormat  string `json:"outputFormat"`
@@ -45,13 +42,6 @@ func (a *openAITryOnAdapter) Generate(
 			return nil, gerror.Wrap(err, "解析服务商配置失败")
 		}
 	}
-	// Fall back to global config if not set in DB.
-	if pCfg.APIKey == "" {
-		pCfg.APIKey = strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.openai.apiKey", "").String())
-	}
-	if pCfg.BaseURL == "" {
-		pCfg.BaseURL = strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.openai.baseURL", "").String())
-	}
 	if pCfg.APIKey == "" {
 		return nil, gerror.New("OpenAI API Key 未配置")
 	}
@@ -62,12 +52,6 @@ func (a *openAITryOnAdapter) Generate(
 		if err := json.Unmarshal([]byte(modelItem.ConfigJson), &mCfg); err != nil {
 			return nil, gerror.Wrap(err, "解析模型配置失败")
 		}
-	}
-	if mCfg.Model == "" {
-		mCfg.Model = strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.openai.model", "gpt-image-1").String())
-	}
-	if mCfg.Model == "" {
-		return nil, gerror.New("OpenAI 模型名称未配置")
 	}
 
 	// 3. Resolve image URLs to local paths and open files.
@@ -110,7 +94,7 @@ func (a *openAITryOnAdapter) Generate(
 	params := openai.ImageEditParams{
 		Image:  openai.ImageEditParamsImageUnion{OfFileArray: []io.Reader{modelReader, garmentReader}},
 		Prompt: prompt,
-		Model:  openai.ImageModel(mCfg.Model),
+		Model:  modelItem.ModelKey,
 	}
 	if mCfg.Quality != "" {
 		params.Quality = openai.ImageEditParamsQuality(mCfg.Quality)

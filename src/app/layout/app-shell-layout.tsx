@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Coins, LogIn, LogOut, Menu, Settings2, Sparkles, UserRound } from "lucide-react";
-import { Outlet, useLocation } from "react-router";
+import { Outlet, useLocation, useNavigate } from "react-router";
 
 import {
   createPassportLoginUrl,
@@ -28,7 +28,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { SystemSettingsDialog } from "@/features/virtual-try-on/components/system-settings-dialog";
 import { TryOnSidebar } from "@/features/virtual-try-on/components/try-on-sidebar";
 import { Toaster } from "@/components/ui/sonner"
 
@@ -88,11 +87,11 @@ function AppSidebarContent({
 
 export function AppShellLayout() {
   const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
   const currentItem = getAppNavItemByPath(pathname);
   const redirectURI = `${pathname}${search}${hash}` || "/try-on";
   const { sessionUser, isLoggedIn, isRoot, isSessionLoading, sessionError } = useSessionStore();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [isSystemSettingsOpen, setIsSystemSettingsOpen] = useState(false);
 
   const sessionHint = sessionError ?? "登录后显示头像、昵称与积分信息";
   const displayName = isSessionLoading
@@ -240,7 +239,7 @@ export function AppShellLayout() {
                         </DropdownMenuLabel>
                         {isRoot ? (
                           <>
-                            <DropdownMenuItem onSelect={() => setIsSystemSettingsOpen(true)}>
+                            <DropdownMenuItem onSelect={() => navigate("/settings/models")}>
                               <Settings2 className="size-4" />
                               系统设置
                             </DropdownMenuItem>
@@ -284,10 +283,6 @@ export function AppShellLayout() {
         </div>
       </div>
 
-      <SystemSettingsDialog
-        open={isSystemSettingsOpen}
-        onOpenChange={setIsSystemSettingsOpen}
-      />
       <Toaster />
     </div>
   );

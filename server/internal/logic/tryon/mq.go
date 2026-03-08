@@ -20,10 +20,10 @@ type rabbitMQConfig struct {
 
 func getRabbitMQConfig(ctx context.Context) rabbitMQConfig {
 	return rabbitMQConfig{
-		Enabled:     g.Cfg().MustGet(ctx, "tryon.rabbitmq.enabled", true).Bool(),
-		URL:         strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.rabbitmq.url", "amqp://guest:guest@127.0.0.1:5672/").String()),
-		Queue:       strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.rabbitmq.queue", "tryon.generate").String()),
-		ConsumerTag: strings.TrimSpace(g.Cfg().MustGet(ctx, "tryon.rabbitmq.consumerTag", "tryon-worker").String()),
+		Enabled:     g.Cfg().MustGet(ctx, "rabbitmq.enabled", true).Bool(),
+		URL:         strings.TrimSpace(g.Cfg().MustGet(ctx, "rabbitmq.url", "amqp://guest:guest@127.0.0.1:5672/").String()),
+		Queue:       strings.TrimSpace(g.Cfg().MustGet(ctx, "rabbitmq.queue", "tryon.generate").String()),
+		ConsumerTag: strings.TrimSpace(g.Cfg().MustGet(ctx, "rabbitmq.consumerTag", "tryon-worker").String()),
 	}
 }
 

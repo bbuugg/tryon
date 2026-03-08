@@ -500,7 +500,7 @@ export function VirtualTryOnPage() {
             applyTaskDetailToPreview(detail)
 
             if (detail.status === "succeeded" || detail.status === "failed") {
-                await refreshHistory()
+	                await Promise.all([refreshHistory(), refreshSession()])
                 return
             }
 
@@ -552,22 +552,36 @@ export function VirtualTryOnPage() {
             return
         }
 
-        if (currentPoints < taskCostPoints) {
-            setPreview({
-                status: "failed",
-                summary: insufficientPointsMessage,
-                lastGeneratedAt: null,
-                failReason: insufficientPointsMessage,
-                resultImageUrl: null,
-            })
-            return
-        }
-
         if (pollTimerRef.current) {
             window.clearTimeout(pollTimerRef.current)
         }
 
         try {
+	            const latestSession = await refreshSession()
+	            const latestPoints = latestSession.user?.points ?? 0
+
+	            if (!latestSession.loggedIn || !latestSession.user) {
+	                setPreview({
+	                    status: "failed",
+	                    summary: loginRequiredMessage,
+	                    lastGeneratedAt: null,
+	                    failReason: loginRequiredMessage,
+	                    resultImageUrl: null,
+	                })
+	                return
+	            }
+
+	            if (latestPoints < taskCostPoints) {
+	                setPreview({
+	                    status: "failed",
+	                    summary: `积分不足（当前 ${latestPoints}，需要 ${taskCostPoints}）`,
+	                    lastGeneratedAt: null,
+	                    failReason: `积分不足（当前 ${latestPoints}，需要 ${taskCostPoints}）`,
+	                    resultImageUrl: null,
+	                })
+	                return
+	            }
+
             setPreview({
                 status: "uploading",
                 summary: "正在上传模特图和服饰图，请稍候...",
@@ -630,7 +644,7 @@ export function VirtualTryOnPage() {
                 taskNo: createdTask.taskNo,
             })
 
-            await Promise.all([refreshHistory(1), refreshSession()])
+	            await Promise.all([refreshHistory(1), refreshSession()])
 			void pollTask(createdTask.taskNo)
         } catch (error) {
             const errorMessage = getErrorMessage(error)

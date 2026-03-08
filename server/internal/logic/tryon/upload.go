@@ -39,7 +39,7 @@ func (s *sTryOn) UploadFile(ctx context.Context, in dto.TryOnUploadFileInput) (o
 		return nil, err
 	}
 
-	uploadRoot := strings.TrimRight(g.Cfg().MustGet(ctx, "tryon.uploadDir", "resource/public/uploads/try-on").String(), "\\/")
+	uploadRoot := strings.TrimRight(g.Cfg().MustGet(ctx, "app.uploadDir", "resource/public/uploads").String(), "\\/")
 	datePath := gtime.Now().Format("Ymd")
 	saveDir := filepath.Join(uploadRoot, datePath)
 	if err = os.MkdirAll(saveDir, 0o755); err != nil {
@@ -51,7 +51,7 @@ func (s *sTryOn) UploadFile(ctx context.Context, in dto.TryOnUploadFileInput) (o
 		return nil, gerror.Wrap(err, "保存上传文件失败")
 	}
 
-	urlPrefix := "/" + strings.Trim(strings.ReplaceAll(g.Cfg().MustGet(ctx, "tryon.uploadUrlPrefix", "/uploads/try-on").String(), "\\", "/"), "/")
+	urlPrefix := "/" + strings.Trim(strings.ReplaceAll(g.Cfg().MustGet(ctx, "app.uploadUrlPrefix", "/uploads").String(), "\\", "/"), "/")
 	fileURL := fmt.Sprintf("%s/%s/%s", urlPrefix, datePath, savedName)
 
 	return &dto.TryOnUploadFileOutput{
@@ -70,12 +70,12 @@ func resolveUploadUrlToLocalPath(ctx context.Context, fileUrl string) (string, e
 	}
 
 	uploadRoot := strings.TrimRight(
-		g.Cfg().MustGet(ctx, "tryon.uploadDir", "resource/public/uploads/try-on").String(),
+		g.Cfg().MustGet(ctx, "app.uploadDir", "resource/public/uploads").String(),
 		"\\/",
 	)
 	urlPrefix := "/" + strings.Trim(
 		strings.ReplaceAll(
-			g.Cfg().MustGet(ctx, "tryon.uploadUrlPrefix", "/uploads/try-on").String(),
+			g.Cfg().MustGet(ctx, "app.uploadUrlPrefix", "/uploads").String(),
 			"\\", "/",
 		),
 		"/",
@@ -150,7 +150,7 @@ func saveGeneratedImageBytes(ctx context.Context, imgBytes []byte, taskNo string
 	}
 
 	uploadRoot := strings.TrimRight(
-		g.Cfg().MustGet(ctx, "tryon.uploadDir", "resource/public/uploads/try-on").String(),
+		g.Cfg().MustGet(ctx, "tryon.uploadDir", "resource/public/uploads").String(),
 		"\\/",
 	)
 	datePath := gtime.Now().Format("Ymd")
@@ -171,7 +171,7 @@ func saveGeneratedImageBytes(ctx context.Context, imgBytes []byte, taskNo string
 
 	urlPrefix := "/" + strings.Trim(
 		strings.ReplaceAll(
-			g.Cfg().MustGet(ctx, "tryon.uploadUrlPrefix", "/uploads/try-on").String(),
+			g.Cfg().MustGet(ctx, "tryon.uploadUrlPrefix", "/uploads").String(),
 			"\\", "/",
 		),
 		"/",
