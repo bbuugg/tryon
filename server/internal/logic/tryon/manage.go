@@ -14,6 +14,7 @@ import (
 
 	"server/internal/dao"
 	"server/internal/model/entity"
+	"server/utility/authctx"
 )
 
 func (s *sTryOn) GetProviderManageList(ctx context.Context, in dto.TryOnProviderManageListInput) (out *dto.TryOnProviderManageListOutput, err error) {
@@ -355,6 +356,256 @@ func (s *sTryOn) DeleteModel(ctx context.Context, in dto.TryOnModelDeleteInput) 
 	}
 
 	return &dto.TryOnModelDeleteOutput{Id: in.Id}, nil
+}
+
+func (s *sTryOn) GetUserManageList(ctx context.Context, in dto.TryOnUserManageListInput) (out *dto.TryOnUserManageListOutput, err error) {
+	userCols := dao.Users.Columns()
+	taskCols := dao.AiTryOnTask.Columns()
+
+	var users []*entity.Users
+	err = dao.Users.Ctx(ctx).
+		Where(fmt.Sprintf("%s IS NULL", userCols.DeletedAt)).
+		OrderDesc(userCols.CreatedAt).
+		OrderDesc(userCols.Id).
+		Scan(&users)
+	if err != nil {
+		return nil, err
+	}
+
+	type taskCountRow struct {
+		UserId    string `json:"user_id"`
+		TaskCount int    `json:"task_count"`
+	}
+	var taskCounts []*taskCountRow
+	err = dao.AiTryOnTask.Ctx(ctx).
+		Fields(fmt.Sprintf("%s AS user_id", taskCols.UserId), "COUNT(1) AS task_count").
+		Where(fmt.Sprintf("%s IS NULL", taskCols.DeletedAt)).
+		Group(taskCols.UserId).
+		Scan(&taskCounts)
+	if err != nil {
+		return nil, err
+	}
+
+	taskCountMap := make(map[string]int, len(taskCounts))
+	for _, item := range taskCounts {
+		if item == nil {
+			continue
+		}
+		taskCountMap[item.UserId] = item.TaskCount
+	}
+
+	list := make([]*dto.TryOnUserManageItemOutput, 0, len(users))
+	for _, item := range users {
+		if item == nil {
+			continue
+		}
+		list = append(list, &dto.TryOnUserManageItemOutput{
+			Uuid:       item.Uuid,
+			Name:       item.Name,
+			Email:      item.Email,
+			Avatar:     item.Avatar,
+			IsDisabled: item.IsDisabled > 0,
+			TaskCount:  taskCountMap[item.Uuid],
+			CreatedAt:  formatTime(item.CreatedAt),
+			UpdatedAt:  formatTime(item.UpdatedAt),
+		})
+	}
+
+	return &dto.TryOnUserManageListOutput{List: list}, nil
+}
+
+func (s *sTryOn) UpdateUserDisabled(ctx context.Context, in dto.TryOnUpdateUserDisabledInput) (out *dto.TryOnUpdateUserDisabledOutput, err error) {
+	in.UserUuid = strings.TrimSpace(in.UserUuid)
+	if in.UserUuid == "" {
+		return nil, gerror.New("用户UUID不能为空")
+	}
+	if !isValidBinaryFlag(in.IsDisabled) {
+		return nil, gerror.New("禁用状态仅支持 0 或 1")
+	}
+
+	userCols := dao.Users.Columns()
+	var user entity.Users
+	err = dao.Users.Ctx(ctx).
+		Where(userCols.Uuid, in.UserUuid).
+		Where(fmt.Sprintf("%s IS NULL", userCols.DeletedAt)).
+		Limit(1).
+		Scan(&user)
+	if err != nil {
+		return nil, err
+	}
+	if user.Id == 0 {
+		return nil, gerror.New("用户不存在")
+	}
+	if in.IsDisabled > 0 && authctx.IsRootEmail(user.Email) {
+		return nil, gerror.New("Root 用户不支持被禁用")
+	}
+
+	_, err = dao.Users.Ctx(ctx).Data(g.Map{
+		userCols.IsDisabled: in.IsDisabled,
+		userCols.UpdatedAt:  gtime.Now(),
+	}).
+		Where(userCols.Uuid, in.UserUuid).
+		Where(fmt.Sprintf("%s IS NULL", userCols.DeletedAt)).
+		Update()
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.TryOnUpdateUserDisabledOutput{UserUuid: in.UserUuid, IsDisabled: in.IsDisabled > 0}, nil
+}
+
+func (s *sTryOn) GetTaskManageList(ctx context.Context, in dto.TryOnTaskManageListInput) (out *dto.TryOnTaskManageListOutput, err error) {
+	page := in.Page
+	if page <= 0 {
+		page = 1
+	}
+	pageSize := in.PageSize
+	if pageSize <= 0 {
+		pageSize = 12
+	}
+	if pageSize > 50 {
+		pageSize = 50
+	}
+
+	in.Status = strings.TrimSpace(in.Status)
+	if in.Status != "" && !isValidTaskStatus(in.Status) {
+		return nil, gerror.New("非法任务状态")
+	}
+
+	taskCols := dao.AiTryOnTask.Columns()
+	userCols := dao.Users.Columns()
+
+	countModel := dao.AiTryOnTask.Ctx(ctx).
+		Where(fmt.Sprintf("%s IS NULL", taskCols.DeletedAt))
+	if in.Status != "" {
+		countModel = countModel.Where(taskCols.Status, in.Status)
+	}
+	total, err := countModel.Count()
+	if err != nil {
+		return nil, err
+	}
+
+	var rows []struct {
+		entity.AiTryOnTask
+		UserUuid       string `json:"user_uuid"`
+		UserName       string `json:"user_name"`
+		UserEmail      string `json:"user_email"`
+		UserAvatar     string `json:"user_avatar"`
+		UserIsDisabled int    `json:"user_is_disabled"`
+	}
+
+	query := dao.AiTryOnTask.Ctx(ctx).
+		LeftJoin(
+			fmt.Sprintf("%s u", dao.Users.Table()),
+			fmt.Sprintf("u.%s=%s.%s AND u.%s IS NULL", userCols.Uuid, dao.AiTryOnTask.Table(), taskCols.UserId, userCols.DeletedAt),
+		).
+		Where(fmt.Sprintf("%s.%s IS NULL", dao.AiTryOnTask.Table(), taskCols.DeletedAt))
+	if in.Status != "" {
+		query = query.Where(fmt.Sprintf("%s.%s", dao.AiTryOnTask.Table(), taskCols.Status), in.Status)
+	}
+
+	err = query.Fields(
+		fmt.Sprintf("%s.*", dao.AiTryOnTask.Table()),
+		fmt.Sprintf("u.%s AS user_uuid", userCols.Uuid),
+		fmt.Sprintf("u.%s AS user_name", userCols.Name),
+		fmt.Sprintf("u.%s AS user_email", userCols.Email),
+		fmt.Sprintf("u.%s AS user_avatar", userCols.Avatar),
+		fmt.Sprintf("u.%s AS user_is_disabled", userCols.IsDisabled),
+	).
+		OrderDesc(fmt.Sprintf("%s.%s", dao.AiTryOnTask.Table(), taskCols.Id)).
+		Page(page, pageSize).
+		Scan(&rows)
+	if err != nil {
+		return nil, err
+	}
+
+	list := make([]*dto.TryOnTaskManageItemOutput, 0, len(rows))
+	for _, item := range rows {
+		var user *dto.TryOnTaskManageUserOutput
+		if strings.TrimSpace(item.UserUuid) != "" {
+			user = &dto.TryOnTaskManageUserOutput{
+				Uuid:       item.UserUuid,
+				Name:       item.UserName,
+				Email:      item.UserEmail,
+				Avatar:     item.UserAvatar,
+				IsDisabled: item.UserIsDisabled > 0,
+			}
+		}
+
+		list = append(list, &dto.TryOnTaskManageItemOutput{
+			TaskNo:           item.TaskNo,
+			Status:           item.Status,
+			Prompt:           item.Prompt,
+			ProviderKey:      item.ProviderKey,
+			ModelKey:         item.ModelKey,
+			GarmentType:      item.GarmentType,
+			FitPriority:      item.FitPriority,
+			Strength:         int(item.Strength),
+			ModelImageName:   item.ModelImageName,
+			ModelImageUrl:    item.ModelImageUrl,
+			GarmentImageName: item.GarmentImageName,
+			GarmentImageUrl:  item.GarmentImageUrl,
+			ResultImageName:  item.ResultImageName,
+			ResultImageUrl:   item.ResultImageUrl,
+			ResultSummary:    item.ResultSummary,
+			FailReason:       item.FailReason,
+			FinishedAt:       formatTime(item.FinishedAt),
+			CreatedAt:        formatTime(item.CreatedAt),
+			UpdatedAt:        formatTime(item.UpdatedAt),
+			User:             user,
+		})
+	}
+
+	return &dto.TryOnTaskManageListOutput{List: list, Total: total, Page: page, PageSize: pageSize}, nil
+}
+
+func (s *sTryOn) DeleteManageTask(ctx context.Context, in dto.TryOnTaskManageDeleteInput) (out *dto.TryOnTaskManageDeleteOutput, err error) {
+	in.TaskNo = strings.TrimSpace(in.TaskNo)
+	if in.TaskNo == "" {
+		return nil, gerror.New("任务编号不能为空")
+	}
+
+	taskCols := dao.AiTryOnTask.Columns()
+	assetCols := dao.AiTryOnAsset.Columns()
+	now := gtime.Now()
+
+	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		var task entity.AiTryOnTask
+		if err := tx.Model(dao.AiTryOnTask.Table()).
+			Where(taskCols.TaskNo, in.TaskNo).
+			Where(fmt.Sprintf("%s IS NULL", taskCols.DeletedAt)).
+			Limit(1).
+			Scan(&task); err != nil {
+			return err
+		}
+		if task.Id == 0 {
+			return gerror.New("试衣任务不存在")
+		}
+
+		if _, err := tx.Model(dao.AiTryOnTask.Table()).Data(g.Map{
+			taskCols.DeletedAt: now,
+			taskCols.UpdatedAt: now,
+		}).
+			Where(taskCols.Id, task.Id).
+			Where(fmt.Sprintf("%s IS NULL", taskCols.DeletedAt)).
+			Update(); err != nil {
+			return err
+		}
+
+		_, err := tx.Model(dao.AiTryOnAsset.Table()).Data(g.Map{
+			assetCols.DeletedAt: now,
+			assetCols.UpdatedAt: now,
+		}).
+			Where(assetCols.TaskId, task.Id).
+			Where(fmt.Sprintf("%s IS NULL", assetCols.DeletedAt)).
+			Update()
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.TryOnTaskManageDeleteOutput{TaskNo: in.TaskNo}, nil
 }
 
 func getProviderRecordByID(ctx context.Context, providerID uint64) (*entity.AiProvider, error) {

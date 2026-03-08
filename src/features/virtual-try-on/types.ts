@@ -89,6 +89,48 @@ export type TryOnModelSavePayload = {
   configJson: string
 }
 
+export type TryOnUserManageItem = {
+  uuid: string
+  name: string
+  email: string
+  avatar: string
+  isDisabled: boolean
+  taskCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type TryOnTaskManageUser = {
+  uuid: string
+  name: string
+  email: string
+  avatar: string
+  isDisabled: boolean
+}
+
+export type TryOnTaskManageItem = {
+  taskNo: string
+  status: TryOnTaskStatus
+  prompt: string
+  providerKey: string
+  modelKey: string
+  garmentType: GarmentType
+  fitPriority: FitPriority
+  strength: number
+  modelImageName: string
+  modelImageUrl: string
+  garmentImageName: string
+  garmentImageUrl: string
+  resultImageName: string
+  resultImageUrl: string
+  resultSummary: string
+  failReason: string
+  finishedAt: string
+  createdAt: string
+  updatedAt: string
+  user: TryOnTaskManageUser | null
+}
+
 export type ProviderCatalogState =
   | { status: "loading" }
   | { status: "error"; message: string }

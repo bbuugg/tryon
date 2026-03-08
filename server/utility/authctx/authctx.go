@@ -14,9 +14,10 @@ func IsRootEmail(email string) bool {
 	return strings.EqualFold(strings.TrimSpace(email), strings.TrimSpace(consts.RootUserEmail))
 }
 
-func SetRequestAuth(r *ghttp.Request, userUuid string, isRoot bool) {
+func SetRequestAuth(r *ghttp.Request, userUuid string, isRoot bool, isDisabled bool) {
 	r.SetCtxVar(consts.CtxUserUuidKey, strings.TrimSpace(userUuid))
 	r.SetCtxVar(consts.CtxUserIsRootKey, isRoot)
+	r.SetCtxVar(consts.CtxUserIsDisabledKey, isDisabled)
 }
 
 func GetUserUuid(ctx context.Context) string {
@@ -39,4 +40,12 @@ func GetIsRoot(ctx context.Context) bool {
 		return false
 	}
 	return r.GetCtxVar(consts.CtxUserIsRootKey, false).Bool()
+}
+
+func GetIsDisabled(ctx context.Context) bool {
+	r := g.RequestFromCtx(ctx)
+	if r == nil {
+		return false
+	}
+	return r.GetCtxVar(consts.CtxUserIsDisabledKey, false).Bool()
 }

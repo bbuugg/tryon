@@ -1,4 +1,4 @@
-import { ArrowLeft, LogIn, Settings2, ShieldAlert, ShieldCheck } from "lucide-react"
+import { ArrowLeft, Layers3, LogIn, Settings2, ShieldAlert, ShieldCheck, UserRound } from "lucide-react"
 import { Link, NavLink, useLocation } from "react-router"
 
 import { createPassportLoginUrl } from "@/app/navigation"
@@ -8,6 +8,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Spinner } from "@/components/ui/spinner"
 import { useSessionStore } from "@/features/auth/store/session-store"
 import { SystemSettingsModelConfigPanel } from "@/features/settings/components/system-settings-model-config-panel"
+import { SystemSettingsTaskManagePanel } from "@/features/settings/components/system-settings-task-manage-panel"
+import { SystemSettingsUserManagePanel } from "@/features/settings/components/system-settings-user-manage-panel"
 import { cn } from "@/lib/utils"
 
 const settingsMenuItems = [
@@ -16,13 +18,38 @@ const settingsMenuItems = [
     title: "模型配置",
     description: "维护服务商与模型的系统配置",
     href: "/settings/models",
+    icon: Settings2,
+    panelTitle: "模型配置",
+    panelDescription: "使用现有 provider/model 管理接口维护服务商与模型配置。新建模型前请先保存对应服务商。",
+  },
+  {
+    key: "users",
+    title: "用户管理",
+    description: "查看用户信息、生成记录数量与启禁用状态",
+    href: "/settings/users",
+    icon: UserRound,
+    panelTitle: "用户管理",
+    panelDescription: "查看用户基本信息、生成记录数量，并支持启用 / 禁用账号状态。",
+  },
+  {
+    key: "tasks",
+    title: "任务管理",
+    description: "查看用户生成任务卡片并支持删除",
+    href: "/settings/tasks",
+    icon: Layers3,
+    panelTitle: "任务管理",
+    panelDescription: "按卡片查看用户上传素材、提示词、风格、用户信息与任务状态，并支持删除任务。",
   },
 ] as const
 
 export function SystemSettingsPage() {
   const { pathname, search, hash } = useLocation()
   const redirectURI = `${pathname}${search}${hash}` || "/settings/models"
-  const { isLoggedIn, isRoot, isSessionLoading } = useSessionStore()
+  const currentItem =
+    settingsMenuItems.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)) ??
+    settingsMenuItems[0]
+  const CurrentIcon = currentItem.icon
+  const { isLoggedIn, isRoot, isDisabled, isSessionLoading } = useSessionStore()
 
   if (isSessionLoading) {
     return (
@@ -97,6 +124,33 @@ export function SystemSettingsPage() {
     )
   }
 
+  if (isDisabled) {
+    return (
+      <div className="mx-auto flex min-h-[calc(100vh-10rem)] max-w-3xl items-center justify-center">
+        <Card className="w-full rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
+          <CardHeader>
+            <div className="flex items-center gap-2 text-destructive">
+              <ShieldAlert className="size-4" />
+              <span className="text-sm font-medium">账号已禁用</span>
+            </div>
+            <CardTitle>当前账号暂不可访问系统设置</CardTitle>
+            <CardDescription className="text-sm leading-6">
+              当前账号已被禁用，如有需要请联系管理员处理后再继续访问系统设置。
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline" className="rounded-xl">
+              <Link to="/try-on">
+                <ArrowLeft className="size-4" />
+                返回 AI 试穿
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto max-w-[1600px]">
       <div className="grid gap-4 xl:grid-cols-[260px_minmax(0,1fr)]">
@@ -116,11 +170,14 @@ export function SystemSettingsPage() {
                 to={item.href}
                 className={({ isActive }) =>
                   cn(
-                    "flex rounded-2xl px-3 py-3 transition-colors",
+                    "flex items-start gap-3 rounded-2xl px-3 py-3 transition-colors",
                     isActive ? "bg-primary/10 text-primary" : "hover:bg-muted/70",
                   )
                 }
               >
+                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-background/80 text-foreground shadow-sm">
+                  <item.icon className="size-4" />
+                </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-medium">{item.title}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">{item.description}</span>
@@ -134,19 +191,24 @@ export function SystemSettingsPage() {
           <Card className="rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
             <CardHeader>
               <div className="flex flex-wrap items-center gap-2">
-                <CardTitle className="text-2xl">模型配置</CardTitle>
+                <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <CurrentIcon className="size-5" />
+                </span>
+                <CardTitle className="text-2xl">{currentItem.panelTitle}</CardTitle>
                 <Badge variant="secondary" className="bg-primary/10 text-primary">
                   <ShieldCheck className="size-3.5" />
                   Root only
                 </Badge>
               </div>
               <CardDescription className="text-sm leading-6">
-                使用现有 provider/model 管理接口维护服务商与模型配置。新建模型前请先保存对应服务商。
+                {currentItem.panelDescription}
               </CardDescription>
             </CardHeader>
           </Card>
 
-          <SystemSettingsModelConfigPanel />
+          {currentItem.key === "models" ? <SystemSettingsModelConfigPanel /> : null}
+          {currentItem.key === "users" ? <SystemSettingsUserManagePanel /> : null}
+          {currentItem.key === "tasks" ? <SystemSettingsTaskManagePanel /> : null}
         </div>
       </div>
     </div>

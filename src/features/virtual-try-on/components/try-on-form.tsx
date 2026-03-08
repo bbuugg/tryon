@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type ReactNode } from "react"
-import { ImagePlus, LogIn, RefreshCw, Shirt, Sparkles, UserRound, Zap } from "lucide-react"
+import { ImagePlus, LoaderCircle, LogIn, RefreshCw, Shirt, ShieldAlert, Sparkles, UserRound, Zap } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -46,6 +46,7 @@ type TryOnFormProps = {
   modelAsset: SelectedImageAsset | null
   garmentAsset: SelectedImageAsset | null
   isLoggedIn: boolean
+  isDisabled: boolean
   isSessionLoading: boolean
   isGenerating: boolean
   loginUrl: string
@@ -66,6 +67,7 @@ export function TryOnForm({
   modelAsset,
   garmentAsset,
   isLoggedIn,
+  isDisabled,
   isSessionLoading,
   isGenerating,
   loginUrl,
@@ -78,9 +80,12 @@ export function TryOnForm({
   onGenerate,
 }: TryOnFormProps) {
   const isCatalogReady = catalogState.status === "ready"
-  const isUploadDisabled = !isLoggedIn || isSessionLoading || isGenerating
+  const disabledReason = !isLoggedIn ? "login" : isDisabled ? "disabled" : isSessionLoading || isGenerating ? "busy" : null
+  const isUploadDisabled = disabledReason !== null
+  const isFormInteractionDisabled = isDisabled || isSessionLoading || isGenerating
   const canGenerate =
     isLoggedIn &&
+    !isDisabled &&
     !isSessionLoading &&
     isCatalogReady &&
     Boolean(modelAsset && garmentAsset) &&
@@ -123,6 +128,22 @@ export function TryOnForm({
         </Card>
       )}
 
+      {isLoggedIn && isDisabled && (
+        <Card className="rounded-3xl border-destructive/20 bg-destructive/5 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
+          <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-medium text-destructive">
+                <ShieldAlert className="size-4" />
+                当前账号已被禁用
+              </div>
+              <p className="text-xs leading-6 text-muted-foreground">
+                当前账号暂不可上传素材或创建试穿任务，如有需要请联系管理员处理。
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Upload section */}
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <UploadField
@@ -131,6 +152,7 @@ export function TryOnForm({
           icon={<UserRound className="size-4" />}
           asset={modelAsset}
           disabled={isUploadDisabled}
+          disabledReason={disabledReason}
           onChange={handleFileInput("model")}
           presetOptions={presetModelOptions}
           selectedPresetId={
@@ -144,6 +166,7 @@ export function TryOnForm({
           icon={<Shirt className="size-4" />}
           asset={garmentAsset}
           disabled={isUploadDisabled}
+          disabledReason={disabledReason}
           onChange={handleFileInput("garment")}
         />
       </div>
@@ -171,7 +194,7 @@ export function TryOnForm({
                 <label className="mb-1.5 block text-xs font-medium text-muted-foreground">AI 服务商</label>
                 <Select
                   value={formState.providerKey}
-                  disabled={isGenerating}
+                  disabled={isFormInteractionDisabled}
                   onValueChange={(value) => onChange({ providerKey: value })}
                 >
                   <SelectTrigger className="h-10 w-full rounded-xl px-3 focus-visible:ring-primary/15">
@@ -190,7 +213,7 @@ export function TryOnForm({
                 <label className="mb-1.5 block text-xs font-medium text-muted-foreground">AI 模型</label>
                 <Select
                   value={formState.modelKey}
-                  disabled={isGenerating || modelOptions.length === 0}
+                  disabled={isFormInteractionDisabled || modelOptions.length === 0}
                   onValueChange={(value) => onChange({ modelKey: value })}
                 >
                   <SelectTrigger className="h-10 w-full rounded-xl px-3 focus-visible:ring-primary/15">
@@ -212,7 +235,7 @@ export function TryOnForm({
             <label className="mb-1.5 block text-xs font-medium text-muted-foreground">试穿要求</label>
             <Textarea
               value={formState.prompt}
-              disabled={isGenerating}
+              disabled={isFormInteractionDisabled}
               onChange={(event) => onChange({ prompt: event.target.value })}
               rows={4}
               placeholder="例如：保持人物脸部和姿态不变，让服装自然贴合身体，保留服装纹理与版型。"
@@ -225,7 +248,7 @@ export function TryOnForm({
               <label className="mb-1.5 block text-xs font-medium text-muted-foreground">服装类型</label>
               <Select
                 value={formState.garmentType}
-                disabled={isGenerating}
+                disabled={isFormInteractionDisabled}
                 onValueChange={(value) =>
                   onChange({ garmentType: value as TryOnFormState["garmentType"] })
                 }
@@ -246,7 +269,7 @@ export function TryOnForm({
               <label className="mb-1.5 block text-xs font-medium text-muted-foreground">生成策略</label>
               <Select
                 value={formState.fitPriority}
-                disabled={isGenerating}
+                disabled={isFormInteractionDisabled}
                 onValueChange={(value) =>
                   onChange({ fitPriority: value as TryOnFormState["fitPriority"] })
                 }
@@ -274,7 +297,7 @@ export function TryOnForm({
               min={0}
               max={100}
               step={1}
-              disabled={isGenerating}
+              disabled={isFormInteractionDisabled}
               value={[formState.strength]}
               onValueChange={(value) => onChange({ strength: value[0] ?? 0 })}
               className="py-1.5"
@@ -293,7 +316,7 @@ export function TryOnForm({
                   type="button"
                   variant="secondary"
                   size="sm"
-                  disabled={isGenerating}
+                  disabled={isFormInteractionDisabled}
                   onClick={() => onApplyPreset(preset)}
                   className="rounded-xl bg-muted/60 text-xs shadow-none hover:bg-muted"
                 >
@@ -330,6 +353,7 @@ type UploadFieldProps = {
   icon: ReactNode
   asset: SelectedImageAsset | null
   disabled?: boolean
+  disabledReason?: "login" | "disabled" | "busy" | null
   onChange: (event: ChangeEvent<HTMLInputElement>) => void
   presetOptions?: TryOnPresetModel[]
   selectedPresetId?: string | null
@@ -342,6 +366,7 @@ function UploadField({
   icon,
   asset,
   disabled = false,
+  disabledReason = null,
   onChange,
   presetOptions = [],
   selectedPresetId = null,
@@ -349,6 +374,40 @@ function UploadField({
 }: UploadFieldProps) {
   const [presetDialogOpen, setPresetDialogOpen] = useState(false)
   const selectedPreset = presetOptions.find((preset) => preset.id === selectedPresetId) ?? null
+  const overlayIcon =
+    disabledReason === "login" ? (
+      <LogIn className="size-4" />
+    ) : disabledReason === "disabled" ? (
+      <ShieldAlert className="size-4" />
+    ) : disabledReason === "busy" ? (
+      <LoaderCircle className="size-4 animate-spin" />
+    ) : (
+      <RefreshCw className="size-4" />
+    )
+  const overlayText =
+    disabledReason === "login"
+      ? "登录后可更换"
+      : disabledReason === "disabled"
+        ? "账号已禁用"
+        : disabledReason === "busy"
+          ? "生成中暂不可更换"
+          : "更换图片"
+  const emptyTitle =
+    disabledReason === "login"
+      ? `登录后上传${title}`
+      : disabledReason === "disabled"
+        ? `当前账号无法上传${title}`
+        : disabledReason === "busy"
+          ? `生成中暂不可更换${title}`
+          : `点击上传${title}`
+  const emptyDescription =
+    disabledReason === "login"
+      ? "当前入口需登录后使用。"
+      : disabledReason === "disabled"
+        ? "当前账号已被禁用，如有需要请联系管理员。"
+        : disabledReason === "busy"
+          ? "请等待当前任务处理完成后再更换素材。"
+          : description
 
   return (
     <div className="min-w-0 flex flex-col gap-2">
@@ -406,11 +465,9 @@ function UploadField({
                 )}
               >
                 <span className="rounded-full bg-white/90 p-2.5 text-foreground shadow-sm">
-                  {disabled ? <LogIn className="size-4" /> : <RefreshCw className="size-4" />}
+                  {overlayIcon}
                 </span>
-                <span className="text-xs font-medium text-white drop-shadow">
-                  {disabled ? "登录后可更换" : "更换图片"}
-                </span>
+                <span className="text-xs font-medium text-white drop-shadow">{overlayText}</span>
               </div>
             </div>
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-3 pb-3 pt-8">
@@ -431,10 +488,8 @@ function UploadField({
               <ImagePlus className="size-7 text-muted-foreground transition-colors group-hover:text-primary" />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-medium">{disabled ? `登录后上传${title}` : `点击上传${title}`}</p>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {disabled ? "当前入口需登录后使用。" : description}
-              </p>
+              <p className="text-sm font-medium">{emptyTitle}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{emptyDescription}</p>
             </div>
           </div>
         )}

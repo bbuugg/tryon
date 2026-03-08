@@ -2,6 +2,7 @@ package passport
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/gogf/gf/v2/frame/g"
@@ -18,15 +19,20 @@ func (c *ControllerV1) CurrentUser(ctx context.Context, req *v1.CurrentUserReq) 
 	sessionVal, _ := r.Session.Get(consts.UserIdKey)
 	userUuid := strings.TrimSpace(sessionVal.String())
 	if userUuid == "" {
-		return &v1.CurrentUserRes{LoggedIn: false, IsRoot: false}, nil
+		return &v1.CurrentUserRes{LoggedIn: false, IsRoot: false, IsDisabled: false}, nil
 	}
 
 	var user entity.Users
+	userCols := dao.Users.Columns()
 	if err = dao.Users.Ctx(ctx).
-		Where(dao.Users.Columns().Uuid, userUuid).
+		Where(userCols.Uuid, userUuid).
+		Where(fmt.Sprintf("%s IS NULL", userCols.DeletedAt)).
 		Limit(1).
 		Scan(&user); err != nil {
 		return nil, err
+	}
+	if user.Id == 0 {
+		return &v1.CurrentUserRes{LoggedIn: false, IsRoot: false, IsDisabled: false}, nil
 	}
 
 	type walletRow struct {
@@ -52,8 +58,9 @@ func (c *ControllerV1) CurrentUser(ctx context.Context, req *v1.CurrentUserReq) 
 	}
 
 	return &v1.CurrentUserRes{
-		LoggedIn: true,
-		IsRoot:   authctx.IsRootEmail(user.Email),
+		LoggedIn:   true,
+		IsRoot:     authctx.IsRootEmail(user.Email),
+		IsDisabled: user.IsDisabled > 0,
 		User: &v1.PassportCurrentUser{
 			Uuid:   resolvedUuid,
 			Name:   strings.TrimSpace(user.Name),

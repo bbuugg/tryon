@@ -24,6 +24,8 @@ function App() {
             <Route path="/try-on" element={<VirtualTryOnPage />} />
             <Route path="/settings" element={<Navigate to="/settings/models" replace />} />
             <Route path="/settings/models" element={<SystemSettingsPage />} />
+            <Route path="/settings/users" element={<SystemSettingsPage />} />
+            <Route path="/settings/tasks" element={<SystemSettingsPage />} />
             <Route
               path="/wardrobe"
               element={

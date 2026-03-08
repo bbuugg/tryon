@@ -19,6 +19,7 @@ import {
 const emptySession: CurrentSessionResponse = {
   loggedIn: false,
   isRoot: false,
+  isDisabled: false,
   user: null,
 }
 
@@ -27,6 +28,7 @@ type SessionStoreValue = {
   sessionUser: SessionUser | null
   isLoggedIn: boolean
   isRoot: boolean
+  isDisabled: boolean
   isSessionLoading: boolean
   sessionError: string | null
   refreshSession: () => Promise<CurrentSessionResponse>
@@ -62,12 +64,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const sessionUser = session.user ?? null
     const isLoggedIn = session.loggedIn && !!sessionUser
     const isRoot = isLoggedIn && session.isRoot
+    const isDisabled = isLoggedIn && session.isDisabled
 
     return {
       session,
       sessionUser,
       isLoggedIn,
       isRoot,
+      isDisabled,
       isSessionLoading,
       sessionError,
       refreshSession,

@@ -37,6 +37,7 @@ const genericHistoryDetailFailureMessage = "读取历史任务详情失败，请
 const genericTaskDetailFailureMessage = "获取任务详情失败，请稍后重试。"
 const genericTaskCreateFailureMessage = "创建试穿任务失败，请稍后重试。"
 const genericTaskSyncRetryMessage = "任务状态同步中，正在自动重试。"
+const disabledAccountMessage = "当前账号已被禁用，如有需要请联系管理员。"
 
 const initialFormState: TryOnFormState = {
     prompt: defaultPreset.prompt,
@@ -124,7 +125,7 @@ export function VirtualTryOnPage() {
     const {pathname, search, hash} = useLocation()
     const redirectURI = `${pathname}${search}${hash}` || "/try-on"
     const loginUrl = createPassportLoginUrl(redirectURI)
-    const {sessionUser, isLoggedIn, isSessionLoading, refreshSession} = useSessionStore()
+    const {sessionUser, isLoggedIn, isDisabled, isSessionLoading, refreshSession} = useSessionStore()
     const [formState, setFormState] = useState(initialFormState)
     const [catalogState, setCatalogState] = useState<ProviderCatalogState>({status: "loading"})
     const [modelAsset, setModelAsset] = useState<SelectedImageAsset | null>(null)
@@ -160,6 +161,10 @@ export function VirtualTryOnPage() {
 
         if (message.includes("请先登录")) {
             return loginRequiredMessage
+        }
+
+        if (message.includes("当前账号已被禁用")) {
+            return disabledAccountMessage
         }
 
         if (message.includes("积分不足")) {
@@ -222,7 +227,7 @@ export function VirtualTryOnPage() {
     }
 
     async function loadHistory(targetPage = historyPagination.page) {
-        if (!isLoggedIn) {
+        if (!isLoggedIn || isDisabled) {
             resetHistory()
             return
         }
@@ -323,7 +328,7 @@ export function VirtualTryOnPage() {
             return
         }
 
-        if (!isLoggedIn) {
+        if (!isLoggedIn || isDisabled) {
             resetHistory()
             return
         }
@@ -333,7 +338,7 @@ export function VirtualTryOnPage() {
         return () => {
             historyRequestRef.current += 1
         }
-    }, [isLoggedIn, isSessionLoading])
+    }, [isDisabled, isLoggedIn, isSessionLoading])
 
     useEffect(() => {
         return () => {
@@ -470,6 +475,18 @@ export function VirtualTryOnPage() {
             return
         }
 
+        if (isDisabled) {
+            setPreview({
+                status: "failed",
+                summary: disabledAccountMessage,
+                lastGeneratedAt: null,
+                failReason: disabledAccountMessage,
+                resultImageUrl: null,
+            })
+            void refreshSession()
+            return
+        }
+
         if (pollTimerRef.current) {
             window.clearTimeout(pollTimerRef.current)
             pollTimerRef.current = null
@@ -520,6 +537,18 @@ export function VirtualTryOnPage() {
                 return
             }
 
+            if (errorMessage.includes("当前账号已被禁用")) {
+                void refreshSession()
+                setPreview({
+                    status: "failed",
+                    summary: disabledAccountMessage,
+                    lastGeneratedAt: null,
+                    failReason: disabledAccountMessage,
+                    resultImageUrl: null,
+                })
+                return
+            }
+
             const publicMessage = getPublicFailureMessage(
                 errorMessage,
                 genericTaskDetailFailureMessage,
@@ -548,6 +577,18 @@ export function VirtualTryOnPage() {
             return
         }
 
+        if (isDisabled) {
+            setPreview({
+                status: "failed",
+                summary: disabledAccountMessage,
+                lastGeneratedAt: null,
+                failReason: disabledAccountMessage,
+                resultImageUrl: null,
+            })
+            void refreshSession()
+            return
+        }
+
         if (!modelAsset || !garmentAsset || !formState.prompt.trim()) {
             return
         }
@@ -566,6 +607,17 @@ export function VirtualTryOnPage() {
 	                    summary: loginRequiredMessage,
 	                    lastGeneratedAt: null,
 	                    failReason: loginRequiredMessage,
+	                    resultImageUrl: null,
+	                })
+	                return
+	            }
+
+	            if (latestSession.isDisabled) {
+	                setPreview({
+	                    status: "failed",
+	                    summary: disabledAccountMessage,
+	                    lastGeneratedAt: null,
+	                    failReason: disabledAccountMessage,
 	                    resultImageUrl: null,
 	                })
 	                return
@@ -676,12 +728,16 @@ export function VirtualTryOnPage() {
                 ? "队列排队中..."
                 : preview.status === "generating"
                     ? "正在生成中..."
+                    : isDisabled
+                        ? "当前账号已禁用"
                     : "生成试穿效果"
     const footerStatusMessage =
         isSessionLoading
             ? "正在同步登录态..."
             : !isLoggedIn
                 ? "请先登录后上传模特图、服饰图，并生成个人试穿记录。"
+                : isDisabled
+                    ? disabledAccountMessage
                 : currentPoints < taskCostPoints
                     ? insufficientPointsMessage
                     : preview.status === "failed"
@@ -700,6 +756,7 @@ export function VirtualTryOnPage() {
                         modelAsset={modelAsset}
                         garmentAsset={garmentAsset}
                         isLoggedIn={isLoggedIn}
+                        isDisabled={isDisabled}
                         isSessionLoading={isSessionLoading}
                         isGenerating={isBusy}
                         loginUrl={loginUrl}
@@ -723,6 +780,8 @@ export function VirtualTryOnPage() {
                                 ? "正在同步登录状态..."
                                 : isHistoryLoading
                                     ? "正在加载历史记录..."
+                                    : isDisabled
+                                        ? "当前账号已被禁用，暂不可查看个人试穿记录。"
                                     : isLoggedIn
                                         ? "生成后会在这里沉淀试穿版本记录。"
                                         : "登录后可查看你的个人试穿记录。"

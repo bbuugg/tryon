@@ -63,12 +63,14 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		// ── 积分扣减 ──────────────────────────────────────────────
+		walletCols := dao.WalletAccounts.Columns()
 		type walletRow struct {
 			Balance int64 `json:"balance"`
 		}
 		var wallet *walletRow
 		if err := tx.Model(dao.WalletAccounts.Table()).
 			Where("user_id = ?", in.UserUuid).
+			Where(fmt.Sprintf("%s IS NULL", walletCols.DeletedAt)).
 			LockUpdate().
 			Fields("balance").
 			Scan(&wallet); err != nil {
@@ -84,6 +86,7 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 		balanceAfter := balanceBefore - consts.WalletTaskCostAmount
 		if _, err := tx.Model(dao.WalletAccounts.Table()).
 			Where("user_id = ?", in.UserUuid).
+			Where(fmt.Sprintf("%s IS NULL", walletCols.DeletedAt)).
 			Decrement("balance", consts.WalletTaskCostAmount); err != nil {
 			return err
 		}
@@ -186,6 +189,7 @@ func (s *sTryOn) GetTaskDetail(ctx context.Context, in dto.TryOnTaskDetailInput)
 	var task entity.AiTryOnTask
 	err = dao.AiTryOnTask.Ctx(ctx).
 		Where(cols.TaskNo, in.TaskNo).
+		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
 		Limit(1).
 		Scan(&task)
 	if err != nil {
@@ -198,11 +202,13 @@ func (s *sTryOn) GetTaskDetail(ctx context.Context, in dto.TryOnTaskDetailInput)
 		return nil, gerror.New("试衣任务不存在")
 	}
 
+	assetCols := dao.AiTryOnAsset.Columns()
 	var assets []*entity.AiTryOnAsset
 	err = dao.AiTryOnAsset.Ctx(ctx).
-		Where(dao.AiTryOnAsset.Columns().TaskId, task.Id).
-		OrderAsc(dao.AiTryOnAsset.Columns().Sort).
-		OrderAsc(dao.AiTryOnAsset.Columns().Id).
+		Where(assetCols.TaskId, task.Id).
+		Where(fmt.Sprintf("%s IS NULL", assetCols.DeletedAt)).
+		OrderAsc(assetCols.Sort).
+		OrderAsc(assetCols.Id).
 		Scan(&assets)
 	if err != nil {
 		return nil, err
@@ -288,6 +294,7 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in dto.TryOnTaskCallbackInput
 		var task entity.AiTryOnTask
 		if err := tx.Model(dao.AiTryOnTask.Table()).
 			Where(cols.Id, in.TaskId).
+			Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
 			LockUpdate().
 			Limit(1).
 			Scan(&task); err != nil {
@@ -311,7 +318,10 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in dto.TryOnTaskCallbackInput
 			updateData[cols.FinishedAt] = now
 		}
 
-		_, err = tx.Model(dao.AiTryOnTask.Table()).Data(updateData).Where(cols.Id, in.TaskId).Update()
+		_, err = tx.Model(dao.AiTryOnTask.Table()).Data(updateData).
+			Where(cols.Id, in.TaskId).
+			Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
+			Update()
 		if err != nil {
 			return err
 		}
@@ -329,6 +339,7 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in dto.TryOnTaskCallbackInput
 		resultAssetCount, err := tx.Model(dao.AiTryOnAsset.Table()).
 			Where(assetCols.TaskId, in.TaskId).
 			Where(assetCols.AssetType, consts.TryOnAssetTypeResult).
+			Where(fmt.Sprintf("%s IS NULL", assetCols.DeletedAt)).
 			Count()
 		if err != nil {
 			return err
@@ -342,6 +353,7 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in dto.TryOnTaskCallbackInput
 			}).
 				Where(assetCols.TaskId, in.TaskId).
 				Where(assetCols.AssetType, consts.TryOnAssetTypeResult).
+				Where(fmt.Sprintf("%s IS NULL", assetCols.DeletedAt)).
 				Update()
 			return err
 		}
@@ -390,6 +402,7 @@ func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *g
 		Where(ledgerCols.BizType, consts.WalletBizTypeTryOnTask).
 		Where(ledgerCols.BizId, taskNo).
 		Where(ledgerCols.ChangeType, consts.WalletChangeTypeTaskDeduct).
+		Where(fmt.Sprintf("%s IS NULL", ledgerCols.DeletedAt)).
 		Limit(1).
 		Scan(&chargeLedger); err != nil {
 		return err
@@ -402,6 +415,7 @@ func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *g
 		Where(ledgerCols.BizType, consts.WalletBizTypeTryOnTask).
 		Where(ledgerCols.BizId, taskNo).
 		Where(ledgerCols.ChangeType, consts.WalletChangeTypeTaskRefund).
+		Where(fmt.Sprintf("%s IS NULL", ledgerCols.DeletedAt)).
 		Count()
 	if err != nil {
 		return err
@@ -416,6 +430,7 @@ func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *g
 	var wallet *walletRow
 	if err = tx.Model(dao.WalletAccounts.Table()).
 		Where(walletCols.UserId, chargeLedger.UserId).
+		Where(fmt.Sprintf("%s IS NULL", walletCols.DeletedAt)).
 		LockUpdate().
 		Fields(walletCols.Balance).
 		Limit(1).
@@ -435,6 +450,7 @@ func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *g
 
 	if _, err = tx.Model(dao.WalletAccounts.Table()).
 		Where(walletCols.UserId, chargeLedger.UserId).
+		Where(fmt.Sprintf("%s IS NULL", walletCols.DeletedAt)).
 		Increment(walletCols.Balance, refundAmount); err != nil {
 		return err
 	}
@@ -460,6 +476,7 @@ func buildTaskListModel(ctx context.Context, in dto.TryOnTaskListInput) *gdb.Mod
 	m := dao.AiTryOnTask.Ctx(ctx)
 	cols := dao.AiTryOnTask.Columns()
 	m = m.Where(cols.UserId, in.UserUuid)
+	m = m.Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt))
 	if in.Status != "" {
 		m = m.Where(cols.Status, in.Status)
 	}
@@ -534,6 +551,7 @@ func getTaskQueueInfo(ctx context.Context, task *entity.AiTryOnTask) (queuePosit
 	cols := dao.AiTryOnTask.Columns()
 	aheadCount, err = dao.AiTryOnTask.Ctx(ctx).
 		Where(cols.Status, consts.TryOnTaskStatusPending).
+		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
 		Where(fmt.Sprintf("%s < ?", cols.Id), task.Id).
 		Count()
 	if err != nil {

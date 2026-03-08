@@ -21,26 +21,28 @@ type UsersDao struct {
 
 // UsersColumns defines and stores column names for the table users.
 type UsersColumns struct {
-	Id        string //
-	Uuid      string // 用户 UUID（来自 Passport）
-	Name      string // 用户姓名
-	Email     string // 邮箱
-	Avatar    string // 头像地址
-	CreatedAt string // 创建时间
-	UpdatedAt string // 更新时间
-	DeletedAt string // 删除时间
+	Id         string //
+	Uuid       string // 用户 UUID（来自 Passport）
+	Name       string // 用户姓名
+	Email      string // 邮箱
+	Avatar     string // 头像地址
+	IsDisabled string // 是否禁用：0否/1是
+	CreatedAt  string // 创建时间
+	UpdatedAt  string // 更新时间
+	DeletedAt  string // 删除时间
 }
 
 // usersColumns holds the columns for the table users.
 var usersColumns = UsersColumns{
-	Id:        "id",
-	Uuid:      "uuid",
-	Name:      "name",
-	Email:     "email",
-	Avatar:    "avatar",
-	CreatedAt: "created_at",
-	UpdatedAt: "updated_at",
-	DeletedAt: "deleted_at",
+	Id:         "id",
+	Uuid:       "uuid",
+	Name:       "name",
+	Email:      "email",
+	Avatar:     "avatar",
+	IsDisabled: "is_disabled",
+	CreatedAt:  "created_at",
+	UpdatedAt:  "updated_at",
+	DeletedAt:  "deleted_at",
 }
 
 // NewUsersDao creates and returns a new DAO object for table data access.

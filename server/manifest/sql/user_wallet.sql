@@ -4,6 +4,7 @@ CREATE TABLE `users` (
  `name` varchar(64) NOT NULL DEFAULT '' COMMENT '用户姓名',
  `email` varchar(128) NOT NULL DEFAULT '' COMMENT '邮箱',
  `avatar` varchar(500) NOT NULL DEFAULT '' COMMENT '头像地址',
+	`is_disabled` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否禁用：0否/1是',
  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
  `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',

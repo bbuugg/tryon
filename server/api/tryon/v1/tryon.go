@@ -89,6 +89,48 @@ type DeleteModelRes struct {
 	Id int64 `json:"id"`
 }
 
+type GetUserManageListReq struct {
+	g.Meta `path:"/api/try-on/user/manage/list" tags:"TryOn" method:"get" summary:"获取用户管理列表"`
+}
+
+type GetUserManageListRes struct {
+	List []*TryOnUserManageItemDTO `json:"list"`
+}
+
+type UpdateUserDisabledReq struct {
+	g.Meta     `path:"/api/try-on/user/manage/disable" tags:"TryOn" method:"post" summary:"更新用户禁用状态"`
+	UserUuid   string `json:"userUuid" v:"required#用户UUID不能为空" dc:"用户 UUID"`
+	IsDisabled int    `json:"isDisabled" v:"required|in:0,1#禁用状态不能为空|禁用状态非法" dc:"是否禁用：0否/1是"`
+}
+
+type UpdateUserDisabledRes struct {
+	UserUuid   string `json:"userUuid"`
+	IsDisabled bool   `json:"isDisabled"`
+}
+
+type GetTaskManageListReq struct {
+	g.Meta   `path:"/api/try-on/task/manage/list" tags:"TryOn" method:"get" summary:"分页查询管理端试衣任务"`
+	Status   string `json:"status" dc:"任务状态过滤"`
+	Page     int    `json:"page" dc:"页码，默认1"`
+	PageSize int    `json:"pageSize" dc:"分页大小，默认12"`
+}
+
+type GetTaskManageListRes struct {
+	List     []*TryOnTaskManageItemDTO `json:"list"`
+	Total    int                       `json:"total"`
+	Page     int                       `json:"page"`
+	PageSize int                       `json:"pageSize"`
+}
+
+type DeleteManageTaskReq struct {
+	g.Meta `path:"/api/try-on/task/manage/delete" tags:"TryOn" method:"post" summary:"删除管理端试衣任务"`
+	TaskNo string `json:"taskNo" v:"required#任务编号不能为空" dc:"任务编号"`
+}
+
+type DeleteManageTaskRes struct {
+	TaskNo string `json:"taskNo"`
+}
+
 type CreateTaskReq struct {
 	g.Meta           `path:"/api/try-on/task/create" tags:"TryOn" method:"post" summary:"创建AI试衣任务"`
 	Prompt           string `json:"prompt" v:"required#提示词不能为空" dc:"试衣提示词"`
@@ -210,6 +252,48 @@ type TryOnModelManageItemDTO struct {
 	IsDefault    int    `json:"isDefault"`
 	Sort         int    `json:"sort"`
 	ConfigJson   string `json:"configJson"`
+}
+
+type TryOnUserManageItemDTO struct {
+	Uuid       string `json:"uuid"`
+	Name       string `json:"name"`
+	Email      string `json:"email"`
+	Avatar     string `json:"avatar"`
+	IsDisabled bool   `json:"isDisabled"`
+	TaskCount  int    `json:"taskCount"`
+	CreatedAt  string `json:"createdAt"`
+	UpdatedAt  string `json:"updatedAt"`
+}
+
+type TryOnTaskManageUserDTO struct {
+	Uuid       string `json:"uuid"`
+	Name       string `json:"name"`
+	Email      string `json:"email"`
+	Avatar     string `json:"avatar"`
+	IsDisabled bool   `json:"isDisabled"`
+}
+
+type TryOnTaskManageItemDTO struct {
+	TaskNo           string                  `json:"taskNo"`
+	Status           string                  `json:"status"`
+	Prompt           string                  `json:"prompt"`
+	ProviderKey      string                  `json:"providerKey"`
+	ModelKey         string                  `json:"modelKey"`
+	GarmentType      string                  `json:"garmentType"`
+	FitPriority      string                  `json:"fitPriority"`
+	Strength         int                     `json:"strength"`
+	ModelImageName   string                  `json:"modelImageName"`
+	ModelImageUrl    string                  `json:"modelImageUrl"`
+	GarmentImageName string                  `json:"garmentImageName"`
+	GarmentImageUrl  string                  `json:"garmentImageUrl"`
+	ResultImageName  string                  `json:"resultImageName"`
+	ResultImageUrl   string                  `json:"resultImageUrl"`
+	ResultSummary    string                  `json:"resultSummary"`
+	FailReason       string                  `json:"failReason"`
+	FinishedAt       string                  `json:"finishedAt"`
+	CreatedAt        string                  `json:"createdAt"`
+	UpdatedAt        string                  `json:"updatedAt"`
+	User             *TryOnTaskManageUserDTO `json:"user"`
 }
 
 type TryOnTaskListItem struct {

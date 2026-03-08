@@ -17,6 +17,7 @@ export type SessionUser = {
 export type CurrentSessionResponse = {
   loggedIn: boolean
   isRoot: boolean
+  isDisabled: boolean
   user?: SessionUser | null
 }
 

@@ -6,8 +6,11 @@ import type {
   TryOnProviderOption,
   TryOnProviderManageItem,
   TryOnProviderSavePayload,
+  TryOnTaskManageItem,
+  TryOnTaskStatus,
   TryOnTaskDetail,
   TryOnTaskListItem,
+  TryOnUserManageItem,
 } from "../types"
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? ""
@@ -61,12 +64,41 @@ type ModelManageListResponse = {
   list: TryOnModelManageItem[]
 }
 
+type UserManageListResponse = {
+  list: TryOnUserManageItem[]
+}
+
+type UpdateUserDisabledPayload = {
+  userUuid: string
+  isDisabled: number
+}
+
+type UpdateUserDisabledResponse = {
+  userUuid: string
+  isDisabled: boolean
+}
+
+type TaskManageListResponse = {
+  list: TryOnTaskManageItem[]
+  total: number
+  page: number
+  pageSize: number
+}
+
 type SaveManageResponse = {
   id: number
 }
 
 type DeleteManagePayload = {
   id: number
+}
+
+type DeleteManageTaskPayload = {
+  taskNo: string
+}
+
+type DeleteManageTaskResponse = {
+  taskNo: string
 }
 
 function buildUrl(path: string) {
@@ -114,6 +146,20 @@ export async function getTryOnProviderManageList() {
   return request<ProviderManageListResponse>("/api/try-on/provider/manage/list")
 }
 
+export async function getTryOnUserManageList() {
+  return request<UserManageListResponse>("/api/try-on/user/manage/list")
+}
+
+export async function updateTryOnUserDisabled(payload: UpdateUserDisabledPayload) {
+  return request<UpdateUserDisabledResponse>("/api/try-on/user/manage/disable", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  })
+}
+
 export async function saveTryOnProvider(payload: TryOnProviderSavePayload) {
   return request<SaveManageResponse>("/api/try-on/provider/manage/save", {
     method: "POST",
@@ -156,6 +202,29 @@ export async function deleteTryOnModel(id: number) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ id } satisfies DeleteManagePayload),
+  })
+}
+
+export async function getTryOnTaskManageList(page = 1, pageSize = 12, status?: TryOnTaskStatus) {
+  const query = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  })
+
+  if (status) {
+    query.set("status", status)
+  }
+
+  return request<TaskManageListResponse>(`/api/try-on/task/manage/list?${query.toString()}`)
+}
+
+export async function deleteTryOnManageTask(taskNo: string) {
+  return request<DeleteManageTaskResponse>("/api/try-on/task/manage/delete", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ taskNo } satisfies DeleteManageTaskPayload),
   })
 }
 

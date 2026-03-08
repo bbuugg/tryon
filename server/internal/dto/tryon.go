@@ -112,6 +112,85 @@ type TryOnModelDeleteOutput struct {
 	Id int64
 }
 
+type TryOnUserManageListInput struct{}
+
+type TryOnUserManageListOutput struct {
+	List []*TryOnUserManageItemOutput
+}
+
+type TryOnUserManageItemOutput struct {
+	Uuid       string
+	Name       string
+	Email      string
+	Avatar     string
+	IsDisabled bool
+	TaskCount  int
+	CreatedAt  string
+	UpdatedAt  string
+}
+
+type TryOnUpdateUserDisabledInput struct {
+	UserUuid   string
+	IsDisabled int
+}
+
+type TryOnUpdateUserDisabledOutput struct {
+	UserUuid   string
+	IsDisabled bool
+}
+
+type TryOnTaskManageListInput struct {
+	Status   string
+	Page     int
+	PageSize int
+}
+
+type TryOnTaskManageListOutput struct {
+	List     []*TryOnTaskManageItemOutput
+	Total    int
+	Page     int
+	PageSize int
+}
+
+type TryOnTaskManageUserOutput struct {
+	Uuid       string
+	Name       string
+	Email      string
+	Avatar     string
+	IsDisabled bool
+}
+
+type TryOnTaskManageItemOutput struct {
+	TaskNo           string
+	Status           string
+	Prompt           string
+	ProviderKey      string
+	ModelKey         string
+	GarmentType      string
+	FitPriority      string
+	Strength         int
+	ModelImageName   string
+	ModelImageUrl    string
+	GarmentImageName string
+	GarmentImageUrl  string
+	ResultImageName  string
+	ResultImageUrl   string
+	ResultSummary    string
+	FailReason       string
+	FinishedAt       string
+	CreatedAt        string
+	UpdatedAt        string
+	User             *TryOnTaskManageUserOutput
+}
+
+type TryOnTaskManageDeleteInput struct {
+	TaskNo string
+}
+
+type TryOnTaskManageDeleteOutput struct {
+	TaskNo string
+}
+
 type TryOnModelOptionOutput struct {
 	ModelKey    string
 	Label       string

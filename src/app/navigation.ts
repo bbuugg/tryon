@@ -34,7 +34,7 @@ const appRouteItems: AppNavItem[] = [
   {
     key: "settings",
     title: "系统设置",
-    description: "维护模型、服务商与其他系统级配置。",
+    description: "维护模型、用户与任务等系统级配置。",
     status: "active",
     href: "/settings",
     icon: Settings2,
