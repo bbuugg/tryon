@@ -41,17 +41,8 @@ type PassportCurrentUser struct {
 }
 
 type CurrentUserRes struct {
-	LoggedIn             bool                 `json:"loggedIn"`
-	IsRoot               bool                 `json:"isRoot"`
-	IsDisabled           bool                 `json:"isDisabled"`
-	HasAcceptedAgreement bool                 `json:"hasAcceptedAgreement"`
-	User                 *PassportCurrentUser `json:"user,omitempty"`
-}
-
-type AcceptAgreementReq struct {
-	g.Meta `path:"/api/passport/agreement/accept" tags:"Passport" method:"post" summary:"Accept privacy policy and disclaimer"`
-}
-
-type AcceptAgreementRes struct {
-	HasAcceptedAgreement bool `json:"hasAcceptedAgreement"`
+	LoggedIn   bool                 `json:"loggedIn"`
+	IsRoot     bool                 `json:"isRoot"`
+	IsDisabled bool                 `json:"isDisabled"`
+	User       *PassportCurrentUser `json:"user,omitempty"`
 }

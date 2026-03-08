@@ -7,25 +7,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Spinner } from "@/components/ui/spinner"
 
 type AgreementConsentDialogProps = {
   open: boolean
-  isSubmitting: boolean
-  error?: string | null
   onOpenChange: (open: boolean) => void
-  onAccept: () => void
+  onConfirm: () => void
 }
 
 export function AgreementConsentDialog({
   open,
-  isSubmitting,
-  error,
   onOpenChange,
-  onAccept,
+  onConfirm,
 }: AgreementConsentDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={(nextOpen) => (!isSubmitting ? onOpenChange(nextOpen) : undefined)}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
         className="w-[min(94vw,820px)] max-w-2xl gap-0 overflow-hidden rounded-3xl p-0"
@@ -34,7 +29,7 @@ export function AgreementConsentDialog({
           <DialogHeader>
             <DialogTitle>隐私政策与免责声明</DialogTitle>
             <DialogDescription>
-              为继续使用 AI 生成试衣 / 换衣功能，请先阅读并同意以下内容。
+              继续登录前，请先阅读以下说明。
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -59,19 +54,16 @@ export function AgreementConsentDialog({
           </section>
 
           <div className="rounded-2xl bg-muted/40 px-4 py-3 text-xs leading-6 text-muted-foreground">
-            点击“我已阅读并同意”即表示你已理解并接受上述隐私政策与免责声明；未同意前将无法继续上传素材、生成试穿结果或查看相关历史记录。
+            点击“继续登录”即表示你已阅读并理解上述隐私政策与免责声明，随后将跳转到登录页面。
           </div>
-
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
         </div>
 
         <DialogFooter className="border-t border-border/50 px-6 py-4 sm:px-7">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            暂不使用
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            暂不登录
           </Button>
-          <Button type="button" onClick={onAccept} disabled={isSubmitting}>
-            {isSubmitting ? <Spinner className="size-4 text-current" /> : null}
-            我已阅读并同意
+          <Button type="button" onClick={onConfirm}>
+            继续登录
           </Button>
         </DialogFooter>
       </DialogContent>

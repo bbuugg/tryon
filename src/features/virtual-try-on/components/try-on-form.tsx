@@ -48,10 +48,8 @@ type TryOnFormProps = {
   garmentAsset: SelectedImageAsset | null
   isLoggedIn: boolean
   isDisabled: boolean
-  hasAcceptedAgreement: boolean
   isSessionLoading: boolean
   isGenerating: boolean
-  loginUrl: string
   submitLabel: string
   statusMessage?: string
   onChange: (patch: Partial<TryOnFormState>) => void
@@ -59,7 +57,7 @@ type TryOnFormProps = {
   onSelectPresetModel: (preset: TryOnPresetModel) => void
   onApplyPreset: (preset: TryOnPreset) => void
   onGenerate: () => void
-  onRequireAgreement: () => void
+  onLoginClick: () => void
 }
 
 export function TryOnForm({
@@ -71,10 +69,8 @@ export function TryOnForm({
   garmentAsset,
   isLoggedIn,
   isDisabled,
-  hasAcceptedAgreement,
   isSessionLoading,
   isGenerating,
-  loginUrl,
   submitLabel,
   statusMessage,
   onChange,
@@ -82,11 +78,10 @@ export function TryOnForm({
   onSelectPresetModel,
   onApplyPreset,
   onGenerate,
-  onRequireAgreement,
+  onLoginClick,
 }: TryOnFormProps) {
   const isCatalogReady = catalogState.status === "ready"
   const isBusy = isSessionLoading || isGenerating
-  const requiresAgreement = isLoggedIn && !isDisabled && !isBusy && !hasAcceptedAgreement
   const disabledReason = isDisabled ? "disabled" : isBusy ? "busy" : !isLoggedIn ? "login" : null
   const isUploadDisabled = disabledReason !== null
   const isFormInteractionDisabled = isDisabled || isBusy
@@ -124,11 +119,9 @@ export function TryOnForm({
               </p>
             </div>
             {!isSessionLoading && (
-              <Button asChild className="rounded-xl">
-                <a href={loginUrl}>
-                  <LogIn className="size-4" />
-                  去登录
-                </a>
+              <Button className="rounded-xl" onClick={onLoginClick}>
+                <LogIn className="size-4" />
+                去登录
               </Button>
             )}
           </CardContent>
@@ -160,9 +153,7 @@ export function TryOnForm({
           asset={modelAsset}
           disabled={isUploadDisabled}
           disabledReason={disabledReason}
-          requiresAgreement={requiresAgreement}
           onChange={handleFileInput("model")}
-          onRequireAgreement={onRequireAgreement}
           presetOptions={presetModelOptions}
           selectedPresetId={
             presetModelOptions.find((option) => option.previewUrl === modelAsset?.previewUrl)?.id ?? null
@@ -176,9 +167,7 @@ export function TryOnForm({
           asset={garmentAsset}
           disabled={isUploadDisabled}
           disabledReason={disabledReason}
-          requiresAgreement={requiresAgreement}
           onChange={handleFileInput("garment")}
-          onRequireAgreement={onRequireAgreement}
         />
       </div>
 
@@ -368,9 +357,7 @@ type UploadFieldProps = {
   asset: SelectedImageAsset | null
   disabled?: boolean
   disabledReason?: "login" | "disabled" | "busy" | null
-  requiresAgreement?: boolean
   onChange: (event: ChangeEvent<HTMLInputElement>) => void
-  onRequireAgreement?: () => void
   presetOptions?: TryOnPresetModel[]
   selectedPresetId?: string | null
   onSelectPreset?: (preset: TryOnPresetModel) => void
@@ -383,47 +370,37 @@ function UploadField({
   asset,
   disabled = false,
   disabledReason = null,
-  requiresAgreement = false,
   onChange,
-  onRequireAgreement,
   presetOptions = [],
   selectedPresetId = null,
   onSelectPreset,
 }: UploadFieldProps) {
   const [presetDialogOpen, setPresetDialogOpen] = useState(false)
   const selectedPreset = presetOptions.find((preset) => preset.id === selectedPresetId) ?? null
-  const overlayIcon = requiresAgreement ? (
+  const overlayIcon = disabledReason === "login" ? (
+    <LogIn className="size-4" />
+  ) : disabledReason === "disabled" ? (
     <ShieldAlert className="size-4" />
-  ) : disabledReason === "login" ? (
-      <LogIn className="size-4" />
-    ) : disabledReason === "disabled" ? (
-      <ShieldAlert className="size-4" />
-    ) : disabledReason === "busy" ? (
-      <LoaderCircle className="size-4 animate-spin" />
-    ) : (
-      <RefreshCw className="size-4" />
-    )
-  const overlayText = requiresAgreement
-    ? "同意后可继续"
-    : disabledReason === "login"
+  ) : disabledReason === "busy" ? (
+    <LoaderCircle className="size-4 animate-spin" />
+  ) : (
+    <RefreshCw className="size-4" />
+  )
+  const overlayText = disabledReason === "login"
       ? "登录后可更换"
       : disabledReason === "disabled"
         ? "账号已禁用"
         : disabledReason === "busy"
           ? "生成中暂不可更换"
           : "更换图片"
-  const emptyTitle = requiresAgreement
-    ? `同意后上传${title}`
-    : disabledReason === "login"
+  const emptyTitle = disabledReason === "login"
       ? `登录后上传${title}`
       : disabledReason === "disabled"
         ? `当前账号无法上传${title}`
         : disabledReason === "busy"
           ? `生成中暂不可更换${title}`
           : `点击上传${title}`
-  const emptyDescription = requiresAgreement
-    ? "继续使用前需先阅读并同意隐私政策与免责声明。"
-    : disabledReason === "login"
+  const emptyDescription = disabledReason === "login"
       ? "当前入口需登录后使用。"
       : disabledReason === "disabled"
         ? "当前账号已被禁用，如有需要请联系管理员。"
@@ -446,13 +423,7 @@ function UploadField({
                 size="sm"
                 variant="secondary"
                 disabled={disabled}
-                onClick={() => {
-                  if (requiresAgreement) {
-                    onRequireAgreement?.()
-                    return
-                  }
-                  setPresetDialogOpen(true)
-                }}
+                onClick={() => setPresetDialogOpen(true)}
                 className="h-7 rounded-lg px-2.5 text-xs"
               >
                 选择预设
@@ -466,14 +437,6 @@ function UploadField({
           "group relative block overflow-hidden rounded-2xl",
           disabled ? "cursor-not-allowed opacity-75" : "cursor-pointer",
         )}
-        onClickCapture={(event) => {
-          if (!requiresAgreement || disabled) {
-            return
-          }
-          event.preventDefault()
-          event.stopPropagation()
-          onRequireAgreement?.()
-        }}
       >
         <input type="file" accept="image/*" className="hidden" onChange={onChange} disabled={disabled} />
         {asset ? (

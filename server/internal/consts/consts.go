@@ -8,11 +8,10 @@ const (
 
 // Auth context keys and root identity.
 const (
-	CtxUserUuidKey                 = "auth_user_uuid"
-	CtxUserIsRootKey               = "auth_user_is_root"
-	CtxUserIsDisabledKey           = "auth_user_is_disabled"
-	CtxUserHasAcceptedAgreementKey = "auth_user_has_accepted_agreement"
-	RootUserEmail                  = "chengyao0320@foxmail.com"
+	CtxUserUuidKey       = "auth_user_uuid"
+	CtxUserIsRootKey     = "auth_user_is_root"
+	CtxUserIsDisabledKey = "auth_user_is_disabled"
+	RootUserEmail        = "chengyao0320@foxmail.com"
 )
 
 // Wallet change types and directions

@@ -4,7 +4,6 @@ import {useLocation} from "react-router"
 import {createPassportLoginUrl} from "@/app/navigation"
 import {ThreePanelWorkspace} from "@/app/layout/three-panel-workspace"
 import {Spinner} from "@/components/ui/spinner"
-import {acceptAgreement} from "@/features/auth/api/session"
 import {useSessionStore} from "@/features/auth/store/session-store"
 
 import {
@@ -41,7 +40,6 @@ const genericTaskDetailFailureMessage = "获取任务详情失败，请稍后重
 const genericTaskCreateFailureMessage = "创建试穿任务失败，请稍后重试。"
 const genericTaskSyncRetryMessage = "任务状态同步中，正在自动重试。"
 const disabledAccountMessage = "当前账号已被禁用，如有需要请联系管理员。"
-const agreementRequiredMessage = "使用 AI 试衣功能前，请先阅读并同意隐私政策与免责声明。"
 
 const initialFormState: TryOnFormState = {
     prompt: defaultPreset.prompt,
@@ -125,15 +123,11 @@ function getErrorMessage(error: unknown) {
     return error instanceof Error ? error.message.trim() : ""
 }
 
-function isAgreementRequiredError(message: string | null | undefined) {
-    return (message ?? "").includes("请先阅读并同意隐私政策与免责声明")
-}
-
 export function VirtualTryOnPage() {
     const {pathname, search, hash} = useLocation()
     const redirectURI = `${pathname}${search}${hash}` || "/try-on"
     const loginUrl = createPassportLoginUrl(redirectURI)
-    const {sessionUser, isLoggedIn, isDisabled, hasAcceptedAgreement, isSessionLoading, refreshSession} = useSessionStore()
+    const {sessionUser, isLoggedIn, isDisabled, isSessionLoading, refreshSession} = useSessionStore()
     const [formState, setFormState] = useState(initialFormState)
     const [catalogState, setCatalogState] = useState<ProviderCatalogState>({status: "loading"})
     const [modelAsset, setModelAsset] = useState<SelectedImageAsset | null>(null)
@@ -151,11 +145,8 @@ export function VirtualTryOnPage() {
     })
     const [isHistoryLoading, setIsHistoryLoading] = useState(false)
     const [isAgreementDialogOpen, setIsAgreementDialogOpen] = useState(false)
-    const [agreementError, setAgreementError] = useState<string | null>(null)
-    const [isAcceptingAgreement, setIsAcceptingAgreement] = useState(false)
     const pollTimerRef = useRef<number | null>(null)
     const historyRequestRef = useRef(0)
-    const pendingAgreementActionRef = useRef<null | (() => void | Promise<void>)>(null)
 
     const providerOptions = catalogState.status === "ready" ? catalogState.providers : []
     const currentProvider =
@@ -177,10 +168,6 @@ export function VirtualTryOnPage() {
 
         if (message.includes("当前账号已被禁用")) {
             return disabledAccountMessage
-        }
-
-        if (isAgreementRequiredError(message)) {
-            return agreementRequiredMessage
         }
 
         if (message.includes("积分不足")) {
@@ -242,70 +229,16 @@ export function VirtualTryOnPage() {
         setIsHistoryLoading(false)
     }
 
-    const openAgreementDialog = (action?: () => void | Promise<void>) => {
-        pendingAgreementActionRef.current = action ?? null
-        setAgreementError(null)
+    const openAgreementDialog = () => {
         setIsAgreementDialogOpen(true)
     }
 
     const handleAgreementDialogOpenChange = (open: boolean) => {
-        if (!open) {
-            pendingAgreementActionRef.current = null
-            setAgreementError(null)
-        }
         setIsAgreementDialogOpen(open)
     }
 
-    const handleAcceptAgreement = async () => {
-        setIsAcceptingAgreement(true)
-        setAgreementError(null)
-
-        try {
-            await acceptAgreement()
-            const nextSession = await refreshSession()
-
-            if (!nextSession.loggedIn || !nextSession.user) {
-                setAgreementError(loginRequiredMessage)
-                return
-            }
-
-            if (nextSession.isDisabled) {
-                pendingAgreementActionRef.current = null
-                setIsAgreementDialogOpen(false)
-                setPreview({
-                    status: "failed",
-                    summary: disabledAccountMessage,
-                    lastGeneratedAt: null,
-                    failReason: disabledAccountMessage,
-                    resultImageUrl: null,
-                })
-                return
-            }
-
-            if (!nextSession.hasAcceptedAgreement) {
-                setAgreementError("协议状态同步失败，请稍后重试。")
-                return
-            }
-
-            const pendingAction = pendingAgreementActionRef.current
-            pendingAgreementActionRef.current = null
-            setIsAgreementDialogOpen(false)
-            setAgreementError(null)
-
-            if (pendingAction) {
-                await pendingAction()
-            }
-        } catch (error) {
-            const message = getErrorMessage(error) || "同意协议失败，请稍后重试。"
-
-            if (message.includes("请先登录") || message.includes("当前账号已被禁用")) {
-                void refreshSession()
-            }
-
-            setAgreementError(getPublicFailureMessage(message, "同意协议失败，请稍后重试。"))
-        } finally {
-            setIsAcceptingAgreement(false)
-        }
+    const handleConfirmLogin = () => {
+        window.location.href = loginUrl
     }
 
     async function doLoadHistory(targetPage = historyPagination.page) {
@@ -350,11 +283,6 @@ export function VirtualTryOnPage() {
                 return
             }
 
-            if (isAgreementRequiredError(getErrorMessage(error))) {
-                void refreshSession()
-                openAgreementDialog(() => doLoadHistory(safePage))
-            }
-
             setHistory([])
             setHistoryPagination((current) => ({
                 ...current,
@@ -369,7 +297,7 @@ export function VirtualTryOnPage() {
     }
 
     async function loadHistory(targetPage = historyPagination.page) {
-        if (!isLoggedIn || isDisabled || !hasAcceptedAgreement) {
+        if (!isLoggedIn || isDisabled) {
             resetHistory()
             return
         }
@@ -419,7 +347,7 @@ export function VirtualTryOnPage() {
             return
         }
 
-        if (!isLoggedIn || isDisabled || !hasAcceptedAgreement) {
+        if (!isLoggedIn || isDisabled) {
             resetHistory()
             return
         }
@@ -429,7 +357,7 @@ export function VirtualTryOnPage() {
         return () => {
             historyRequestRef.current += 1
         }
-    }, [hasAcceptedAgreement, isDisabled, isLoggedIn, isSessionLoading])
+    }, [isDisabled, isLoggedIn, isSessionLoading])
 
     useEffect(() => {
         return () => {
@@ -479,11 +407,6 @@ export function VirtualTryOnPage() {
     }
 
     const handleApplyPreset = (preset: TryOnPreset) => {
-        if (isLoggedIn && !isDisabled && !isSessionLoading && !hasAcceptedAgreement) {
-            openAgreementDialog(() => applyPreset(preset))
-            return
-        }
-
         applyPreset(preset)
     }
 
@@ -545,11 +468,6 @@ export function VirtualTryOnPage() {
             return
         }
 
-        if (!hasAcceptedAgreement) {
-            openAgreementDialog(() => doLoadHistory(historyPagination.page))
-            return
-        }
-
         void refreshHistory()
     }
 
@@ -579,11 +497,6 @@ export function VirtualTryOnPage() {
                 resultImageUrl: null,
             })
             void refreshSession()
-            return
-        }
-
-        if (!hasAcceptedAgreement) {
-            openAgreementDialog(() => doLoadHistory(page))
             return
         }
 
@@ -655,12 +568,6 @@ export function VirtualTryOnPage() {
             applyTaskDetailToForm(detail)
             applyTaskDetailToPreview(detail)
         } catch (error) {
-            if (isAgreementRequiredError(getErrorMessage(error))) {
-                void refreshSession()
-                openAgreementDialog(() => loadHistoryDetail(entry))
-                return
-            }
-
             const publicMessage = getPublicFailureMessage(
                 getErrorMessage(error),
                 genericHistoryDetailFailureMessage,
@@ -697,11 +604,6 @@ export function VirtualTryOnPage() {
                 resultImageUrl: null,
             })
             void refreshSession()
-            return
-        }
-
-        if (!hasAcceptedAgreement) {
-            openAgreementDialog(() => loadHistoryDetail(entry))
             return
         }
 
@@ -743,17 +645,6 @@ export function VirtualTryOnPage() {
                     failReason: disabledAccountMessage,
                     resultImageUrl: null,
                 })
-                return
-            }
-
-            if (isAgreementRequiredError(errorMessage)) {
-                void refreshSession()
-                setPreview((current) => ({
-                    ...current,
-                    summary: agreementRequiredMessage,
-                    failReason: null,
-                }))
-                openAgreementDialog(() => pollTask(taskNo))
                 return
             }
 
@@ -830,11 +721,6 @@ export function VirtualTryOnPage() {
 	                })
 	                return
 	            }
-
-            if (!latestSession.hasAcceptedAgreement) {
-                openAgreementDialog(() => generateTryOn())
-                return
-            }
 
 	            if (latestPoints < taskCostPoints) {
 	                setPreview({
@@ -918,19 +804,6 @@ export function VirtualTryOnPage() {
                 void refreshSession()
             }
 
-            if (isAgreementRequiredError(errorMessage)) {
-                void refreshSession()
-                openAgreementDialog(() => generateTryOn())
-                setPreview({
-                    status: "failed",
-                    summary: agreementRequiredMessage,
-                    lastGeneratedAt: null,
-                    failReason: agreementRequiredMessage,
-                    resultImageUrl: null,
-                })
-                return
-            }
-
             const publicMessage = getPublicFailureMessage(
                 errorMessage,
                 genericTaskCreateFailureMessage,
@@ -971,11 +844,6 @@ export function VirtualTryOnPage() {
             return
         }
 
-        if (!hasAcceptedAgreement) {
-            openAgreementDialog(() => generateTryOn())
-            return
-        }
-
         void generateTryOn()
     }
 
@@ -997,8 +865,6 @@ export function VirtualTryOnPage() {
                 ? "请先登录后上传模特图、服饰图，并生成个人试穿记录。"
                 : isDisabled
                     ? disabledAccountMessage
-                    : !hasAcceptedAgreement
-                        ? agreementRequiredMessage
                 : currentPoints < taskCostPoints
                     ? insufficientPointsMessage
                     : preview.status === "failed"
@@ -1019,10 +885,8 @@ export function VirtualTryOnPage() {
                             garmentAsset={garmentAsset}
                             isLoggedIn={isLoggedIn}
                             isDisabled={isDisabled}
-                            hasAcceptedAgreement={hasAcceptedAgreement}
                             isSessionLoading={isSessionLoading}
                             isGenerating={isBusy}
-                            loginUrl={loginUrl}
                             submitLabel={submitLabel}
                             statusMessage={footerStatusMessage}
                             onChange={handleFormChange}
@@ -1030,7 +894,7 @@ export function VirtualTryOnPage() {
                             onSelectPresetModel={handleSelectPresetModel}
                             onApplyPreset={handleApplyPreset}
                             onGenerate={handleGenerate}
-                            onRequireAgreement={() => openAgreementDialog()}
+                            onLoginClick={openAgreementDialog}
                         />
                         <HistoryPanel
                             history={history}
@@ -1056,8 +920,6 @@ export function VirtualTryOnPage() {
                                         )
                                         : isDisabled
                                             ? "当前账号已被禁用，暂不可查看个人试穿记录。"
-                                        : isLoggedIn && !hasAcceptedAgreement
-                                            ? "同意隐私政策与免责声明后可查看你的个人试穿记录。"
                                         : isLoggedIn
                                             ? "生成后会在这里沉淀试穿版本记录。"
                                             : "登录后可查看你的个人试穿记录。"
@@ -1072,10 +934,8 @@ export function VirtualTryOnPage() {
             />
             <AgreementConsentDialog
                 open={isAgreementDialogOpen}
-                isSubmitting={isAcceptingAgreement}
-                error={agreementError}
                 onOpenChange={handleAgreementDialogOpenChange}
-                onAccept={handleAcceptAgreement}
+                onConfirm={handleConfirmLogin}
             />
         </>
     )

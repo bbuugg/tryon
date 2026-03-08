@@ -8,7 +8,6 @@ import (
 
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
-	"github.com/gogf/gf/v2/os/gtime"
 
 	"server/internal/consts"
 	"server/internal/dao"
@@ -16,29 +15,12 @@ import (
 )
 
 func RequireLogin(r *ghttp.Request) {
-	_, _, isDisabled, _, ok := ensureAuthenticatedRequest(r)
+	_, _, isDisabled, ok := ensureAuthenticatedRequest(r)
 	if !ok {
 		return
 	}
 	if isDisabled {
 		writeErrorResponse(r, http.StatusForbidden, "当前账号已被禁用")
-		return
-	}
-
-	r.Middleware.Next()
-}
-
-func RequireAcceptedAgreement(r *ghttp.Request) {
-	_, _, isDisabled, hasAcceptedAgreement, ok := ensureAuthenticatedRequest(r)
-	if !ok {
-		return
-	}
-	if isDisabled {
-		writeErrorResponse(r, http.StatusForbidden, "当前账号已被禁用")
-		return
-	}
-	if !hasAcceptedAgreement {
-		writeErrorResponse(r, http.StatusForbidden, "请先阅读并同意隐私政策与免责声明")
 		return
 	}
 
@@ -46,7 +28,7 @@ func RequireAcceptedAgreement(r *ghttp.Request) {
 }
 
 func RequireRoot(r *ghttp.Request) {
-	_, isRoot, isDisabled, _, ok := ensureAuthenticatedRequest(r)
+	_, isRoot, isDisabled, ok := ensureAuthenticatedRequest(r)
 	if !ok {
 		return
 	}
@@ -62,29 +44,28 @@ func RequireRoot(r *ghttp.Request) {
 	r.Middleware.Next()
 }
 
-func ensureAuthenticatedRequest(r *ghttp.Request) (string, bool, bool, bool, bool) {
+func ensureAuthenticatedRequest(r *ghttp.Request) (string, bool, bool, bool) {
 	sessionVal, _ := r.Session.Get(consts.UserIdKey)
 	userUuid := strings.TrimSpace(sessionVal.String())
 	if userUuid == "" {
 		writeErrorResponse(r, http.StatusUnauthorized, "请先登录")
-		return "", false, false, false, false
+		return "", false, false, false
 	}
 
-	isRoot, isDisabled, hasAcceptedAgreement, err := resolveUserAuthState(r.GetCtx(), userUuid)
+	isRoot, isDisabled, err := resolveUserAuthState(r.GetCtx(), userUuid)
 	if err != nil {
 		writeErrorResponse(r, http.StatusInternalServerError, "用户权限读取失败，请稍后重试")
-		return "", false, false, false, false
+		return "", false, false, false
 	}
 
-	authctx.SetRequestAuth(r, userUuid, isRoot, isDisabled, hasAcceptedAgreement)
-	return userUuid, isRoot, isDisabled, hasAcceptedAgreement, true
+	authctx.SetRequestAuth(r, userUuid, isRoot, isDisabled)
+	return userUuid, isRoot, isDisabled, true
 }
 
-func resolveUserAuthState(ctx context.Context, userUuid string) (bool, bool, bool, error) {
+func resolveUserAuthState(ctx context.Context, userUuid string) (bool, bool, error) {
 	type userRow struct {
-		Email               string      `json:"email"`
-		IsDisabled          int         `json:"isDisabled"`
-		AgreementAcceptedAt *gtime.Time `json:"agreementAcceptedAt"`
+		Email      string `json:"email"`
+		IsDisabled int    `json:"isDisabled"`
 	}
 
 	var user *userRow
@@ -92,16 +73,16 @@ func resolveUserAuthState(ctx context.Context, userUuid string) (bool, bool, boo
 	if err := dao.Users.Ctx(ctx).
 		Where(cols.Uuid, userUuid).
 		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
-		Fields(cols.Email, cols.IsDisabled, cols.AgreementAcceptedAt).
+		Fields(cols.Email, cols.IsDisabled).
 		Limit(1).
 		Scan(&user); err != nil {
-		return false, false, false, err
+		return false, false, err
 	}
 	if user == nil {
-		return false, false, false, nil
+		return false, false, nil
 	}
 
-	return authctx.IsRootEmail(user.Email), user.IsDisabled > 0, user.AgreementAcceptedAt != nil, nil
+	return authctx.IsRootEmail(user.Email), user.IsDisabled > 0, nil
 }
 
 func writeErrorResponse(r *ghttp.Request, status int, message string) {
