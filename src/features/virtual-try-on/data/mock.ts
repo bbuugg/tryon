@@ -1,5 +1,6 @@
 import presetModel1 from "@/assets/images/models/1.png";
 import presetModel2 from "@/assets/images/models/2.png";
+import presetModel3 from "@/assets/images/models/3.png";
 
 import type {
   FeatureNavItem,
@@ -118,8 +119,8 @@ export const presetModelOptions: TryOnPresetModel[] = [
   {
     id: "preset-model-3",
     title: "预设模特男1",
-    fileName: "2.png",
-    previewUrl: presetModel2,
+    fileName: "3.png",
+    previewUrl: presetModel3,
   },
 ];
 

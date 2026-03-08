@@ -441,7 +441,7 @@ function UploadField({
       </label>
       {presetOptions.length > 0 && onSelectPreset && (
         <Dialog open={presetDialogOpen} onOpenChange={setPresetDialogOpen}>
-          <DialogContent className="max-w-2xl rounded-3xl p-5 sm:p-6">
+          <DialogContent className="max-w-5xl overflow-hidden rounded-3xl p-5 sm:p-6">
             <DialogHeader>
               <DialogTitle>选择预设模特</DialogTitle>
               <DialogDescription>
@@ -451,38 +451,40 @@ function UploadField({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="grid grid-cols-2 gap-3">
-              {presetOptions.map((preset) => {
-                const isSelected = selectedPresetId === preset.id
+            <div className="max-h-[65vh] overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {presetOptions.map((preset) => {
+                  const isSelected = selectedPresetId === preset.id
 
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectPreset(preset)
-                      setPresetDialogOpen(false)
-                    }}
-                    className={cn(
-                      "group overflow-hidden rounded-2xl border bg-card text-left transition-colors",
-                      "hover:border-primary/40 hover:bg-primary/5",
-                      isSelected && "border-primary/45 bg-primary/5 ring-1 ring-primary/20",
-                    )}
-                  >
-                    <div className="aspect-[3/4] overflow-hidden bg-muted/30">
-                      <img
-                        src={preset.previewUrl}
-                        alt={preset.title}
-                        className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
-                      />
-                    </div>
-                    <div className="flex items-center justify-between gap-2 px-3 py-2.5">
-                      <p className="truncate text-xs font-medium text-foreground">{preset.title}</p>
-                      {isSelected && <Badge className="rounded-lg text-[10px]">已选中</Badge>}
-                    </div>
-                  </button>
-                )
-              })}
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectPreset(preset)
+                        setPresetDialogOpen(false)
+                      }}
+                      className={cn(
+                        "group overflow-hidden rounded-2xl border bg-card text-left transition-colors",
+                        "hover:border-primary/40 hover:bg-primary/5",
+                        isSelected && "border-primary/45 bg-primary/5 ring-1 ring-primary/20",
+                      )}
+                    >
+                      <div className="aspect-[4/5] overflow-hidden bg-muted/30">
+                        <img
+                          src={preset.previewUrl}
+                          alt={preset.title}
+                          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                        />
+                      </div>
+                      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                        <p className="truncate text-xs font-medium text-foreground">{preset.title}</p>
+                        {isSelected && <Badge className="rounded-lg text-[10px]">已选中</Badge>}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           </DialogContent>
         </Dialog>
