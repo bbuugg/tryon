@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react"
-import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router"
+import { createBrowserRouter, Link, Navigate, RouterProvider } from "react-router"
 
 import { AppShellLayout } from "@/app/layout/app-shell-layout"
 import { Button } from "@/components/ui/button"
@@ -16,51 +16,54 @@ import { MePage } from "@/features/profile"
 import { SystemSettingsPage } from "@/features/settings/pages/system-settings-page"
 import { VirtualTryOnPage } from "@/features/virtual-try-on"
 
+const router = createBrowserRouter([
+  {
+    element: <AppShellLayout />,
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: "/me", element: <MePage /> },
+      { path: "/try-on", element: <VirtualTryOnPage /> },
+      { path: "/try-on/:taskNo", element: <VirtualTryOnPage /> },
+      { path: "/settings", element: <Navigate to="/settings/models" replace /> },
+      { path: "/settings/models", element: <SystemSettingsPage /> },
+      { path: "/settings/users", element: <SystemSettingsPage /> },
+      { path: "/settings/tasks", element: <SystemSettingsPage /> },
+      {
+        path: "/wardrobe",
+        element: (
+          <FeaturePlaceholderPage
+            title="数字衣橱"
+            description="这里将沉淀服装素材、标签管理和常用搭配能力。"
+          />
+        ),
+      },
+      {
+        path: "/history",
+        element: (
+          <FeaturePlaceholderPage
+            title="生成历史"
+            description="这里会集中展示试衣任务记录、筛选和版本对比。"
+          />
+        ),
+      },
+      {
+        path: "/studio",
+        element: (
+          <FeaturePlaceholderPage
+            title="风格工作台"
+            description="这里会继续扩展换背景、换姿势和商品图生成等能力。"
+          />
+        ),
+      },
+    ],
+  },
+  { path: "*", element: <Navigate to="/" replace /> },
+])
+
 function App() {
   return (
     <SessionProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<AppShellLayout />}>
-            <Route index element={<HomePage />} />
-            <Route path="/me" element={<MePage />} />
-            <Route path="/try-on" element={<VirtualTryOnPage />} />
-            <Route path="/try-on/:taskNo" element={<VirtualTryOnPage />} />
-            <Route path="/settings" element={<Navigate to="/settings/models" replace />} />
-            <Route path="/settings/models" element={<SystemSettingsPage />} />
-            <Route path="/settings/users" element={<SystemSettingsPage />} />
-            <Route path="/settings/tasks" element={<SystemSettingsPage />} />
-            <Route
-              path="/wardrobe"
-              element={
-                <FeaturePlaceholderPage
-                  title="数字衣橱"
-                  description="这里将沉淀服装素材、标签管理和常用搭配能力。"
-                />
-              }
-            />
-            <Route
-              path="/history"
-              element={
-                <FeaturePlaceholderPage
-                  title="生成历史"
-                  description="这里会集中展示试衣任务记录、筛选和版本对比。"
-                />
-              }
-            />
-            <Route
-              path="/studio"
-              element={
-                <FeaturePlaceholderPage
-                  title="风格工作台"
-                  description="这里会继续扩展换背景、换姿势和商品图生成等能力。"
-                />
-              }
-            />
-          </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </SessionProvider>
   )
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { LogIn, LogOut, Menu, Settings2, Sparkles, UserRound } from "lucide-react";
-import { Outlet, useLocation, useNavigate } from "react-router";
+import { Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router";
 
 import {
   createPassportLoginUrl,
@@ -123,6 +123,7 @@ export function AppShellLayout() {
 
   return (
     <div className="min-h-screen bg-background">
+      <ScrollRestoration />
       <div className="mx-auto grid min-h-screen max-w-[1920px] xl:grid-cols-[270px_minmax(0,1fr)]">
         <aside className="hidden bg-muted/35 xl:sticky xl:top-0 xl:block xl:h-screen">
           <AppSidebarContent
