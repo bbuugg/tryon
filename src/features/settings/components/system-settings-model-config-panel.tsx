@@ -33,6 +33,7 @@ const PROVIDER_ADAPTER_OPTIONS = [
   { value: "openai", label: "OpenAI 兼容" },
   { value: "volcengine", label: "火山方舟" },
   { value: "gemini", label: "Gemini" },
+  { value: "aliyun-qwen", label: "阿里千问图像编辑" },
 ] as const
 
 type ProviderFormState = {
@@ -488,14 +489,14 @@ export function SystemSettingsModelConfigPanel() {
               </Field>
 
               <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-                <Field label="providerKey">
+                <Field label="服务商ID">
                   <Input
                     required
                     value={providerForm.providerKey}
                     onChange={(event) => setProviderForm((current) => ({ ...current, providerKey: event.target.value }))}
                   />
                 </Field>
-                <Field label="providerName">
+                <Field label="服务商名称">
                   <Input
                     required
                     value={providerForm.providerName}
@@ -504,7 +505,7 @@ export function SystemSettingsModelConfigPanel() {
                 </Field>
               </div>
 
-              <Field label="adapterKey">
+              <Field label="接口适配器">
                 <Select
                   value={providerForm.adapterKey}
                   onValueChange={(value) => setProviderForm((current) => ({ ...current, adapterKey: value }))}

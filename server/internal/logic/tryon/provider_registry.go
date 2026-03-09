@@ -33,6 +33,7 @@ var tryOnProviderAdapters = map[string]tryOnProviderAdapter{
 	consts.TryOnProviderKeyOpenAI:     &openAITryOnAdapter{},
 	consts.TryOnProviderKeyVolcengine: &volcengineTryOnAdapter{},
 	consts.TryOnProviderKeyGemini:     &geminiTryOnAdapter{},
+	consts.TryOnProviderKeyAliyunQwen: &aliyunQwenTryOnAdapter{},
 }
 
 type openAITryOnAdapter struct{}

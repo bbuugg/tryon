@@ -33,3 +33,11 @@ func TestResolvedAdapterCanReuseOpenAIAdapter(t *testing.T) {
 		t.Fatal("expected openai-compatible provider to resolve openai adapter")
 	}
 }
+
+func TestResolvedAdapterCanUseAliyunQwenAdapter(t *testing.T) {
+	provider := &entity.AiProvider{ProviderKey: "aliyun-bailian", AdapterKey: consts.TryOnProviderKeyAliyunQwen}
+	adapter := getTryOnProviderAdapter(resolveTryOnProviderAdapterKey(provider))
+	if adapter == nil {
+		t.Fatal("expected aliyun-bailian provider to resolve aliyun-qwen adapter")
+	}
+}

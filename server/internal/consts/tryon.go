@@ -11,6 +11,7 @@ const (
 	TryOnProviderKeyOpenAI     = "openai"
 	TryOnProviderKeyVolcengine = "volcengine"
 	TryOnProviderKeyGemini     = "gemini"
+	TryOnProviderKeyAliyunQwen = "aliyun-qwen"
 )
 
 const (
