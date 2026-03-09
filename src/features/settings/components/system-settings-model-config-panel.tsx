@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from "react"
 import { CheckCircle2, LoaderCircle, Plus, Save, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -29,10 +29,16 @@ import { Textarea } from "@/components/ui/textarea"
 
 const NEW_PROVIDER_VALUE = "__new_provider__"
 const NEW_MODEL_VALUE = "__new_model__"
+const PROVIDER_ADAPTER_OPTIONS = [
+  { value: "openai", label: "OpenAI 兼容" },
+  { value: "volcengine", label: "火山方舟" },
+  { value: "gemini", label: "Gemini" },
+] as const
 
 type ProviderFormState = {
   id: number
   providerKey: string
+  adapterKey: string
   providerName: string
   description: string
   status: string
@@ -59,10 +65,13 @@ type DeleteConfirmState = {
   name: string
 }
 
+type FormSubmitEvent = Parameters<NonNullable<ComponentProps<"form">["onSubmit"]>>[0]
+
 function createEmptyProviderForm(): ProviderFormState {
   return {
     id: 0,
     providerKey: "",
+    adapterKey: "",
     providerName: "",
     description: "",
     status: "1",
@@ -79,6 +88,7 @@ function createProviderForm(item?: TryOnProviderManageItem | null): ProviderForm
   return {
     id: item.id,
     providerKey: item.providerKey,
+    adapterKey: item.adapterKey,
     providerName: item.providerName,
     description: item.description,
     status: String(item.status),
@@ -278,8 +288,14 @@ export function SystemSettingsModelConfigPanel() {
     setModelForm(createModelForm(nextModel, effectiveProviderId))
   }
 
-  const handleSaveProvider = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSaveProvider = async (event: FormSubmitEvent) => {
     event.preventDefault()
+    if (!providerForm.adapterKey.trim()) {
+      setProviderError("请选择 adapterKey")
+      setProviderFeedback(null)
+      return
+    }
+
     setIsSavingProvider(true)
     setProviderError(null)
     setProviderFeedback(null)
@@ -288,6 +304,7 @@ export function SystemSettingsModelConfigPanel() {
       const response = await saveTryOnProvider({
         id: providerForm.id > 0 ? providerForm.id : undefined,
         providerKey: providerForm.providerKey.trim(),
+        adapterKey: providerForm.adapterKey.trim(),
         providerName: providerForm.providerName.trim(),
         description: providerForm.description.trim(),
         status: parseInteger(providerForm.status),
@@ -308,7 +325,7 @@ export function SystemSettingsModelConfigPanel() {
     }
   }
 
-  const handleSaveModel = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSaveModel = async (event: FormSubmitEvent) => {
     event.preventDefault()
     if (!canEditModel) {
       setModelError("请先保存服务商，再继续配置模型")
@@ -486,6 +503,27 @@ export function SystemSettingsModelConfigPanel() {
                   />
                 </Field>
               </div>
+
+              <Field label="adapterKey">
+                <Select
+                  value={providerForm.adapterKey}
+                  onValueChange={(value) => setProviderForm((current) => ({ ...current, adapterKey: value }))}
+                >
+                  <SelectTrigger className="min-w-0 w-full">
+                    <SelectValue className="min-w-0" placeholder="选择适配器" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PROVIDER_ADAPTER_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label} · {option.value}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  当前适配器：{providerForm.adapterKey.trim() || "未选择"}
+                </p>
+              </Field>
 
               <div className="grid min-w-0 gap-4 sm:grid-cols-2">
                 <Field label="状态">

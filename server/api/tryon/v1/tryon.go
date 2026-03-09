@@ -33,6 +33,7 @@ type SaveProviderReq struct {
 	g.Meta       `path:"/api/try-on/provider/manage/save" tags:"TryOn" method:"post" summary:"保存AI服务商"`
 	Id           int64  `json:"id" dc:"服务商ID，新增时不传"`
 	ProviderKey  string `json:"providerKey" v:"required#服务商标识不能为空" dc:"服务商标识，例如 openai"`
+	AdapterKey   string `json:"adapterKey" v:"required#适配器标识不能为空" dc:"适配器标识，例如 openai"`
 	ProviderName string `json:"providerName" v:"required#服务商名称不能为空" dc:"服务商名称"`
 	Description  string `json:"description" dc:"服务商描述"`
 	Status       int    `json:"status" v:"required|in:0,1#服务商状态不能为空|服务商状态非法" dc:"状态：0禁用/1启用"`
@@ -312,6 +313,7 @@ type TryOnProviderOptionDTO struct {
 type TryOnProviderManageItemDTO struct {
 	Id           int64  `json:"id"`
 	ProviderKey  string `json:"providerKey"`
+	AdapterKey   string `json:"adapterKey"`
 	ProviderName string `json:"providerName"`
 	Description  string `json:"description"`
 	Status       int    `json:"status"`

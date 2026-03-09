@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS `ai_try_on_asset` (
 CREATE TABLE IF NOT EXISTS `ai_provider` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `provider_key` VARCHAR(64) NOT NULL COMMENT '服务商标识，如 openai',
+  `adapter_key` VARCHAR(64) NOT NULL COMMENT '适配器标识，如 openai',
   `provider_name` VARCHAR(128) NOT NULL COMMENT '服务商名称',
   `description` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '服务商描述',
   `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态：0禁用/1启用',
@@ -81,7 +82,7 @@ CREATE TABLE IF NOT EXISTS `ai_model` (
   KEY `idx_capability` (`capability`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI模型表';
 
-INSERT INTO `ai_provider` (`id`, `provider_key`, `provider_name`, `description`, `status`, `sort`, `config_json`, `created_at`, `updated_at`, `deleted_at`) VALUES (1, 'openai', 'OpenAI', '默认内置 AI 服务商', 1, 0, NULL, '2026-03-07 18:00:27', '2026-03-07 18:00:27', NULL);
-INSERT INTO `ai_provider` (`id`, `provider_key`, `provider_name`, `description`, `status`, `sort`, `config_json`, `created_at`, `updated_at`, `deleted_at`) VALUES (2, 'volcengine', '火山方舟', '', 1, 0, '{\n    \"baseURL\": \"https://ark.cn-beijing.volces.com/api/v3\",\n    \"apiKey\": \"bc6da6c3-42f2-454b-870d-f643c505a035\"\n}', '2026-03-07 22:26:56', '2026-03-08 10:44:07', NULL);
+INSERT INTO `ai_provider` (`id`, `provider_key`, `adapter_key`, `provider_name`, `description`, `status`, `sort`, `config_json`, `created_at`, `updated_at`, `deleted_at`) VALUES (1, 'openai', 'openai', 'OpenAI', '默认内置 AI 服务商', 1, 0, NULL, '2026-03-07 18:00:27', '2026-03-07 18:00:27', NULL);
+INSERT INTO `ai_provider` (`id`, `provider_key`, `adapter_key`, `provider_name`, `description`, `status`, `sort`, `config_json`, `created_at`, `updated_at`, `deleted_at`) VALUES (2, 'volcengine', 'volcengine', '火山方舟', '', 1, 0, '{\n    \"baseURL\": \"https://ark.cn-beijing.volces.com/api/v3\",\n    \"apiKey\": \"bc6da6c3-42f2-454b-870d-f643c505a035\"\n}', '2026-03-07 22:26:56', '2026-03-08 10:44:07', NULL);
 INSERT INTO `ai_model` (`id`, `provider_id`, `model_key`, `model_name`, `description`, `capability`, `status`, `is_default`, `sort`, `config_json`, `created_at`, `updated_at`, `deleted_at`) VALUES (1, 2, 'doubao-seedream-4-5-251128', 'Doubao-Seedream-4.5', '', 'image-edit', 1, 1, 0, '{\"outputFormat\": \"jpeg\"}', '2026-03-07 22:27:20', '2026-03-08 10:44:17', NULL);
 INSERT INTO `ai_model` (`id`, `provider_id`, `model_key`, `model_name`, `description`, `capability`, `status`, `is_default`, `sort`, `config_json`, `created_at`, `updated_at`, `deleted_at`) VALUES (2, 2, 'doubao-seedream-5-0-260128', 'Doubao-Seedream-5.0-lite', '', 'image-edit', 1, 0, 0, NULL, '2026-03-08 10:06:51', '2026-03-08 10:44:17', NULL);

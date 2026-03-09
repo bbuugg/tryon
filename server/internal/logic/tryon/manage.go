@@ -36,12 +36,13 @@ func (s *sTryOn) GetProviderManageList(ctx context.Context, in dto.TryOnProvider
 		list = append(list, &dto.TryOnProviderManageItemOutput{
 			Id:           int64(item.Id),
 			ProviderKey:  item.ProviderKey,
+			AdapterKey:   item.AdapterKey,
 			ProviderName: item.ProviderName,
 			Description:  item.Description,
 			Status:       item.Status,
 			Sort:         item.Sort,
 			ConfigJson:   item.ConfigJson,
-			HasAdapter:   getTryOnProviderAdapter(item.ProviderKey) != nil,
+			HasAdapter:   getTryOnProviderAdapter(item.AdapterKey) != nil,
 		})
 	}
 
@@ -50,6 +51,7 @@ func (s *sTryOn) GetProviderManageList(ctx context.Context, in dto.TryOnProvider
 
 func (s *sTryOn) SaveProvider(ctx context.Context, in dto.TryOnProviderSaveInput) (out *dto.TryOnProviderSaveOutput, err error) {
 	in.ProviderKey = strings.TrimSpace(in.ProviderKey)
+	in.AdapterKey = strings.TrimSpace(in.AdapterKey)
 	in.ProviderName = strings.TrimSpace(in.ProviderName)
 	in.Description = strings.TrimSpace(in.Description)
 	in.ConfigJson, err = normalizeConfigJSON(in.ConfigJson)
@@ -62,8 +64,14 @@ func (s *sTryOn) SaveProvider(ctx context.Context, in dto.TryOnProviderSaveInput
 	if in.ProviderName == "" {
 		return nil, gerror.New("服务商名称不能为空")
 	}
+	if in.AdapterKey == "" {
+		return nil, gerror.New("适配器标识不能为空")
+	}
 	if !isValidEnableStatus(in.Status) {
 		return nil, gerror.New("服务商状态仅支持 0 或 1")
+	}
+	if getTryOnProviderAdapter(in.AdapterKey) == nil {
+		return nil, gerror.Newf("不支持的试衣适配器: %s", in.AdapterKey)
 	}
 
 	providerCols := dao.AiProvider.Columns()
@@ -82,6 +90,7 @@ func (s *sTryOn) SaveProvider(ctx context.Context, in dto.TryOnProviderSaveInput
 	now := gtime.Now()
 	data := g.Map{
 		providerCols.ProviderKey:  in.ProviderKey,
+		providerCols.AdapterKey:   in.AdapterKey,
 		providerCols.ProviderName: in.ProviderName,
 		providerCols.Description:  in.Description,
 		providerCols.Status:       in.Status,

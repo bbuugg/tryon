@@ -36,6 +36,7 @@ func (c *ControllerV1) GetProviderManageList(ctx context.Context, req *v1.GetPro
 		list = append(list, &v1.TryOnProviderManageItemDTO{
 			Id:           item.Id,
 			ProviderKey:  item.ProviderKey,
+			AdapterKey:   item.AdapterKey,
 			ProviderName: item.ProviderName,
 			Description:  item.Description,
 			Status:       item.Status,
@@ -52,6 +53,7 @@ func (c *ControllerV1) SaveProvider(ctx context.Context, req *v1.SaveProviderReq
 	out, err := service.TryOn().SaveProvider(ctx, dto.TryOnProviderSaveInput{
 		Id:           req.Id,
 		ProviderKey:  req.ProviderKey,
+		AdapterKey:   req.AdapterKey,
 		ProviderName: req.ProviderName,
 		Description:  req.Description,
 		Status:       req.Status,

@@ -54,7 +54,7 @@ func loadProviderCatalog(ctx context.Context) ([]*tryOnProviderRuntime, error) {
 	providerById := make(map[uint64]*tryOnProviderRuntime, len(providers))
 	providerIds := make([]uint64, 0, len(providers))
 	for _, provider := range providers {
-		adapter := getTryOnProviderAdapter(provider.ProviderKey)
+		adapter := getTryOnProviderAdapter(resolveTryOnProviderAdapterKey(provider))
 		if adapter == nil {
 			continue
 		}
@@ -229,6 +229,13 @@ func getDefaultModelKey(provider *tryOnProviderRuntime) string {
 
 func getTryOnProviderAdapter(providerKey string) tryOnProviderAdapter {
 	return tryOnProviderAdapters[strings.TrimSpace(providerKey)]
+}
+
+func resolveTryOnProviderAdapterKey(provider *entity.AiProvider) string {
+	if provider == nil {
+		return ""
+	}
+	return strings.TrimSpace(provider.AdapterKey)
 }
 
 func findProviderRuntime(catalog []*tryOnProviderRuntime, providerKey string) *tryOnProviderRuntime {

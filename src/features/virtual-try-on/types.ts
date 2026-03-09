@@ -43,6 +43,7 @@ export type TryOnProviderOption = {
 export type TryOnProviderManageItem = {
   id: number
   providerKey: string
+  adapterKey: string
   providerName: string
   description: string
   status: number
@@ -54,6 +55,7 @@ export type TryOnProviderManageItem = {
 export type TryOnProviderSavePayload = {
   id?: number
   providerKey: string
+  adapterKey: string
   providerName: string
   description: string
   status: number

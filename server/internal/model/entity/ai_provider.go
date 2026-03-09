@@ -12,6 +12,7 @@ import (
 type AiProvider struct {
 	Id           uint64      `json:"id"           orm:"id"            description:"主键ID"`           // 主键ID
 	ProviderKey  string      `json:"providerKey"  orm:"provider_key"  description:"服务商标识，如 openai"` // 服务商标识，如 openai
+	AdapterKey   string      `json:"adapterKey"   orm:"adapter_key"   description:"适配器标识，如 openai"` // 适配器标识，如 openai
 	ProviderName string      `json:"providerName" orm:"provider_name" description:"服务商名称"`          // 服务商名称
 	Description  string      `json:"description"  orm:"description"   description:"服务商描述"`          // 服务商描述
 	Status       int         `json:"status"       orm:"status"        description:"状态：0禁用/1启用"`     // 状态：0禁用/1启用

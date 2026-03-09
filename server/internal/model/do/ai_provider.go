@@ -14,6 +14,7 @@ type AiProvider struct {
 	g.Meta       `orm:"table:ai_provider, do:true"`
 	Id           any         // 主键ID
 	ProviderKey  any         // 服务商标识，如 openai
+	AdapterKey   any         // 适配器标识，如 openai
 	ProviderName any         // 服务商名称
 	Description  any         // 服务商描述
 	Status       any         // 状态：0禁用/1启用

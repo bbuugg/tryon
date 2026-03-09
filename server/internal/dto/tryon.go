@@ -27,6 +27,7 @@ type TryOnProviderManageListOutput struct {
 type TryOnProviderManageItemOutput struct {
 	Id           int64
 	ProviderKey  string
+	AdapterKey   string
 	ProviderName string
 	Description  string
 	Status       int
@@ -38,6 +39,7 @@ type TryOnProviderManageItemOutput struct {
 type TryOnProviderSaveInput struct {
 	Id           int64
 	ProviderKey  string
+	AdapterKey   string
 	ProviderName string
 	Description  string
 	Status       int
