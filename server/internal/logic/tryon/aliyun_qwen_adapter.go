@@ -96,6 +96,9 @@ func (a *aliyunQwenTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 			return nil, gerror.Wrap(err, "解析阿里千问模型配置失败")
 		}
 	}
+	if err := validateAliyunQwenEditModel(modelItem.ModelKey); err != nil {
+		return nil, err
+	}
 
 	parameters, err := buildAliyunQwenGenerationParameters(mCfg)
 	if err != nil {
@@ -224,6 +227,28 @@ func buildAliyunQwenGenerationParameters(cfg aliyunQwenModelConfig) (*aliyunQwen
 	params.PromptExtend = cfg.PromptExtend
 	params.Seed = cfg.Seed
 	return params, nil
+}
+
+func validateAliyunQwenEditModel(model string) error {
+	rawModel := strings.TrimSpace(model)
+	normalizedModel := strings.ToLower(rawModel)
+	if normalizedModel == "" {
+		return gerror.New("阿里千问图像编辑模型不能为空")
+	}
+
+	if strings.HasPrefix(normalizedModel, "qwen-image-edit") || strings.HasPrefix(normalizedModel, "qwen-image-2.0") {
+		return nil
+	}
+
+	supportedModels := "qwen-image-edit-max、qwen-image-edit-plus、qwen-image-edit、qwen-image-2.0、qwen-image-2.0-pro"
+	if strings.HasPrefix(normalizedModel, "wan") {
+		return gerror.Newf("阿里千问图像编辑适配器不支持模型 %s：该模型属于万相图像/视频生成系列，请改用图像编辑模型，如 %s", rawModel, supportedModels)
+	}
+	if strings.HasPrefix(normalizedModel, "qwen-image-max") || strings.HasPrefix(normalizedModel, "qwen-image-plus") || strings.HasPrefix(normalizedModel, "qwen-image") {
+		return gerror.Newf("阿里千问图像编辑适配器不支持模型 %s：该模型属于千问文生图模型，请改用图像编辑模型，如 %s", rawModel, supportedModels)
+	}
+
+	return gerror.Newf("阿里千问图像编辑适配器暂不支持模型 %s：当前仅支持图像编辑模型，如 %s", rawModel, supportedModels)
 }
 
 func buildAliyunQwenGenerationEndpoint(baseURL string) string {
