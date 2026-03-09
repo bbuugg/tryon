@@ -1,5 +1,6 @@
-import { useState, type ChangeEvent, type ReactNode } from "react"
+import { useRef, useState, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react"
 import { ImagePlus, LoaderCircle, LogIn, RefreshCw, Shirt, ShieldAlert, Sparkles, UserRound, Zap } from "lucide-react"
+import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -59,6 +60,43 @@ type TryOnFormProps = {
   onGenerate: () => void
 }
 
+function extractClipboardImageFile(clipboardData: DataTransfer | null) {
+  if (!clipboardData) {
+    return null
+  }
+
+  for (const item of Array.from(clipboardData.items)) {
+    if (item.kind === "file" && item.type.startsWith("image/")) {
+      const file = item.getAsFile()
+
+      if (file) {
+        return file
+      }
+    }
+  }
+
+  for (const file of Array.from(clipboardData.files)) {
+    if (file.type.startsWith("image/")) {
+      return file
+    }
+  }
+
+  return null
+}
+
+function normalizePastedFile(file: File, slot: "model" | "garment") {
+  if (file.name.trim()) {
+    return file
+  }
+
+  const rawExtension = file.type.startsWith("image/") ? file.type.slice("image/".length) : "png"
+  const extension = rawExtension === "jpeg" ? "jpg" : rawExtension || "png"
+
+  return new File([file], `${slot}-${Date.now()}.${extension}`, {
+    type: file.type || "image/png",
+  })
+}
+
 export function TryOnForm({
   formState,
   catalogState,
@@ -100,6 +138,24 @@ export function TryOnForm({
       event.target.value = ""
     }
 
+  const handlePasteUpload =
+    (slot: "model" | "garment") =>
+    (event: ClipboardEvent<HTMLDivElement>) => {
+      if (isUploadDisabled) {
+        return
+      }
+
+      const file = extractClipboardImageFile(event.clipboardData)
+
+      if (!file) {
+        toast.error(`剪贴板中没有可用的${slot === "model" ? "模特图" : "服饰图"}图片`)
+        return
+      }
+
+      event.preventDefault()
+      onAssetChange(slot, normalizePastedFile(file, slot))
+    }
+
   return (
     <div className="space-y-4">
       {isLoggedIn && isDisabled && (
@@ -128,6 +184,7 @@ export function TryOnForm({
           disabled={isUploadDisabled}
           disabledReason={disabledReason}
           onChange={handleFileInput("model")}
+          onPaste={handlePasteUpload("model")}
           presetOptions={presetModelOptions}
           selectedPresetId={
             presetModelOptions.find((option) => option.previewUrl === modelAsset?.previewUrl)?.id ?? null
@@ -142,6 +199,7 @@ export function TryOnForm({
           disabled={isUploadDisabled}
           disabledReason={disabledReason}
           onChange={handleFileInput("garment")}
+          onPaste={handlePasteUpload("garment")}
         />
       </div>
 
@@ -332,6 +390,7 @@ type UploadFieldProps = {
   disabled?: boolean
   disabledReason?: "login" | "disabled" | "busy" | null
   onChange: (event: ChangeEvent<HTMLInputElement>) => void
+  onPaste: (event: ClipboardEvent<HTMLDivElement>) => void
   presetOptions?: TryOnPresetModel[]
   selectedPresetId?: string | null
   onSelectPreset?: (preset: TryOnPresetModel) => void
@@ -345,11 +404,14 @@ function UploadField({
   disabled = false,
   disabledReason = null,
   onChange,
+  onPaste,
   presetOptions = [],
   selectedPresetId = null,
   onSelectPreset,
 }: UploadFieldProps) {
   const [presetDialogOpen, setPresetDialogOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const inputRef = useRef<HTMLInputElement | null>(null)
   const selectedPreset = presetOptions.find((preset) => preset.id === selectedPresetId) ?? null
   const overlayIcon = disabledReason === "login" ? (
     <LogIn className="size-4" />
@@ -373,14 +435,41 @@ function UploadField({
         ? `当前账号无法上传${title}`
         : disabledReason === "busy"
           ? `生成中暂不可更换${title}`
-          : `点击上传${title}`
+          : `点击或粘贴上传${title}`
   const emptyDescription = disabledReason === "login"
       ? "当前入口需登录后使用。"
       : disabledReason === "disabled"
         ? "当前账号已被禁用，如有需要请联系管理员。"
         : disabledReason === "busy"
           ? "请等待当前任务处理完成后再更换素材。"
-          : description
+          : `${description} 鼠标移入后支持 Cmd/Ctrl + V 粘贴上传。`
+
+  const openFilePicker = () => {
+    if (disabled) {
+      return
+    }
+
+    inputRef.current?.click()
+  }
+
+  const handleMouseEnter = () => {
+    if (disabled) {
+      return
+    }
+
+    containerRef.current?.focus({ preventScroll: true })
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (disabled) {
+      return
+    }
+
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault()
+      openFilePicker()
+    }
+  }
 
   return (
     <div className="min-w-0 flex flex-col gap-2">
@@ -406,13 +495,22 @@ function UploadField({
           </div>
         )}
       </div>
-      <label
+      <div
+        ref={containerRef}
         className={cn(
-          "group relative block overflow-hidden rounded-2xl",
+          "group relative block overflow-hidden rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2",
           disabled ? "cursor-not-allowed opacity-75" : "cursor-pointer",
         )}
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled}
+        aria-label={`${title}上传区域，鼠标移入后可粘贴图片，点击或按回车可选择文件`}
+        onMouseEnter={handleMouseEnter}
+        onClick={openFilePicker}
+        onPaste={onPaste}
+        onKeyDown={handleKeyDown}
       >
-        <input type="file" accept="image/*" className="hidden" onChange={onChange} disabled={disabled} />
+        <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={onChange} disabled={disabled} />
         {asset ? (
           <div className="relative aspect-[3/4] overflow-hidden rounded-2xl">
             <img
@@ -466,7 +564,7 @@ function UploadField({
             </div>
           </div>
         )}
-      </label>
+      </div>
       {presetOptions.length > 0 && onSelectPreset && (
         <Dialog open={presetDialogOpen} onOpenChange={setPresetDialogOpen}>
           <DialogContent className="max-w-5xl overflow-hidden rounded-3xl p-5 sm:p-6">
