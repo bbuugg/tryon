@@ -32,6 +32,7 @@ type tryOnProviderRuntime struct {
 var tryOnProviderAdapters = map[string]tryOnProviderAdapter{
 	consts.TryOnProviderKeyOpenAI:     &openAITryOnAdapter{},
 	consts.TryOnProviderKeyVolcengine: &volcengineTryOnAdapter{},
+	consts.TryOnProviderKeyGemini:     &geminiTryOnAdapter{},
 }
 
 type openAITryOnAdapter struct{}
@@ -252,5 +253,5 @@ func findProviderModel(provider *tryOnProviderRuntime, modelKey string) *entity.
 
 func isTryOnModelSupported(modelItem *entity.AiModel) bool {
 	capability := strings.ToLower(strings.TrimSpace(modelItem.Capability))
-	return capability == "" || capability == "image-edit"
+	return capability == "" || capability == "image-edit" || capability == "image-generate"
 }

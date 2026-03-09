@@ -10,6 +10,7 @@ const (
 const (
 	TryOnProviderKeyOpenAI     = "openai"
 	TryOnProviderKeyVolcengine = "volcengine"
+	TryOnProviderKeyGemini     = "gemini"
 	TryOnModelKeyV3            = "v3"
 )
 
