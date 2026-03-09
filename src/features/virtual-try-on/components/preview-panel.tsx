@@ -278,13 +278,13 @@ export function HistoryPanel({
                       <img
                         src={entry.resultImageUrl}
                         alt={entry.taskNo}
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-contain"
                       />
                     ) : entry.modelImageUrl ? (
                       <img
                         src={entry.modelImageUrl}
                         alt={entry.taskNo}
-                        className="h-full w-full object-cover opacity-50"
+                        className="h-full w-full object-contain opacity-50"
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center">
