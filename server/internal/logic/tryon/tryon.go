@@ -633,7 +633,7 @@ func getTaskQueueInfo(ctx context.Context, task *entity.AiTryOnTask) (queuePosit
 
 	cols := dao.AiTryOnTask.Columns()
 	aheadCount, err = dao.AiTryOnTask.Ctx(ctx).
-		Where(cols.Status, consts.TryOnTaskStatusPending).
+		WhereIn(cols.Status, g.Slice{consts.TryOnTaskStatusPending, consts.TryOnTaskStatusProcessing}).
 		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
 		Where(fmt.Sprintf("%s < ?", cols.Id), task.Id).
 		Count()
