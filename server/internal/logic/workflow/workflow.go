@@ -507,7 +507,7 @@ func getWorkflowByNoForUser(ctx context.Context, workflowNo, userUuid string) (*
 		return nil, nil
 	}
 	cols := dao.AiWorkflow.Columns()
-	var workflow entity.AiWorkflow
+	var workflow *entity.AiWorkflow
 	err := dao.AiWorkflow.Ctx(ctx).
 		Where(cols.WorkflowNo, workflowNo).
 		Where(cols.UserId, userUuid).
@@ -517,10 +517,10 @@ func getWorkflowByNoForUser(ctx context.Context, workflowNo, userUuid string) (*
 	if err != nil {
 		return nil, err
 	}
-	if workflow.Id == 0 {
+	if workflow == nil || workflow.Id == 0 {
 		return nil, nil
 	}
-	return &workflow, nil
+	return workflow, nil
 }
 
 func getWorkflowByNoForUserTx(ctx context.Context, tx gdb.TX, workflowNo, userUuid string) (*entity.AiWorkflow, error) {
@@ -528,7 +528,7 @@ func getWorkflowByNoForUserTx(ctx context.Context, tx gdb.TX, workflowNo, userUu
 		return nil, nil
 	}
 	cols := dao.AiWorkflow.Columns()
-	var workflow entity.AiWorkflow
+	var workflow *entity.AiWorkflow
 	err := tx.Model(dao.AiWorkflow.Table()).Ctx(ctx).
 		Where(cols.WorkflowNo, workflowNo).
 		Where(cols.UserId, userUuid).
@@ -538,10 +538,10 @@ func getWorkflowByNoForUserTx(ctx context.Context, tx gdb.TX, workflowNo, userUu
 	if err != nil {
 		return nil, err
 	}
-	if workflow.Id == 0 {
+	if workflow == nil || workflow.Id == 0 {
 		return nil, nil
 	}
-	return &workflow, nil
+	return workflow, nil
 }
 
 func getWorkflowByID(ctx context.Context, workflowId uint64) (*entity.AiWorkflow, error) {
@@ -549,7 +549,7 @@ func getWorkflowByID(ctx context.Context, workflowId uint64) (*entity.AiWorkflow
 		return nil, nil
 	}
 	cols := dao.AiWorkflow.Columns()
-	var workflow entity.AiWorkflow
+	var workflow *entity.AiWorkflow
 	err := dao.AiWorkflow.Ctx(ctx).
 		Where(cols.Id, workflowId).
 		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
@@ -558,10 +558,10 @@ func getWorkflowByID(ctx context.Context, workflowId uint64) (*entity.AiWorkflow
 	if err != nil {
 		return nil, err
 	}
-	if workflow.Id == 0 {
+	if workflow == nil || workflow.Id == 0 {
 		return nil, nil
 	}
-	return &workflow, nil
+	return workflow, nil
 }
 
 func getWorkflowRunByRunNo(ctx context.Context, runNo string) (*entity.AiWorkflowRun, error) {
@@ -569,7 +569,7 @@ func getWorkflowRunByRunNo(ctx context.Context, runNo string) (*entity.AiWorkflo
 		return nil, gerror.New("任务编号不能为空")
 	}
 	cols := dao.AiWorkflowRun.Columns()
-	var run entity.AiWorkflowRun
+	var run *entity.AiWorkflowRun
 	err := dao.AiWorkflowRun.Ctx(ctx).
 		Where(cols.RunNo, runNo).
 		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
@@ -578,15 +578,15 @@ func getWorkflowRunByRunNo(ctx context.Context, runNo string) (*entity.AiWorkflo
 	if err != nil {
 		return nil, err
 	}
-	if run.Id == 0 {
+	if run == nil || run.Id == 0 {
 		return nil, nil
 	}
-	return &run, nil
+	return run, nil
 }
 
 func getWorkflowRunByRunNoTx(ctx context.Context, tx gdb.TX, runNo string) (*entity.AiWorkflowRun, error) {
 	cols := dao.AiWorkflowRun.Columns()
-	var run entity.AiWorkflowRun
+	var run *entity.AiWorkflowRun
 	err := tx.Model(dao.AiWorkflowRun.Table()).Ctx(ctx).
 		Where(cols.RunNo, runNo).
 		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
@@ -595,10 +595,10 @@ func getWorkflowRunByRunNoTx(ctx context.Context, tx gdb.TX, runNo string) (*ent
 	if err != nil {
 		return nil, err
 	}
-	if run.Id == 0 {
+	if run == nil || run.Id == 0 {
 		return nil, nil
 	}
-	return &run, nil
+	return run, nil
 }
 
 func getWorkflowRunTasksByRunID(ctx context.Context, runId uint64) ([]*entity.AiWorkflowRunTask, error) {
@@ -621,7 +621,7 @@ func getWorkflowRunTasksByRunID(ctx context.Context, runId uint64) ([]*entity.Ai
 
 func getTryOnTaskByTaskNo(ctx context.Context, taskNo string) (*entity.AiTryOnTask, error) {
 	cols := dao.AiTryOnTask.Columns()
-	var task entity.AiTryOnTask
+	var task *entity.AiTryOnTask
 	err := dao.AiTryOnTask.Ctx(ctx).
 		Where(cols.TaskNo, taskNo).
 		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
@@ -630,10 +630,10 @@ func getTryOnTaskByTaskNo(ctx context.Context, taskNo string) (*entity.AiTryOnTa
 	if err != nil {
 		return nil, err
 	}
-	if task.Id == 0 {
+	if task == nil || task.Id == 0 {
 		return nil, nil
 	}
-	return &task, nil
+	return task, nil
 }
 
 func loadTryOnTaskAssets(ctx context.Context, taskId uint64) ([]*entity.AiTryOnAsset, error) {
