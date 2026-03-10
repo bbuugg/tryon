@@ -349,6 +349,8 @@ export function VirtualTryOnPage() {
         }
     }, [])
 
+    // 这里刻意只在登录态/禁用态/页码切换时触发历史加载，避免把不稳定函数引用纳入依赖后导致重复请求。
+    /* eslint-disable react-hooks/exhaustive-deps */
     useEffect(() => {
         if (isSessionLoading) {
             return
@@ -365,7 +367,10 @@ export function VirtualTryOnPage() {
             historyRequestRef.current += 1
         }
     }, [isDisabled, isLoggedIn, isSessionLoading])
+    /* eslint-enable react-hooks/exhaustive-deps */
 
+    // 这里通过 routeTaskLoadKeyRef 控制同一条件下只加载一次任务详情，因此有意保持依赖最小集合。
+    /* eslint-disable react-hooks/exhaustive-deps */
     useEffect(() => {
         if (!routeTaskNo) {
             routeTaskLoadKeyRef.current = null
@@ -384,6 +389,7 @@ export function VirtualTryOnPage() {
         routeTaskLoadKeyRef.current = loadKey
         void loadTaskDetailByTaskNo(routeTaskNo, genericTaskDetailFailureMessage, {showErrorToast: true})
     }, [catalogState.status, isDisabled, isLoggedIn, isSessionLoading, routeTaskNo])
+    /* eslint-enable react-hooks/exhaustive-deps */
 
     useEffect(() => {
         return () => {

@@ -121,6 +121,22 @@
   .try-on-photo-preview .PhotoView-Slider__toolbarIcon {
     display: none;
   }
+
+  .wardrobe-flow .react-flow__attribution {
+    display: none;
+  }
+
+  .wardrobe-flow .react-flow__controls {
+    @apply rounded-2xl border border-border bg-background/90 p-1 shadow-sm backdrop-blur-sm;
+  }
+
+  .wardrobe-flow .react-flow__controls button {
+    @apply rounded-lg border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground;
+  }
+
+  .wardrobe-flow .react-flow__minimap {
+    @apply overflow-hidden rounded-2xl border border-border bg-background/90 shadow-sm backdrop-blur-sm;
+  }
 }
 
 *::-webkit-scrollbar {

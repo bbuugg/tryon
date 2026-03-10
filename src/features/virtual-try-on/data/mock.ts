@@ -21,7 +21,7 @@ export const featureNavItems: FeatureNavItem[] = [
     key: "wardrobe",
     title: "数字衣橱",
     description: "沉淀服装素材、标签和常用搭配。",
-    status: "planned",
+    status: "active",
   },
   {
     key: "history",

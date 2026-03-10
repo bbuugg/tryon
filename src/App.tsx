@@ -13,6 +13,7 @@ import {
 import { SessionProvider } from "@/features/auth/store/session-store"
 import { HomePage } from "@/features/home"
 import { MePage } from "@/features/profile"
+import { WardrobeWorkflowPage } from "@/features/wardrobe"
 import { SystemSettingsPage } from "@/features/settings/pages/system-settings-page"
 import { VirtualTryOnPage } from "@/features/virtual-try-on"
 
@@ -24,19 +25,12 @@ const router = createBrowserRouter([
       { path: "/me", element: <MePage /> },
       { path: "/try-on", element: <VirtualTryOnPage /> },
       { path: "/try-on/:taskNo", element: <VirtualTryOnPage /> },
+      { path: "/wardrobe", element: <WardrobeWorkflowPage /> },
+      { path: "/wardrobe/:taskNo", element: <WardrobeWorkflowPage /> },
       { path: "/settings", element: <Navigate to="/settings/models" replace /> },
       { path: "/settings/models", element: <SystemSettingsPage /> },
       { path: "/settings/users", element: <SystemSettingsPage /> },
       { path: "/settings/tasks", element: <SystemSettingsPage /> },
-      {
-        path: "/wardrobe",
-        element: (
-          <FeaturePlaceholderPage
-            title="数字衣橱"
-            description="这里将沉淀服装素材、标签管理和常用搭配能力。"
-          />
-        ),
-      },
       {
         path: "/history",
         element: (

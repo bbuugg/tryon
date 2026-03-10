@@ -35,10 +35,18 @@ import type {
 
 type PreviewPanelProps = {
   preview: PreviewState
+  title?: string
+  sticky?: boolean
+  fullHeight?: boolean
+  className?: string
 }
 
 export function PreviewPanel({
   preview,
+  title = "试衣结果",
+  sticky = true,
+  fullHeight = true,
+  className,
 }: PreviewPanelProps) {
   const isBusy =
     preview.status === "uploading" ||
@@ -58,20 +66,26 @@ export function PreviewPanel({
       : null
 
   return (
-    <div className="xl:sticky xl:top-30 xl:self-start">
-      <Card className="overflow-hidden rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm xl:flex xl:h-[calc(100dvh-8rem)] xl:flex-col">
+    <div className={cn(sticky && "xl:sticky xl:top-30 xl:self-start", className)}>
+      <Card className={cn(
+        "overflow-hidden rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm",
+        fullHeight && "xl:flex xl:h-[calc(100dvh-8rem)] xl:flex-col",
+      )}>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Sparkles className="size-4 text-primary" />
-              <CardTitle className="text-base">试衣结果</CardTitle>
+              <CardTitle className="text-base">{title}</CardTitle>
             </div>
             <StatusBadge status={preview.status} />
           </div>
         </CardHeader>
-        <CardContent className="space-y-3 pb-4 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col">
+        <CardContent className={cn("space-y-3 pb-4", fullHeight && "xl:flex xl:min-h-0 xl:flex-1 xl:flex-col")}>
           {/* Result image — primary focus */}
-          <div className="relative overflow-hidden rounded-2xl bg-muted/30 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.04)] xl:min-h-0 xl:flex-1">
+          <div className={cn(
+            "relative overflow-hidden rounded-2xl bg-muted/30 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.04)]",
+            fullHeight && "xl:min-h-0 xl:flex-1",
+          )}>
             {preview.resultImageUrl ? (
               <PhotoProvider
                 className="try-on-photo-preview"
@@ -157,7 +171,10 @@ export function PreviewPanel({
                     <img
                       src={preview.resultImageUrl}
                       alt="AI试衣结果"
-                      className="aspect-[3/4] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01] xl:h-full xl:aspect-auto"
+                      className={cn(
+                        "aspect-[3/4] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]",
+                        fullHeight && "xl:h-full xl:aspect-auto",
+                      )}
                     />
                     <div className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/88 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-sm">
                       <ZoomIn className="size-3.5" />
@@ -173,7 +190,10 @@ export function PreviewPanel({
                 </PhotoView>
               </PhotoProvider>
             ) : (
-              <div className="flex aspect-[3/4] flex-col items-center justify-center gap-3 p-6 text-center xl:h-full xl:aspect-auto">
+              <div className={cn(
+                "flex aspect-[3/4] flex-col items-center justify-center gap-3 p-6 text-center",
+                fullHeight && "xl:h-full xl:aspect-auto",
+              )}>
                 {isBusy ? (
                   <LoaderCircle className="size-10 animate-spin text-primary/60" />
                 ) : preview.status === "failed" ? (
