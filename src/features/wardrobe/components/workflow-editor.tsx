@@ -22,8 +22,6 @@ type WorkflowEditorProps = {
   nodes: WorkflowNode[]
   edges: Edge[]
   onNodesChange: OnNodesChange<WorkflowNode>
-  onSelectNode: (nodeId: string) => void
-  onNodeDoubleClick: (nodeId: string) => void
   onResetLayout: () => void
   onAddNode: (kind: WorkflowNodeTemplateKind) => void
   nodeTemplates: WorkflowNodeTemplate[]
@@ -40,8 +38,6 @@ export function WorkflowEditor({
   nodes,
   edges,
   onNodesChange,
-  onSelectNode,
-  onNodeDoubleClick,
   onResetLayout,
   onAddNode,
   nodeTemplates,
@@ -93,8 +89,6 @@ export function WorkflowEditor({
             nodes={nodes}
             edges={edges}
             onNodesChange={onNodesChange}
-            onNodeClick={(_, node) => onSelectNode(node.id)}
-            onNodeDoubleClick={(_, node) => onNodeDoubleClick(node.id)}
             fitView
             fitViewOptions={{ padding: 0.16 }}
             nodeTypes={workflowNodeTypes}

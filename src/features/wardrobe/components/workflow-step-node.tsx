@@ -15,7 +15,7 @@ const iconMap = {
   output: PlayCircle,
 } satisfies Record<WorkflowNodeKind, typeof Sparkles>
 
-function WorkflowStepNodeComponent({ data, selected }: NodeProps<WorkflowNode>) {
+function WorkflowStepNodeComponent({ id, data, selected }: NodeProps<WorkflowNode>) {
   const Icon = iconMap[data.kind]
   const statusText =
     data.status === "ready" ? "已配置" : data.status === "running" ? "执行中" : data.status === "warning" ? "待补充" : "待开始"
@@ -23,9 +23,25 @@ function WorkflowStepNodeComponent({ data, selected }: NodeProps<WorkflowNode>) 
   return (
     <div
       className={cn(
-        "min-w-[220px] max-w-[240px] rounded-3xl border bg-card/95 p-4 shadow-[0_12px_30px_rgba(15,23,42,0.08)] backdrop-blur-sm transition-all",
+        "min-w-[220px] max-w-[240px] cursor-pointer rounded-3xl border bg-card/95 p-4 shadow-[0_12px_30px_rgba(15,23,42,0.08)] backdrop-blur-sm transition-all",
         selected ? "border-primary ring-4 ring-primary/15" : "border-border",
       )}
+      onClick={(event) => {
+        event.stopPropagation()
+        data.actions?.onSelect?.(id)
+      }}
+      onDoubleClick={(event) => {
+        event.stopPropagation()
+        data.actions?.onEdit?.(id)
+      }}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault()
+          data.actions?.onEdit?.(id)
+        }
+      }}
     >
       {data.kind !== "trigger" ? <Handle type="target" position={Position.Left} className="!size-3 !border-2 !border-background !bg-primary" /> : null}
       <div className="flex items-start justify-between gap-3">
@@ -55,7 +71,7 @@ function WorkflowStepNodeComponent({ data, selected }: NodeProps<WorkflowNode>) 
 
       <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-muted-foreground/80">
         <span>{data.isCore ? "核心节点" : "扩展节点"}</span>
-        <span>双击配置</span>
+        <span>{data.binding === "trigger" || data.binding === "output" ? "双击查看" : "双击配置"}</span>
       </div>
 
       {data.kind !== "output" ? <Handle type="source" position={Position.Right} className="!size-3 !border-2 !border-background !bg-primary" /> : null}

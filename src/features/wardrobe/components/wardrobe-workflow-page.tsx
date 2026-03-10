@@ -1,35 +1,16 @@
 import { applyNodeChanges, type Edge, type OnNodesChange } from "@xyflow/react"
 import {
-  ImagePlus,
   Sparkles,
   WandSparkles,
 } from "lucide-react"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate, useParams } from "react-router"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Slider } from "@/components/ui/slider"
 import { Spinner } from "@/components/ui/spinner"
-import { Textarea } from "@/components/ui/textarea"
 import { useSessionStore } from "@/features/auth/store/session-store"
 import { cn } from "@/lib/utils"
 
@@ -43,33 +24,36 @@ import {
 } from "@/features/virtual-try-on/api/try-on"
 import {
   fitPriorityLabels,
-  fitPriorityOptions,
   garmentTypeLabels,
-  garmentTypeOptions,
-  presetModelOptions,
   tryOnPresets,
 } from "@/features/virtual-try-on/data/mock"
 import { PreviewPanel } from "@/features/virtual-try-on/components/preview-panel"
 import type {
-  FitPriority,
-  GarmentType,
   PreviewState,
   ProviderCatalogState,
   SelectedImageAsset,
   TryOnFormState,
-  TryOnPresetModel,
   TryOnProviderOption,
   TryOnTaskDetail,
 } from "@/features/virtual-try-on/types"
 
 import { WorkflowEditor } from "./workflow-editor"
+import { WorkflowNodeConfigDialog } from "./workflow-node-config-dialog"
+import {
+  coreEdgeDefinitions,
+  createBaseNodes,
+  createCustomNode,
+  getBindingLabel,
+  getWorkflowNodeDefinition,
+  layoutWorkflowNodes,
+  workflowNodeTemplates,
+} from "./workflow-node-registry"
 import type {
+  WorkflowDialogDraft,
+  WorkflowDialogMode,
   WorkflowNode,
-  WorkflowNodeBinding,
   WorkflowNodeConfig,
-  WorkflowNodeData,
   WorkflowNodeStatus,
-  WorkflowNodeTemplate,
   WorkflowNodeTemplateKind,
 } from "./workflow-types"
 
@@ -82,29 +66,6 @@ const genericTryOnFailureMessage = "试衣生成失败，请稍后重试。"
 const genericTaskDetailFailureMessage = "获取任务详情失败，请稍后重试。"
 const genericTaskCreateFailureMessage = "创建试衣任务失败，请稍后重试。"
 const genericTaskSyncRetryMessage = "任务状态同步中，正在自动重试。"
-
-const workflowNodeTemplates: WorkflowNodeTemplate[] = [
-  {
-    kind: "upload",
-    label: "上传节点",
-    description: "添加额外图片输入节点，可独立保存扩展素材。",
-  },
-  {
-    kind: "text-input",
-    label: "文本输入节点",
-    description: "添加额外文本配置节点，适合补充说明、备注或提示词。",
-  },
-  {
-    kind: "model-call",
-    label: "模型调用节点",
-    description: "添加扩展模型选择节点，保存独立 provider / model 配置。",
-  },
-  {
-    kind: "output",
-    label: "输出节点",
-    description: "添加扩展输出终点，可保存说明文本或用于后续扩展。",
-  },
-]
 
 const initialFormState: TryOnFormState = {
   prompt: defaultPreset.prompt,
@@ -121,16 +82,6 @@ const initialPreviewState: PreviewState = {
   lastGeneratedAt: null,
 }
 
-type WorkflowDialogDraft = {
-  asset: SelectedImageAsset | null
-  textValue: string
-  providerKey: string
-  modelKey: string
-  garmentType: GarmentType
-  fitPriority: FitPriority
-  strength: number
-}
-
 const emptyDialogDraft: WorkflowDialogDraft = {
   asset: null,
   textValue: "",
@@ -140,82 +91,6 @@ const emptyDialogDraft: WorkflowDialogDraft = {
   fitPriority: initialFormState.fitPriority,
   strength: initialFormState.strength,
 }
-
-const coreNodePositions: Record<string, { x: number; y: number }> = {
-  trigger: { x: 40, y: 170 },
-  "model-asset": { x: 300, y: 40 },
-  "garment-asset": { x: 300, y: 300 },
-  engine: { x: 620, y: 170 },
-  prompt: { x: 930, y: 170 },
-  output: { x: 1240, y: 170 },
-}
-
-const coreEdgeDefinitions: Edge[] = [
-  { id: "edge-trigger-model", source: "trigger", target: "model-asset" },
-  { id: "edge-trigger-garment", source: "trigger", target: "garment-asset" },
-  { id: "edge-model-engine", source: "model-asset", target: "engine" },
-  { id: "edge-garment-engine", source: "garment-asset", target: "engine" },
-  { id: "edge-engine-prompt", source: "engine", target: "prompt" },
-  { id: "edge-prompt-output", source: "prompt", target: "output" },
-]
-
-const coreNodeDefinitions: Array<{
-  id: string
-  title: string
-  kind: WorkflowNodeData["kind"]
-  binding: WorkflowNodeBinding
-  hint: string
-  description: string
-}> = [
-  {
-    id: "trigger",
-    title: "开始试衣流程",
-    kind: "trigger",
-    binding: "trigger",
-    hint: "流程入口",
-    description: "流程从这里开始，下游核心节点用于完成试衣主链路。",
-  },
-  {
-    id: "model-asset",
-    title: "上传模特图",
-    kind: "upload",
-    binding: "model-asset",
-    hint: "核心输入",
-    description: "双击上传模特图，也可以直接选择项目内置的预设模特图。",
-  },
-  {
-    id: "garment-asset",
-    title: "上传服饰图",
-    kind: "upload",
-    binding: "garment-asset",
-    hint: "核心输入",
-    description: "双击上传服饰图，作为本次试衣任务的服装素材。",
-  },
-  {
-    id: "engine",
-    title: "模型调用",
-    kind: "model-call",
-    binding: "engine",
-    hint: "核心配置",
-    description: "选择 AI 服务商与模型，决定本次试衣任务的执行引擎。",
-  },
-  {
-    id: "prompt",
-    title: "文本参数",
-    kind: "text-input",
-    binding: "prompt",
-    hint: "核心配置",
-    description: "填写提示词并配置服饰类型、风格优先级和融合强度。",
-  },
-  {
-    id: "output",
-    title: "最终输出",
-    kind: "output",
-    binding: "output",
-    hint: "最终结果",
-    description: "展示试衣执行状态、任务编号和最终结果图。",
-  },
-]
 
 function shouldPollTaskStatus(status: TryOnTaskDetail["status"]) {
   return status === "pending" || status === "processing"
@@ -237,14 +112,6 @@ function createHistoryAsset(name: string, fileUrl: string): SelectedImageAsset |
     previewUrl: resolveTryOnFileUrl(fileUrl),
     uploadedFileName: name || undefined,
     uploadedFileUrl: fileUrl,
-  }
-}
-
-function createPresetModelAsset(preset: TryOnPresetModel): SelectedImageAsset {
-  return {
-    name: preset.title,
-    previewUrl: preset.previewUrl,
-    sourceFileName: preset.fileName,
   }
 }
 
@@ -315,134 +182,10 @@ function truncateText(value: string, maxLength = 56) {
   return `${value.slice(0, maxLength - 1)}…`
 }
 
-function getBindingLabel(binding: WorkflowNodeBinding) {
-  switch (binding) {
-    case "trigger":
-      return "流程入口"
-    case "model-asset":
-      return "模特素材"
-    case "garment-asset":
-      return "服饰素材"
-    case "engine":
-      return "模型调用"
-    case "prompt":
-      return "提示词与参数"
-    case "output":
-      return "最终输出"
-    case "custom-upload":
-      return "扩展上传"
-    case "custom-text":
-      return "扩展文本"
-    case "custom-model-call":
-      return "扩展模型调用"
-    case "custom-output":
-      return "扩展输出"
-  }
-}
-
 function getStatusBadgeVariant(status: WorkflowNodeStatus): "secondary" | "outline" | "default" {
   if (status === "ready") return "default"
   if (status === "warning") return "outline"
   return "secondary"
-}
-
-function getTemplateBinding(kind: WorkflowNodeTemplateKind): WorkflowNodeBinding {
-  if (kind === "upload") return "custom-upload"
-  if (kind === "text-input") return "custom-text"
-  if (kind === "model-call") return "custom-model-call"
-  return "custom-output"
-}
-
-function createBaseNodes(): WorkflowNode[] {
-  return coreNodeDefinitions.map((definition) => ({
-    id: definition.id,
-    type: "step",
-    position: coreNodePositions[definition.id] ?? { x: 0, y: 0 },
-    data: {
-      kind: definition.kind,
-      binding: definition.binding,
-      title: definition.title,
-      summary: definition.description,
-      hint: definition.hint,
-      status: "idle",
-      description: definition.description,
-      isCore: true,
-    },
-  }))
-}
-
-function getCustomNodePosition(index: number) {
-  return {
-    x: 300 + (index % 3) * 320,
-    y: 520 + Math.floor(index / 3) * 220,
-  }
-}
-
-function layoutWorkflowNodes(nodes: WorkflowNode[]) {
-  let customIndex = 0
-
-  return nodes.map((node) => {
-    if (node.data.isCore) {
-      return {
-        ...node,
-        position: coreNodePositions[node.id] ?? node.position,
-      }
-    }
-
-    const position = getCustomNodePosition(customIndex)
-    customIndex += 1
-    return {
-      ...node,
-      position,
-    }
-  })
-}
-
-function createCustomNode(id: string, kind: WorkflowNodeTemplateKind, customIndex: number): WorkflowNode {
-  const binding = getTemplateBinding(kind)
-  const titleMap: Record<WorkflowNodeTemplateKind, string> = {
-    upload: "扩展上传节点",
-    "text-input": "扩展文本节点",
-    "model-call": "扩展模型节点",
-    output: "扩展输出节点",
-  }
-
-  const descriptionMap: Record<WorkflowNodeBinding, string> = {
-    trigger: "",
-    "model-asset": "",
-    "garment-asset": "",
-    engine: "",
-    prompt: "",
-    output: "",
-    "custom-upload": "保存一张额外素材图，当前仅作为扩展节点展示与配置。",
-    "custom-text": "保存一段扩展文本，适合备注、风格补充或后续流程扩展。",
-    "custom-model-call": "保存一组独立模型配置，当前不参与试衣主链路执行。",
-    "custom-output": "保存额外输出说明，适合作为后续流程终点或扩展结果槽位。",
-  }
-
-  const config: WorkflowNodeConfig =
-    binding === "custom-upload"
-      ? { asset: null }
-      : binding === "custom-model-call"
-        ? { providerKey: "", modelKey: "" }
-        : { textValue: "" }
-
-  return {
-    id,
-    type: "step",
-    position: getCustomNodePosition(customIndex),
-    data: {
-      kind,
-      binding,
-      title: titleMap[kind],
-      summary: descriptionMap[binding],
-      hint: "扩展节点",
-      status: "idle",
-      description: descriptionMap[binding],
-      isCore: false,
-      config,
-    },
-  }
 }
 
 function resolveWorkflowNodeData(args: {
@@ -635,6 +378,7 @@ export function WardrobeWorkflowPage() {
   const [edges, setEdges] = useState<Edge[]>(coreEdgeDefinitions)
   const [selectedNodeId, setSelectedNodeId] = useState("output")
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null)
+  const [dialogMode, setDialogMode] = useState<WorkflowDialogMode>("edit")
   const [dialogDraft, setDialogDraft] = useState<WorkflowDialogDraft>(emptyDialogDraft)
 
   const pollTimerRef = useRef<number | null>(null)
@@ -659,6 +403,10 @@ export function WardrobeWorkflowPage() {
   const editingNode = useMemo(
     () => nodes.find((node) => node.id === editingNodeId) ?? null,
     [editingNodeId, nodes],
+  )
+  const editingDefinition = useMemo(
+    () => (editingNode ? getWorkflowNodeDefinition(editingNode.data.binding) : null),
+    [editingNode],
   )
   const editingPersistedAsset = useMemo(() => {
     if (!editingNode) {
@@ -798,7 +546,7 @@ export function WardrobeWorkflowPage() {
     })
   }
 
-  function createDialogDraftForNode(node: WorkflowNode): WorkflowDialogDraft {
+  const createDialogDraftForNode = useCallback((node: WorkflowNode): WorkflowDialogDraft => {
     if (node.data.binding === "model-asset") {
       return {
         ...emptyDialogDraft,
@@ -861,7 +609,7 @@ export function WardrobeWorkflowPage() {
     }
 
     return emptyDialogDraft
-  }
+  }, [formState, garmentAsset, modelAsset, providerOptions])
 
   const resetEditorState = (options?: { revokeUnsavedAsset?: boolean }) => {
     if (
@@ -873,19 +621,21 @@ export function WardrobeWorkflowPage() {
     }
 
     setEditingNodeId(null)
+    setDialogMode("edit")
     setDialogDraft(emptyDialogDraft)
   }
 
-  const openNodeEditor = (nodeId: string) => {
+  const openNodeEditor = useCallback((nodeId: string) => {
     const node = nodes.find((item) => item.id === nodeId)
     if (!node) {
       return
     }
 
     setSelectedNodeId(nodeId)
+    setDialogMode("edit")
     setDialogDraft(createDialogDraftForNode(node))
     setEditingNodeId(nodeId)
-  }
+  }, [createDialogDraftForNode, nodes])
 
   const replaceDraftAsset = (nextAsset: SelectedImageAsset | null) => {
     setDialogDraft((current) => {
@@ -1226,19 +976,19 @@ export function WardrobeWorkflowPage() {
     const selectedNode = nodes.find((item) => item.id === selectedNodeId)
     const defaultSourceId = kind === "output" ? "prompt" : "trigger"
     const sourceId = selectedNode && selectedNode.data.kind !== "output" ? selectedNode.id : defaultSourceId
+    const customIndex = nodes.filter((node) => !node.data.isCore).length
+    const newNode = createCustomNode(nodeId, kind, customIndex)
     const newEdge: Edge = {
       id: `edge-custom-${customEdgeCounterRef.current++}`,
       source: sourceId,
       target: nodeId,
     }
 
-    setNodes((current) => {
-      const customIndex = current.filter((node) => !node.data.isCore).length
-      return [...current, createCustomNode(nodeId, kind, customIndex)]
-    })
+    setNodes((current) => [...current, newNode])
     setEdges((current) => [...current, newEdge])
     setSelectedNodeId(nodeId)
-    setDialogDraft(createDialogDraftForNode(createCustomNode(nodeId, kind, 0)))
+    setDialogMode("create")
+    setDialogDraft(createDialogDraftForNode(newNode))
     setEditingNodeId(nodeId)
   }
 
@@ -1455,338 +1205,20 @@ export function WardrobeWorkflowPage() {
   ]
 
   const canRunSafely = readinessItems.every((item) => item.ready) && catalogState.status === "ready"
-
-  const renderDialogBody = () => {
-    if (!editingNode) {
-      return null
-    }
-
-    const binding = editingNode.data.binding
-    const dialogModelOptions =
-      providerOptions.find((item) => item.providerKey === dialogDraft.providerKey)?.models ?? []
-
-    if (binding === "trigger") {
-      return (
-        <div className="rounded-2xl border border-dashed border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-          这是流程入口节点，本身无需配置。请双击下游节点完成素材上传、文本输入、模型选择与输出查看。
-        </div>
-      )
-    }
-
-    if (binding === "model-asset" || binding === "garment-asset" || binding === "custom-upload") {
-      const isModelAsset = binding === "model-asset"
-
-      return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">上传图片</label>
-              <Input
-                type="file"
-                accept="image/*"
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0] ?? null
-                  replaceDraftAsset(
-                    file
-                      ? {
-                          file,
-                          name: file.name,
-                          previewUrl: URL.createObjectURL(file),
-                        }
-                      : null,
-                  )
-                  event.currentTarget.value = ""
-                }}
-              />
-              <p className="text-xs text-muted-foreground">支持 JPG / PNG / WebP，图片越清晰生成效果越稳定。</p>
-            </div>
-
-            {isModelAsset ? (
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">快捷预设模特</label>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {presetModelOptions.map((preset) => (
-                    <Button
-                      key={preset.id}
-                      type="button"
-                      variant="outline"
-                      className="h-auto justify-start px-3 py-2 text-left"
-                      onClick={() => replaceDraftAsset(createPresetModelAsset(preset))}
-                    >
-                      <span className="line-clamp-2">{preset.title}</span>
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          <AssetPreviewCard asset={dialogDraft.asset} emptyText="上传后会在这里显示当前节点素材预览。" />
-        </div>
-      )
-    }
-
-    if (binding === "prompt") {
-      return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">提示词</label>
-              <Textarea
-                className="min-h-32"
-                value={dialogDraft.textValue}
-                onChange={(event) => setDialogDraft((current) => ({ ...current, textValue: event.target.value }))}
-                placeholder="描述希望的试衣效果、风格和保真要求。"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">快捷预设</label>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {tryOnPresets.map((preset) => (
-                  <Button
-                    key={preset.id}
-                    type="button"
-                    variant="outline"
-                    className="h-auto justify-start px-3 py-2 text-left"
-                    onClick={() =>
-                      setDialogDraft((current) => ({
-                        ...current,
-                        textValue: preset.prompt,
-                        garmentType: preset.garmentType,
-                        fitPriority: preset.fitPriority,
-                        strength: preset.strength,
-                      }))
-                    }
-                  >
-                    <span className="line-clamp-2">{preset.title}</span>
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">服饰类型</label>
-                <Select
-                  value={dialogDraft.garmentType}
-                  onValueChange={(value) => setDialogDraft((current) => ({ ...current, garmentType: value as GarmentType }))}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="选择服饰类型" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {garmentTypeOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">风格优先级</label>
-                <Select
-                  value={dialogDraft.fitPriority}
-                  onValueChange={(value) => setDialogDraft((current) => ({ ...current, fitPriority: value as FitPriority }))}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="选择优先级" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {fitPriorityOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="space-y-3 rounded-2xl border border-border bg-muted/15 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <label className="text-sm font-medium text-foreground">融合强度</label>
-                <span className="text-sm font-medium text-primary">{dialogDraft.strength}</span>
-              </div>
-              <Slider
-                min={0}
-                max={100}
-                step={1}
-                value={[dialogDraft.strength]}
-                onValueChange={(value) =>
-                  setDialogDraft((current) => ({ ...current, strength: Math.max(0, Math.min(100, value[0] ?? current.strength)) }))
-                }
-              />
-            </div>
-          </div>
-
-          <div className="space-y-3 rounded-2xl border border-border bg-muted/15 p-4">
-            <p className="text-sm font-medium text-foreground">当前参数摘要</p>
-            <InfoRow label="服饰类型" value={garmentTypeLabels[dialogDraft.garmentType]} />
-            <InfoRow label="风格优先级" value={fitPriorityLabels[dialogDraft.fitPriority]} />
-            <InfoRow label="融合强度" value={String(dialogDraft.strength)} />
-            <InfoRow label="提示词" value={dialogDraft.textValue.trim() ? truncateText(dialogDraft.textValue.trim(), 72) : "未填写"} />
-          </div>
-        </div>
-      )
-    }
-
-    if (binding === "custom-text" || binding === "custom-output") {
-      return (
-        <div className="space-y-3">
-          <label className="text-sm font-medium text-foreground">{binding === "custom-output" ? "输出说明" : "文本内容"}</label>
-          <Textarea
-            className="min-h-40"
-            value={dialogDraft.textValue}
-            onChange={(event) => setDialogDraft((current) => ({ ...current, textValue: event.target.value }))}
-            placeholder={binding === "custom-output" ? "说明该输出节点承载的结果或用途。" : "填写扩展文本内容。"}
-          />
-          <p className="text-xs text-muted-foreground">
-            该扩展节点当前先保存本地配置，不参与试衣任务主链路执行，可作为后续能力扩展的占位节点。
-          </p>
-        </div>
-      )
-    }
-
-    if (binding === "engine" || binding === "custom-model-call") {
-      if (catalogState.status === "loading") {
-        return (
-          <div className="flex items-center gap-2 rounded-2xl border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-            <Spinner className="size-4 text-muted-foreground" />
-            正在加载模型列表...
-          </div>
-        )
-      }
-
-      if (catalogState.status === "error") {
-        return (
-          <div className="rounded-2xl border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-            {catalogState.message}
-          </div>
-        )
-      }
-
-      if (catalogState.status === "empty") {
-        return (
-          <div className="rounded-2xl border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-            当前没有可用模型，请先在系统设置中完成配置。
-          </div>
-        )
-      }
-
-      return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">服务商</label>
-              <Select
-                value={dialogDraft.providerKey || undefined}
-                onValueChange={(value) => {
-                  const normalized = normalizeProviderModelSelection(value, "", providerOptions)
-                  setDialogDraft((current) => ({
-                    ...current,
-                    providerKey: normalized.providerKey,
-                    modelKey: normalized.modelKey,
-                  }))
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="选择服务商" />
-                </SelectTrigger>
-                <SelectContent>
-                  {providerOptions.map((option) => (
-                    <SelectItem key={option.providerKey} value={option.providerKey}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">模型</label>
-              <Select
-                value={dialogDraft.modelKey || undefined}
-                onValueChange={(value) => setDialogDraft((current) => ({ ...current, modelKey: value }))}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="选择模型" />
-                </SelectTrigger>
-                <SelectContent>
-                  {dialogModelOptions.map((option) => (
-                    <SelectItem key={option.modelKey} value={option.modelKey}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="space-y-3 rounded-2xl border border-border bg-muted/15 p-4">
-            <p className="text-sm font-medium text-foreground">当前模型说明</p>
-            <InfoRow
-              label="服务商"
-              value={providerOptions.find((item) => item.providerKey === dialogDraft.providerKey)?.label ?? "未选择"}
-            />
-            <InfoRow
-              label="模型"
-              value={dialogModelOptions.find((item) => item.modelKey === dialogDraft.modelKey)?.label ?? "未选择"}
-            />
-            {binding === "custom-model-call" ? (
-              <p className="text-xs leading-5 text-muted-foreground">
-                扩展模型节点当前只保存配置，不参与主链路执行，后续可以继续把它接入真正的多分支流程。
-              </p>
-            ) : null}
-          </div>
-        </div>
-      )
-    }
-
-    if (binding === "output") {
-      return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="space-y-4">
-            <div className="rounded-2xl border border-border bg-muted/15 p-4">
-              <div className="space-y-2">
-                <InfoRow label="当前状态" value={preview.summary} />
-                <InfoRow label="任务编号" value={preview.taskNo ?? "尚未创建任务"} />
-                <InfoRow
-                  label="最后更新"
-                  value={preview.lastGeneratedAt ? new Date(preview.lastGeneratedAt).toLocaleString() : "暂无"}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" onClick={handleGenerate} disabled={isBusy || catalogState.status === "loading"}>
-                <WandSparkles className="size-4" />
-                {isBusy ? "正在执行..." : "重新生成"}
-              </Button>
-              {preview.taskNo ? (
-                <Button type="button" variant="outline" onClick={() => navigate(`/wardrobe/${preview.taskNo}`)}>
-                  打开任务路由
-                </Button>
-              ) : null}
-            </div>
-          </div>
-
-          <AssetPreviewCard
-            asset={preview.resultImageUrl ? { name: "试衣结果", previewUrl: preview.resultImageUrl } : null}
-            emptyText="生成成功后，这里会显示当前任务的试衣结果图。"
-          />
-        </div>
-      )
-    }
-
-    return null
-  }
-
-  const dialogIsEditable =
-    editingNode?.data.binding !== "trigger" &&
-    editingNode?.data.binding !== "output"
+  const interactiveNodes = useMemo(
+    () =>
+      nodes.map((node) => ({
+        ...node,
+        data: {
+          ...node.data,
+          actions: {
+            onSelect: setSelectedNodeId,
+            onEdit: openNodeEditor,
+          },
+        },
+      })),
+    [nodes, openNodeEditor],
+  )
 
   return (
     <div className="space-y-6 pb-8">
@@ -1818,11 +1250,9 @@ export function WardrobeWorkflowPage() {
       </div>
 
       <WorkflowEditor
-        nodes={nodes}
+        nodes={interactiveNodes}
         edges={edges}
         onNodesChange={onNodesChange}
-        onSelectNode={setSelectedNodeId}
-        onNodeDoubleClick={openNodeEditor}
         onResetLayout={handleResetLayout}
         onAddNode={handleAddNode}
         nodeTemplates={workflowNodeTemplates}
@@ -1934,35 +1364,32 @@ export function WardrobeWorkflowPage() {
         <PreviewPanel preview={preview} title="最终试衣输出" sticky={false} fullHeight={false} />
       </div>
 
-      <Dialog open={!!editingNodeId} onOpenChange={(open) => !open && resetEditorState({ revokeUnsavedAsset: true })}>
-        <DialogContent className="w-[min(94vw,1040px)] max-w-[1040px]">
-          <DialogHeader>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline">{editingNode ? getBindingLabel(editingNode.data.binding) : "节点配置"}</Badge>
-              {editingNode ? <Badge variant="secondary">{editingNode.data.isCore ? "核心节点" : "扩展节点"}</Badge> : null}
-            </div>
-            <DialogTitle>{editingNode?.data.title ?? "节点配置"}</DialogTitle>
-            <DialogDescription>{editingNode?.data.description ?? editingNode?.data.summary}</DialogDescription>
-          </DialogHeader>
-
-          {renderDialogBody()}
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => resetEditorState({ revokeUnsavedAsset: true })}>
-              取消
-            </Button>
-            {dialogIsEditable ? (
-              <Button type="button" onClick={handleDialogSave}>
-                保存配置
-              </Button>
-            ) : (
-              <Button type="button" onClick={() => resetEditorState()}>
-                关闭
-              </Button>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <WorkflowNodeConfigDialog
+        open={!!editingNodeId}
+        node={editingNode}
+        definition={editingDefinition}
+        mode={dialogMode}
+        draft={dialogDraft}
+        runtime={{
+          catalogState,
+          providerOptions,
+          preview,
+          isBusy,
+        }}
+        onOpenChange={(open) => {
+          if (!open) {
+            resetEditorState({ revokeUnsavedAsset: true })
+          }
+        }}
+        onSave={handleDialogSave}
+        onGenerate={handleGenerate}
+        onOpenTaskRoute={(taskNo) => navigate(`/wardrobe/${taskNo}`)}
+        onDraftChange={setDialogDraft}
+        onAssetChange={replaceDraftAsset}
+        normalizeProviderModelSelection={(providerKey, modelKey) =>
+          normalizeProviderModelSelection(providerKey, modelKey, providerOptions)
+        }
+      />
     </div>
   )
 }
@@ -1972,43 +1399,6 @@ function StatusItem({ label, value }: { label: string; value: string }) {
     <div className="rounded-2xl border border-border bg-muted/10 p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-sm font-medium text-foreground">{value}</p>
-    </div>
-  )
-}
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="space-y-1">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-sm leading-6 text-foreground">{value}</p>
-    </div>
-  )
-}
-
-function AssetPreviewCard({
-  asset,
-  emptyText,
-}: {
-  asset: Pick<SelectedImageAsset, "name" | "previewUrl"> | null
-  emptyText: string
-}) {
-  return (
-    <div className="overflow-hidden rounded-3xl border border-border bg-muted/15">
-      {asset ? (
-        <>
-          <div className="aspect-[3/4] bg-black/5">
-            <img src={asset.previewUrl} alt={asset.name} className="h-full w-full object-contain" />
-          </div>
-          <div className="border-t border-border px-4 py-3">
-            <p className="text-sm font-medium text-foreground">{asset.name}</p>
-          </div>
-        </>
-      ) : (
-        <div className="flex aspect-[3/4] flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
-          <ImagePlus className="size-10 text-muted-foreground/45" />
-          <p className="leading-6">{emptyText}</p>
-        </div>
-      )}
     </div>
   )
 }
