@@ -75,6 +75,116 @@ CREATE TABLE IF NOT EXISTS `ai_workflow_task` (
   KEY `idx_workflow_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI工作流任务表';
 
+CREATE TABLE IF NOT EXISTS `ai_workflow` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `workflow_no` VARCHAR(32) NOT NULL COMMENT '工作流编号',
+  `user_id` varchar(36) NOT NULL DEFAULT '' COMMENT '用户 UUID',
+  `name` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '工作流名称',
+  `description` VARCHAR(1000) NOT NULL DEFAULT '' COMMENT '工作流描述',
+  `category` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '工作流分类',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'enabled' COMMENT '工作流状态：draft/enabled/disabled',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_workflow_no` (`workflow_no`),
+  KEY `idx_workflow_user_id` (`user_id`),
+  KEY `idx_workflow_category` (`category`),
+  KEY `idx_workflow_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='通用工作流定义表';
+
+CREATE TABLE IF NOT EXISTS `ai_workflow_definition_task` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `workflow_id` BIGINT UNSIGNED NOT NULL COMMENT '工作流ID',
+  `task_key` VARCHAR(64) NOT NULL COMMENT '任务键，对应节点ID',
+  `task_name` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '任务名称',
+  `binding` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '任务绑定标识',
+  `task_type` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '任务类型',
+  `sort_order` INT NOT NULL DEFAULT 0 COMMENT '排序值',
+  `config_json` LONGTEXT DEFAULT NULL COMMENT '可公开配置JSON',
+  `private_config_json` LONGTEXT DEFAULT NULL COMMENT '私有配置JSON',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_workflow_definition_task` (`workflow_id`, `task_key`),
+  KEY `idx_definition_task_sort` (`workflow_id`, `sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='工作流定义任务表';
+
+CREATE TABLE IF NOT EXISTS `ai_workflow_edge` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `workflow_id` BIGINT UNSIGNED NOT NULL COMMENT '工作流ID',
+  `edge_key` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '边标识',
+  `source_task_key` VARCHAR(64) NOT NULL COMMENT '前置任务键',
+  `target_task_key` VARCHAR(64) NOT NULL COMMENT '后置任务键',
+  `sort_order` INT NOT NULL DEFAULT 0 COMMENT '排序值',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_workflow_edge` (`workflow_id`, `edge_key`),
+  KEY `idx_workflow_edge_source` (`workflow_id`, `source_task_key`),
+  KEY `idx_workflow_edge_target` (`workflow_id`, `target_task_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='工作流依赖边表';
+
+CREATE TABLE IF NOT EXISTS `ai_workflow_run` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `run_no` VARCHAR(32) NOT NULL COMMENT '运行编号',
+  `workflow_id` BIGINT UNSIGNED NOT NULL COMMENT '工作流ID',
+  `workflow_no` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '工作流编号',
+  `user_id` varchar(36) NOT NULL DEFAULT '' COMMENT '用户 UUID',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'pending' COMMENT '运行状态：pending/processing/succeeded/failed',
+  `try_on_task_no` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '关联试衣任务编号',
+  `prompt` TEXT NOT NULL COMMENT '运行提示词',
+  `provider_key` VARCHAR(64) NOT NULL DEFAULT 'openai' COMMENT '服务商标识',
+  `model_key` VARCHAR(64) NOT NULL DEFAULT 'v3' COMMENT '模型标识',
+  `garment_type` VARCHAR(32) NOT NULL COMMENT '服装类型',
+  `fit_priority` VARCHAR(32) NOT NULL COMMENT '试衣优先策略',
+  `strength` TINYINT UNSIGNED NOT NULL DEFAULT 70 COMMENT '服装保留强度，范围0-100',
+  `model_image_name` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '模特图文件名',
+  `model_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '模特图地址',
+  `garment_image_name` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '服饰图文件名',
+  `garment_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '服饰图地址',
+  `workflow_snapshot_json` LONGTEXT NOT NULL COMMENT '运行快照JSON',
+  `compiled_plan_json` LONGTEXT NOT NULL COMMENT '执行计划JSON',
+  `is_public` TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '是否公开分享：0否/1是',
+  `finished_at` DATETIME DEFAULT NULL COMMENT '完成时间',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_workflow_run_no` (`run_no`),
+  UNIQUE KEY `uk_workflow_run_try_on_task_no` (`try_on_task_no`),
+  KEY `idx_workflow_run_user_status` (`user_id`, `status`),
+  KEY `idx_workflow_run_workflow_id` (`workflow_id`, `created_at`),
+  KEY `idx_workflow_run_is_public` (`is_public`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='工作流运行表';
+
+CREATE TABLE IF NOT EXISTS `ai_workflow_run_task` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `run_id` BIGINT UNSIGNED NOT NULL COMMENT '运行ID',
+  `workflow_id` BIGINT UNSIGNED NOT NULL COMMENT '工作流ID',
+  `task_key` VARCHAR(64) NOT NULL COMMENT '任务键',
+  `task_name` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '任务名称',
+  `binding` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '任务绑定标识',
+  `task_type` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '任务类型',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'pending' COMMENT '运行任务状态：pending/processing/succeeded/failed',
+  `sort_order` INT NOT NULL DEFAULT 0 COMMENT '排序值',
+  `predecessor_task_keys_json` LONGTEXT DEFAULT NULL COMMENT '前置任务键JSON',
+  `successor_task_keys_json` LONGTEXT DEFAULT NULL COMMENT '后置任务键JSON',
+  `config_json` LONGTEXT DEFAULT NULL COMMENT '可公开配置JSON',
+  `private_config_json` LONGTEXT DEFAULT NULL COMMENT '私有配置JSON',
+  `try_on_task_no` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '关联试衣任务编号',
+  `finished_at` DATETIME DEFAULT NULL COMMENT '完成时间',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_workflow_run_task` (`run_id`, `task_key`),
+  KEY `idx_workflow_run_task_status` (`run_id`, `status`, `sort_order`),
+  KEY `idx_workflow_run_task_workflow_id` (`workflow_id`, `task_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='工作流运行任务表';
+
 CREATE TABLE IF NOT EXISTS `ai_provider` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `provider_key` VARCHAR(64) NOT NULL COMMENT '服务商标识，如 openai',

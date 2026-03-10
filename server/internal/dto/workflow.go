@@ -14,8 +14,23 @@ type WorkflowProviderCatalogOutput struct {
 	List []*TryOnProviderOptionOutput
 }
 
-type WorkflowTaskCreateInput struct {
+type WorkflowDefinitionSaveInput struct {
 	UserUuid             string
+	WorkflowNo           string
+	Name                 string
+	Description          string
+	Category             string
+	WorkflowSnapshotJson string
+	CompiledPlanJson     string
+}
+
+type WorkflowDefinitionSaveOutput struct {
+	WorkflowNo string
+}
+
+type WorkflowRunCreateInput struct {
+	UserUuid             string
+	WorkflowNo           string
 	Prompt               string
 	ProviderKey          string
 	ModelKey             string
@@ -30,29 +45,44 @@ type WorkflowTaskCreateInput struct {
 	CompiledPlanJson     string
 }
 
-type WorkflowTaskCreateOutput struct {
+type WorkflowRunCreateOutput struct {
+	WorkflowNo  string
 	TaskNo      string
 	TryOnTaskNo string
 	Status      string
 }
 
-type WorkflowTaskDetailInput struct {
+type WorkflowRunDetailInput struct {
 	TaskNo   string
 	UserUuid string
 }
 
-type WorkflowPublicTaskDetailInput struct {
+type WorkflowPublicRunDetailInput struct {
 	TaskNo string
 }
 
-type WorkflowTaskAssetOutput struct {
+type WorkflowRunAssetOutput struct {
 	AssetType string
 	FileName  string
 	FileUrl   string
 }
 
-type WorkflowTaskDetailOutput struct {
+type WorkflowRunTaskOutput struct {
+	TaskKey             string
+	DisplayName         string
+	Binding             string
+	TaskType            string
+	Status              string
+	SortOrder           int
+	PredecessorTaskKeys []string
+	SuccessorTaskKeys   []string
+	TryOnTaskNo         string
+}
+
+type WorkflowRunDetailOutput struct {
 	TaskNo               string
+	WorkflowNo           string
+	WorkflowName         string
 	TryOnTaskNo          string
 	Status               string
 	Prompt               string
@@ -75,7 +105,20 @@ type WorkflowTaskDetailOutput struct {
 	UpdatedAt            string
 	QueuePosition        int
 	AheadCount           int
-	Assets               []*WorkflowTaskAssetOutput
+	Assets               []*WorkflowRunAssetOutput
 	WorkflowSnapshotJson string
 	CompiledPlanJson     string
+	RunTasks             []*WorkflowRunTaskOutput
 }
+
+type WorkflowTaskCreateInput = WorkflowRunCreateInput
+
+type WorkflowTaskCreateOutput = WorkflowRunCreateOutput
+
+type WorkflowTaskDetailInput = WorkflowRunDetailInput
+
+type WorkflowPublicTaskDetailInput = WorkflowPublicRunDetailInput
+
+type WorkflowTaskAssetOutput = WorkflowRunAssetOutput
+
+type WorkflowTaskDetailOutput = WorkflowRunDetailOutput
