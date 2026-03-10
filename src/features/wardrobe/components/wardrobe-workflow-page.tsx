@@ -15,13 +15,13 @@ import { useSessionStore } from "@/features/auth/store/session-store"
 import { cn } from "@/lib/utils"
 
 import {
-  createTryOnTask,
-  getTryOnProviderOptions,
-  getTryOnPublicTaskDetail,
-  getTryOnTaskDetail,
-  resolveTryOnFileUrl,
-  uploadTryOnFile,
-} from "@/features/virtual-try-on/api/try-on"
+  createWorkflowTask,
+  getWorkflowProviderOptions,
+  getWorkflowPublicTaskDetail,
+  getWorkflowTaskDetail,
+  resolveWorkflowFileUrl,
+  uploadWorkflowFile,
+} from "@/features/wardrobe/api/workflow"
 import {
   fitPriorityLabels,
   garmentTypeLabels,
@@ -51,8 +51,18 @@ import {
   resolveWorkflowNodeTitle,
   workflowNodeTemplates,
 } from "./workflow-node-registry"
+import {
+  deriveCustomEdgeCounter,
+  deriveCustomNodeCounter,
+  parseWorkflowSnapshot,
+  restorePrimaryAsset,
+  restoreWorkflowEdges,
+  restoreWorkflowNodes,
+  serializeWorkflowSnapshot,
+} from "./workflow-snapshot"
 import type {
   WorkflowDialogDraft,
+  WorkflowCompiledPlanSnapshot,
   WorkflowDialogMode,
   WorkflowExecutionNodeState,
   WorkflowExecutionPhase,
@@ -62,6 +72,7 @@ import type {
   WorkflowNodeConfig,
   WorkflowNodeStatus,
   WorkflowNodeTemplateKind,
+  WorkflowTaskDetail,
 } from "./workflow-types"
 
 const defaultPreset = tryOnPresets[0]
@@ -129,15 +140,15 @@ function createHistoryAsset(name: string, fileUrl: string): SelectedImageAsset |
 
   return {
     name: name || "已上传图片",
-    previewUrl: resolveTryOnFileUrl(fileUrl),
+    previewUrl: resolveWorkflowFileUrl(fileUrl),
     uploadedFileName: name || undefined,
     uploadedFileUrl: fileUrl,
   }
 }
 
-async function resolveSelectedAssetUpload(asset: SelectedImageAsset, assetType: "model" | "garment") {
+async function resolveSelectedAssetUpload(asset: SelectedImageAsset, assetType: "model" | "garment" | "input") {
   if (asset.file) {
-    return uploadTryOnFile(asset.file, assetType)
+    return uploadWorkflowFile(asset.file, assetType)
   }
 
   if (asset.uploadedFileName && asset.uploadedFileUrl) {
@@ -150,7 +161,8 @@ async function resolveSelectedAssetUpload(asset: SelectedImageAsset, assetType: 
 
   const response = await fetch(asset.previewUrl)
   if (!response.ok) {
-    throw new Error(`读取${assetType === "model" ? "预设模特图" : "预设服饰图"}失败，请重新选择后再试`)
+    const assetLabel = assetType === "model" ? "预设模特图" : assetType === "garment" ? "预设服饰图" : "扩展素材"
+    throw new Error(`读取${assetLabel}失败，请重新选择后再试`)
   }
 
   const blob = await response.blob()
@@ -158,7 +170,7 @@ async function resolveSelectedAssetUpload(asset: SelectedImageAsset, assetType: 
     type: blob.type || "image/png",
   })
 
-  return uploadTryOnFile(file, assetType)
+  return uploadWorkflowFile(file, assetType)
 }
 
 function normalizeFormSelection(formState: TryOnFormState, providerOptions: TryOnProviderOption[]) {
@@ -663,30 +675,55 @@ export function WardrobeWorkflowPage() {
     return fallback
   }
 
-  const applyTaskDetailToForm = (detail: TryOnTaskDetail) => {
-    setFormState((current) => {
-      const nextState = {
-        ...current,
-        prompt: detail.prompt,
-        providerKey: detail.providerKey,
-        modelKey: detail.modelKey,
-        garmentType: detail.garmentType,
-        fitPriority: detail.fitPriority,
-        strength: detail.strength,
-      }
+  const applyTaskDetailToForm = (detail: WorkflowTaskDetail) => {
+    const snapshot = parseWorkflowSnapshot(detail.workflowSnapshotJson)
+    const fallbackFormState: TryOnFormState = {
+      prompt: detail.prompt,
+      providerKey: detail.providerKey,
+      modelKey: detail.modelKey,
+      garmentType: detail.garmentType,
+      fitPriority: detail.fitPriority,
+      strength: detail.strength,
+    }
+    const nextFormState = snapshot?.formState ?? fallbackFormState
 
-      return providerOptions.length > 0 ? normalizeFormSelection(nextState, providerOptions) : nextState
-    })
+    setFormState(providerOptions.length > 0 ? normalizeFormSelection(nextFormState, providerOptions) : nextFormState)
+
+    const restoredModelAsset =
+      restorePrimaryAsset(snapshot?.modelAsset, resolveWorkflowFileUrl) ??
+      createHistoryAsset(detail.modelImageName, detail.modelImageUrl)
+    const restoredGarmentAsset =
+      restorePrimaryAsset(snapshot?.garmentAsset, resolveWorkflowFileUrl) ??
+      createHistoryAsset(detail.garmentImageName, detail.garmentImageUrl)
 
     setModelAsset((previous) => {
       revokeAssetPreview(previous)
-      return createHistoryAsset(detail.modelImageName, detail.modelImageUrl)
+      return restoredModelAsset
     })
 
     setGarmentAsset((previous) => {
       revokeAssetPreview(previous)
-      return createHistoryAsset(detail.garmentImageName, detail.garmentImageUrl)
+      return restoredGarmentAsset
     })
+
+    if (!snapshot) {
+      setNodes(layoutWorkflowNodes(createBaseNodes()))
+      setEdges(coreEdgeDefinitions.map((edge) => createWorkflowEdge(edge)))
+      setSelectedNodeId("output")
+      customNodeCounterRef.current = 1
+      customEdgeCounterRef.current = 1
+      return
+    }
+
+    const restoredNodes = restoreWorkflowNodes(snapshot, resolveWorkflowFileUrl)
+    const restoredEdges = restoreWorkflowEdges(snapshot).map((edge) => createWorkflowEdge(edge))
+    const restoredNodeIds = new Set(restoredNodes.map((node) => node.id))
+
+    setNodes(restoredNodes)
+    setEdges(restoredEdges)
+    setSelectedNodeId(snapshot.selectedNodeId && restoredNodeIds.has(snapshot.selectedNodeId) ? snapshot.selectedNodeId : "output")
+    customNodeCounterRef.current = deriveCustomNodeCounter(snapshot)
+    customEdgeCounterRef.current = deriveCustomEdgeCounter(snapshot)
   }
 
   const applyTaskDetailToPreview = (detail: TryOnTaskDetail) => {
@@ -714,7 +751,7 @@ export function WardrobeWorkflowPage() {
       summary,
       lastGeneratedAt: detail.finishedAt || detail.updatedAt || null,
       taskNo: detail.taskNo,
-      resultImageUrl: detail.resultImageUrl ? resolveTryOnFileUrl(detail.resultImageUrl) : null,
+      resultImageUrl: detail.resultImageUrl ? resolveWorkflowFileUrl(detail.resultImageUrl) : null,
       failReason: detail.status === "failed" ? summary : null,
       queuePosition: detail.status === "pending" ? detail.queuePosition : null,
       aheadCount: detail.status === "pending" ? detail.aheadCount : null,
@@ -870,22 +907,22 @@ export function WardrobeWorkflowPage() {
     stopPolling()
 
     try {
-      let detail: TryOnTaskDetail
+      let detail: WorkflowTaskDetail
 
       if (!isLoggedIn || isDisabled) {
-        detail = await getTryOnPublicTaskDetail(taskNo)
+        detail = await getWorkflowPublicTaskDetail(taskNo)
       } else {
         try {
-          detail = await getTryOnTaskDetail(taskNo)
+          detail = await getWorkflowTaskDetail(taskNo)
         } catch (error) {
           const errorMessage = getErrorMessage(error)
 
           if (
             errorMessage.includes("请先登录") ||
             errorMessage.includes("当前账号已被禁用") ||
-            errorMessage.includes("试衣任务不存在")
+            errorMessage.includes("任务不存在")
           ) {
-            detail = await getTryOnPublicTaskDetail(taskNo)
+            detail = await getWorkflowPublicTaskDetail(taskNo)
           } else {
             throw error
           }
@@ -918,7 +955,7 @@ export function WardrobeWorkflowPage() {
 
   async function pollTask(taskNo: string) {
     try {
-      const detail = await getTryOnTaskDetail(taskNo)
+      const detail = await getWorkflowTaskDetail(taskNo)
       applyTaskDetailToPreview(detail)
 
       if (detail.status === "succeeded" || detail.status === "failed") {
@@ -1118,7 +1155,7 @@ export function WardrobeWorkflowPage() {
       setExecutionPhase("uploading-assets")
       setPreview({
         status: "uploading",
-        summary: "正在上传模特图和服饰图，请稍候...",
+        summary: "正在上传流程所需素材，请稍候...",
         lastGeneratedAt: null,
         resultImageUrl: null,
         failReason: null,
@@ -1133,33 +1170,80 @@ export function WardrobeWorkflowPage() {
         throw new Error("历史素材地址缺失，请重新上传模特图和服饰图后再试")
       }
 
-      setModelAsset((current) =>
-        current
-          ? {
-              ...current,
-              uploadedFileName: uploadedModel.fileName,
-              uploadedFileUrl: uploadedModel.fileUrl,
-            }
-          : current,
+      const nextModelAsset: SelectedImageAsset = {
+        ...modelAsset,
+        uploadedFileName: uploadedModel.fileName,
+        uploadedFileUrl: uploadedModel.fileUrl,
+      }
+      const nextGarmentAsset: SelectedImageAsset = {
+        ...garmentAsset,
+        uploadedFileName: uploadedGarment.fileName,
+        uploadedFileUrl: uploadedGarment.fileUrl,
+      }
+
+      setModelAsset(nextModelAsset)
+      setGarmentAsset(nextGarmentAsset)
+
+      let didUpdateNodeAssets = false
+      const nextNodes = await Promise.all(
+        nodesRef.current.map(async (node) => {
+          if (node.data.binding !== "custom-upload") {
+            return node
+          }
+
+          const asset = node.data.config?.asset
+          if (!asset) {
+            return node
+          }
+
+          const uploadedAsset = await resolveSelectedAssetUpload(asset, "input")
+          if (asset.uploadedFileName === uploadedAsset.fileName && asset.uploadedFileUrl === uploadedAsset.fileUrl) {
+            return node
+          }
+
+          didUpdateNodeAssets = true
+          return {
+            ...node,
+            data: {
+              ...node.data,
+              config: mergeWorkflowNodeConfig(node.data.config, {
+                asset: {
+                  ...asset,
+                  uploadedFileName: uploadedAsset.fileName,
+                  uploadedFileUrl: uploadedAsset.fileUrl,
+                },
+              }),
+            },
+          }
+        }),
       )
-      setGarmentAsset((current) =>
-        current
-          ? {
-              ...current,
-              uploadedFileName: uploadedGarment.fileName,
-              uploadedFileUrl: uploadedGarment.fileUrl,
-            }
-          : current,
-      )
+
+      const serializedNodes = didUpdateNodeAssets ? nextNodes : nodesRef.current
+      if (didUpdateNodeAssets) {
+        nodesRef.current = nextNodes
+        setNodes(nextNodes)
+      }
 
       setExecutionPhase("creating-task")
       setPreview({
         status: "queued",
-        summary: "素材上传完成，正在根据当前流程配置创建试衣任务...",
+        summary: "素材上传完成，正在根据当前流程配置创建工作流任务...",
         lastGeneratedAt: null,
       })
 
-      const createdTask = await createTryOnTask({
+      const workflowSnapshot = serializeWorkflowSnapshot({
+        formState,
+        modelAsset: nextModelAsset,
+        garmentAsset: nextGarmentAsset,
+        nodes: serializedNodes,
+        edges: edgesRef.current,
+        selectedNodeId,
+        customNodeCounter: customNodeCounterRef.current,
+        customEdgeCounter: customEdgeCounterRef.current,
+      })
+      const compiledPlanSnapshot: WorkflowCompiledPlanSnapshot = plan
+
+      const createdTask = await createWorkflowTask({
         prompt: coreInputs.prompt,
         providerKey: coreInputs.providerKey,
         modelKey: coreInputs.modelKey,
@@ -1170,6 +1254,8 @@ export function WardrobeWorkflowPage() {
         modelImageUrl: uploadedModel.fileUrl,
         garmentImageName: uploadedGarment.fileName,
         garmentImageUrl: uploadedGarment.fileUrl,
+        workflowSnapshotJson: JSON.stringify(workflowSnapshot),
+        compiledPlanJson: JSON.stringify(compiledPlanSnapshot),
       })
 
       setExecutionPhase("polling")
@@ -1392,7 +1478,7 @@ export function WardrobeWorkflowPage() {
   useEffect(() => {
     let cancelled = false
 
-    void getTryOnProviderOptions()
+    void getWorkflowProviderOptions()
       .then((response) => {
         if (cancelled) {
           return

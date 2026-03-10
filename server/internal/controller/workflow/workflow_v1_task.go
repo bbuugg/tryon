@@ -1,0 +1,161 @@
+package workflow
+
+import (
+	"context"
+	"server/internal/dto"
+
+	v1 "server/api/workflow/v1"
+	"server/internal/service"
+	"server/utility/authctx"
+)
+
+func (c *ControllerV1) UploadFile(ctx context.Context, req *v1.UploadFileReq) (res *v1.UploadFileRes, err error) {
+	out, err := service.Workflow().UploadFile(ctx, dto.WorkflowUploadFileInput{AssetType: req.AssetType})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.UploadFileRes{AssetType: out.AssetType, FileName: out.FileName, FileUrl: out.FileUrl}, nil
+}
+
+func (c *ControllerV1) GetProviderOptions(ctx context.Context, req *v1.GetProviderOptionsReq) (res *v1.GetProviderOptionsRes, err error) {
+	out, err := service.Workflow().GetProviderOptions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &v1.GetProviderOptionsRes{List: buildProviderOptionDTOs(out.List)}, nil
+}
+
+func (c *ControllerV1) CreateTask(ctx context.Context, req *v1.CreateTaskReq) (res *v1.CreateTaskRes, err error) {
+	userUuid := authctx.GetUserUuid(ctx)
+	out, err := service.Workflow().CreateTask(ctx, dto.WorkflowTaskCreateInput{
+		UserUuid:             userUuid,
+		Prompt:               req.Prompt,
+		ProviderKey:          req.ProviderKey,
+		ModelKey:             req.ModelKey,
+		GarmentType:          req.GarmentType,
+		FitPriority:          req.FitPriority,
+		Strength:             req.Strength,
+		ModelImageName:       req.ModelImageName,
+		ModelImageUrl:        req.ModelImageUrl,
+		GarmentImageName:     req.GarmentImageName,
+		GarmentImageUrl:      req.GarmentImageUrl,
+		WorkflowSnapshotJson: req.WorkflowSnapshotJson,
+		CompiledPlanJson:     req.CompiledPlanJson,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.CreateTaskRes{TaskNo: out.TaskNo, Status: out.Status, TryOnTaskNo: out.TryOnTaskNo}, nil
+}
+
+func (c *ControllerV1) GetTaskDetail(ctx context.Context, req *v1.GetTaskDetailReq) (res *v1.GetTaskDetailRes, err error) {
+	userUuid := authctx.GetUserUuid(ctx)
+	out, err := service.Workflow().GetTaskDetail(ctx, dto.WorkflowTaskDetailInput{TaskNo: req.TaskNo, UserUuid: userUuid})
+	if err != nil {
+		return nil, err
+	}
+	return buildTaskDetailRes(out), nil
+}
+
+func (c *ControllerV1) GetPublicTaskDetail(ctx context.Context, req *v1.GetPublicTaskDetailReq) (res *v1.GetPublicTaskDetailRes, err error) {
+	out, err := service.Workflow().GetPublicTaskDetail(ctx, dto.WorkflowPublicTaskDetailInput{TaskNo: req.TaskNo})
+	if err != nil {
+		return nil, err
+	}
+	return buildPublicTaskDetailRes(out), nil
+}
+
+func buildProviderOptionDTOs(items []*dto.TryOnProviderOptionOutput) []*v1.WorkflowProviderOptionDTO {
+	list := make([]*v1.WorkflowProviderOptionDTO, 0, len(items))
+	for _, item := range items {
+		models := make([]*v1.WorkflowModelOptionDTO, 0, len(item.Models))
+		for _, modelItem := range item.Models {
+			models = append(models, &v1.WorkflowModelOptionDTO{
+				ModelKey:    modelItem.ModelKey,
+				Label:       modelItem.Label,
+				Description: modelItem.Description,
+			})
+		}
+		list = append(list, &v1.WorkflowProviderOptionDTO{
+			ProviderKey: item.ProviderKey,
+			Label:       item.Label,
+			Description: item.Description,
+			Models:      models,
+		})
+	}
+	return list
+}
+
+func buildTaskDetailAssets(items []*dto.WorkflowTaskAssetOutput) []*v1.WorkflowAssetDTO {
+	assets := make([]*v1.WorkflowAssetDTO, 0, len(items))
+	for _, item := range items {
+		assets = append(assets, &v1.WorkflowAssetDTO{
+			AssetType: item.AssetType,
+			FileName:  item.FileName,
+			FileUrl:   item.FileUrl,
+		})
+	}
+	return assets
+}
+
+func buildTaskDetailRes(out *dto.WorkflowTaskDetailOutput) *v1.GetTaskDetailRes {
+	return &v1.GetTaskDetailRes{
+		TaskNo:               out.TaskNo,
+		TryOnTaskNo:          out.TryOnTaskNo,
+		Status:               out.Status,
+		Prompt:               out.Prompt,
+		ProviderKey:          out.ProviderKey,
+		ModelKey:             out.ModelKey,
+		GarmentType:          out.GarmentType,
+		FitPriority:          out.FitPriority,
+		Strength:             out.Strength,
+		ModelImageName:       out.ModelImageName,
+		ModelImageUrl:        out.ModelImageUrl,
+		GarmentImageName:     out.GarmentImageName,
+		GarmentImageUrl:      out.GarmentImageUrl,
+		ResultImageName:      out.ResultImageName,
+		ResultImageUrl:       out.ResultImageUrl,
+		ResultSummary:        out.ResultSummary,
+		FailReason:           out.FailReason,
+		IsPublic:             out.IsPublic,
+		FinishedAt:           out.FinishedAt,
+		CreatedAt:            out.CreatedAt,
+		UpdatedAt:            out.UpdatedAt,
+		QueuePosition:        out.QueuePosition,
+		AheadCount:           out.AheadCount,
+		Assets:               buildTaskDetailAssets(out.Assets),
+		WorkflowSnapshotJson: out.WorkflowSnapshotJson,
+		CompiledPlanJson:     out.CompiledPlanJson,
+	}
+}
+
+func buildPublicTaskDetailRes(out *dto.WorkflowTaskDetailOutput) *v1.GetPublicTaskDetailRes {
+	return &v1.GetPublicTaskDetailRes{
+		TaskNo:               out.TaskNo,
+		TryOnTaskNo:          out.TryOnTaskNo,
+		Status:               out.Status,
+		Prompt:               out.Prompt,
+		ProviderKey:          out.ProviderKey,
+		ModelKey:             out.ModelKey,
+		GarmentType:          out.GarmentType,
+		FitPriority:          out.FitPriority,
+		Strength:             out.Strength,
+		ModelImageName:       out.ModelImageName,
+		ModelImageUrl:        out.ModelImageUrl,
+		GarmentImageName:     out.GarmentImageName,
+		GarmentImageUrl:      out.GarmentImageUrl,
+		ResultImageName:      out.ResultImageName,
+		ResultImageUrl:       out.ResultImageUrl,
+		ResultSummary:        out.ResultSummary,
+		FailReason:           out.FailReason,
+		IsPublic:             out.IsPublic,
+		FinishedAt:           out.FinishedAt,
+		CreatedAt:            out.CreatedAt,
+		UpdatedAt:            out.UpdatedAt,
+		QueuePosition:        out.QueuePosition,
+		AheadCount:           out.AheadCount,
+		Assets:               buildTaskDetailAssets(out.Assets),
+		WorkflowSnapshotJson: out.WorkflowSnapshotJson,
+		CompiledPlanJson:     out.CompiledPlanJson,
+	}
+}

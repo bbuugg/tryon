@@ -45,6 +45,36 @@ CREATE TABLE IF NOT EXISTS `ai_try_on_asset` (
   KEY `idx_task_asset_type` (`task_id`, `asset_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI试衣素材表';
 
+CREATE TABLE IF NOT EXISTS `ai_workflow_task` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_no` VARCHAR(32) NOT NULL COMMENT '工作流任务编号',
+  `user_id` varchar(36) NOT NULL DEFAULT '' COMMENT '用户 UUID',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'pending' COMMENT '工作流任务状态：pending/processing/succeeded/failed',
+  `try_on_task_no` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '关联试衣任务编号',
+  `prompt` TEXT NOT NULL COMMENT '工作流主提示词',
+  `provider_key` VARCHAR(64) NOT NULL DEFAULT 'openai' COMMENT '服务商标识',
+  `model_key` VARCHAR(64) NOT NULL DEFAULT 'v3' COMMENT '模型标识',
+  `garment_type` VARCHAR(32) NOT NULL COMMENT '服装类型',
+  `fit_priority` VARCHAR(32) NOT NULL COMMENT '试衣优先策略',
+  `strength` TINYINT UNSIGNED NOT NULL DEFAULT 70 COMMENT '服装保留强度，范围0-100',
+  `model_image_name` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '模特图文件名',
+  `model_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '模特图地址',
+  `garment_image_name` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '服饰图文件名',
+  `garment_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '服饰图地址',
+  `workflow_snapshot_json` LONGTEXT NOT NULL COMMENT '工作流快照JSON',
+  `compiled_plan_json` LONGTEXT NOT NULL COMMENT '执行计划JSON',
+  `is_public` TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '是否公开分享：0否/1是',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_workflow_task_no` (`task_no`),
+  UNIQUE KEY `uk_workflow_try_on_task_no` (`try_on_task_no`),
+  KEY `idx_workflow_user_status` (`user_id`, `status`),
+  KEY `idx_workflow_is_public` (`is_public`),
+  KEY `idx_workflow_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI工作流任务表';
+
 CREATE TABLE IF NOT EXISTS `ai_provider` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `provider_key` VARCHAR(64) NOT NULL COMMENT '服务商标识，如 openai',

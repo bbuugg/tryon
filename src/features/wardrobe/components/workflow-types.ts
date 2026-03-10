@@ -6,7 +6,9 @@ import type {
   PreviewState,
   ProviderCatalogState,
   SelectedImageAsset,
+  TryOnFormState,
   TryOnProviderOption,
+  TryOnTaskDetail,
 } from "@/features/virtual-try-on/types"
 
 export type WorkflowNodeKind = "trigger" | "upload" | "text-input" | "model-call" | "output"
@@ -113,6 +115,61 @@ export type WorkflowExecutionPlan = {
   promptContextNodeIds: string[]
   issues: WorkflowExecutionIssue[]
   coreInputs: WorkflowCoreExecutionInputs | null
+}
+
+export type WorkflowAssetSnapshot = {
+	name: string
+	fileUrl: string
+	sourceFileName?: string
+	uploadedFileName?: string
+	uploadedFileUrl?: string
+}
+
+export type WorkflowNodeConfigSnapshot = Omit<WorkflowNodeConfig, "asset"> & {
+	asset?: WorkflowAssetSnapshot | null
+}
+
+export type WorkflowNodeSnapshot = {
+	id: string
+	type: "step"
+	position: {
+		x: number
+		y: number
+	}
+	data: {
+		binding: WorkflowNodeBinding
+		kind: WorkflowNodeKind
+		isCore?: boolean
+		config?: WorkflowNodeConfigSnapshot
+	}
+}
+
+export type WorkflowEdgeSnapshot = {
+	id: string
+	source: string
+	target: string
+	sourceHandle?: string | null
+	targetHandle?: string | null
+}
+
+export type WorkflowSnapshot = {
+	version: number
+	formState: TryOnFormState
+	modelAsset: WorkflowAssetSnapshot | null
+	garmentAsset: WorkflowAssetSnapshot | null
+	nodes: WorkflowNodeSnapshot[]
+	edges: WorkflowEdgeSnapshot[]
+	selectedNodeId?: string
+	customNodeCounter: number
+	customEdgeCounter: number
+}
+
+export type WorkflowCompiledPlanSnapshot = WorkflowExecutionPlan
+
+export type WorkflowTaskDetail = TryOnTaskDetail & {
+	tryOnTaskNo: string
+	workflowSnapshotJson: string
+	compiledPlanJson: string
 }
 
 export type WorkflowExecutionCompileResult =

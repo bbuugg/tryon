@@ -4,4 +4,5 @@ package logic
 
 import (
 	_ "server/internal/logic/tryon"
+	_ "server/internal/logic/workflow"
 )

@@ -9,6 +9,7 @@ import (
 
 	"server/internal/controller/passport"
 	"server/internal/controller/tryon"
+	"server/internal/controller/workflow"
 	tryonlogic "server/internal/logic/tryon"
 	"server/internal/middleware"
 )
@@ -23,8 +24,11 @@ var (
 			s.SetServerRoot("resource/public")
 			tryonlogic.StartWorker(ctx)
 			s.BindMiddleware("/api/try-on/file/upload", middleware.RequireLogin)
+			s.BindMiddleware("/api/workflow/file/upload", middleware.RequireLogin)
 			s.BindMiddleware("/api/try-on/task/create", middleware.RequireLogin)
+			s.BindMiddleware("/api/workflow/task/create", middleware.RequireLogin)
 			s.BindMiddleware("/api/try-on/task/detail", middleware.RequireLogin)
+			s.BindMiddleware("/api/workflow/task/detail", middleware.RequireLogin)
 			s.BindMiddleware("/api/try-on/task/public/update", middleware.RequireLogin)
 			s.BindMiddleware("/api/try-on/task/list", middleware.RequireLogin)
 			s.BindMiddleware("/api/try-on/provider/manage/list", middleware.RequireRoot)
@@ -44,6 +48,7 @@ var (
 				group.Bind(
 					passport.NewV1(),
 					tryon.NewV1(),
+					workflow.NewV1(),
 				)
 			})
 			s.Run()
