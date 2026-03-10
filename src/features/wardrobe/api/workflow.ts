@@ -20,6 +20,42 @@ type ProviderOptionsResponse = {
 	list: TryOnProviderOption[]
 }
 
+type SaveWorkflowDefinitionPayload = {
+	workflowNo?: string
+	name: string
+	description?: string
+	category?: string
+	workflowSnapshotJson: string
+	compiledPlanJson: string
+}
+
+type SaveWorkflowDefinitionResponse = {
+	workflowNo: string
+}
+
+type CreateWorkflowRunPayload = {
+	workflowNo: string
+	prompt: string
+	providerKey: string
+	modelKey: string
+	garmentType: GarmentType
+	fitPriority: FitPriority
+	strength: number
+	modelImageName: string
+	modelImageUrl: string
+	garmentImageName: string
+	garmentImageUrl: string
+	workflowSnapshotJson: string
+	compiledPlanJson: string
+}
+
+type CreateWorkflowRunResponse = {
+	workflowNo: string
+	taskNo: string
+	status: string
+	tryOnTaskNo: string
+}
+
 type CreateWorkflowTaskPayload = {
 	prompt: string
 	providerKey: string
@@ -80,6 +116,34 @@ export async function uploadWorkflowFile(file: File, assetType: "model" | "garme
 
 export async function getWorkflowProviderOptions() {
 	return request<ProviderOptionsResponse>("/api/workflow/provider/options")
+}
+
+export async function saveWorkflowDefinition(payload: SaveWorkflowDefinitionPayload) {
+	return request<SaveWorkflowDefinitionResponse>("/api/workflow/definition/save", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+		},
+		body: JSON.stringify(payload),
+	})
+}
+
+export async function createWorkflowRun(payload: CreateWorkflowRunPayload) {
+	return request<CreateWorkflowRunResponse>("/api/workflow/run/create", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+		},
+		body: JSON.stringify(payload),
+	})
+}
+
+export async function getWorkflowRunDetail(taskNo: string) {
+	return request<WorkflowTaskDetail>(`/api/workflow/run/detail?taskNo=${encodeURIComponent(taskNo)}`)
+	}
+
+export async function getWorkflowPublicRunDetail(taskNo: string) {
+	return request<WorkflowTaskDetail>(`/api/workflow/run/public/detail?taskNo=${encodeURIComponent(taskNo)}`)
 }
 
 export async function createWorkflowTask(payload: CreateWorkflowTaskPayload) {

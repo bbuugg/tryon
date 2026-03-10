@@ -15,11 +15,12 @@ import { useSessionStore } from "@/features/auth/store/session-store"
 import { cn } from "@/lib/utils"
 
 import {
-  createWorkflowTask,
+  createWorkflowRun,
   getWorkflowProviderOptions,
-  getWorkflowPublicTaskDetail,
-  getWorkflowTaskDetail,
+  getWorkflowPublicRunDetail,
+  getWorkflowRunDetail,
   resolveWorkflowFileUrl,
+  saveWorkflowDefinition,
   uploadWorkflowFile,
 } from "@/features/wardrobe/api/workflow"
 import {
@@ -585,6 +586,7 @@ export function WardrobeWorkflowPage() {
   const customEdgeCounterRef = useRef(1)
   const nodesRef = useRef<WorkflowNode[]>(nodes)
   const edgesRef = useRef<Edge[]>(edges)
+  const workflowNoRef = useRef<string | null>(null)
 
   const providerOptions = useMemo(
     () => (catalogState.status === "ready" ? catalogState.providers : []),
@@ -724,6 +726,10 @@ export function WardrobeWorkflowPage() {
     setSelectedNodeId(snapshot.selectedNodeId && restoredNodeIds.has(snapshot.selectedNodeId) ? snapshot.selectedNodeId : "output")
     customNodeCounterRef.current = deriveCustomNodeCounter(snapshot)
     customEdgeCounterRef.current = deriveCustomEdgeCounter(snapshot)
+
+    if (detail.workflowNo) {
+      workflowNoRef.current = detail.workflowNo
+    }
   }
 
   const applyTaskDetailToPreview = (detail: TryOnTaskDetail) => {
@@ -910,10 +916,10 @@ export function WardrobeWorkflowPage() {
       let detail: WorkflowTaskDetail
 
       if (!isLoggedIn || isDisabled) {
-        detail = await getWorkflowPublicTaskDetail(taskNo)
+        detail = await getWorkflowPublicRunDetail(taskNo)
       } else {
         try {
-          detail = await getWorkflowTaskDetail(taskNo)
+          detail = await getWorkflowRunDetail(taskNo)
         } catch (error) {
           const errorMessage = getErrorMessage(error)
 
@@ -922,7 +928,7 @@ export function WardrobeWorkflowPage() {
             errorMessage.includes("当前账号已被禁用") ||
             errorMessage.includes("任务不存在")
           ) {
-            detail = await getWorkflowPublicTaskDetail(taskNo)
+            detail = await getWorkflowPublicRunDetail(taskNo)
           } else {
             throw error
           }
@@ -955,7 +961,7 @@ export function WardrobeWorkflowPage() {
 
   async function pollTask(taskNo: string) {
     try {
-      const detail = await getWorkflowTaskDetail(taskNo)
+      const detail = await getWorkflowRunDetail(taskNo)
       applyTaskDetailToPreview(detail)
 
       if (detail.status === "succeeded" || detail.status === "failed") {
@@ -1243,7 +1249,20 @@ export function WardrobeWorkflowPage() {
       })
       const compiledPlanSnapshot: WorkflowCompiledPlanSnapshot = plan
 
-      const createdTask = await createWorkflowTask({
+      const workflowSnapshotStr = JSON.stringify(workflowSnapshot)
+      const compiledPlanStr = JSON.stringify(compiledPlanSnapshot)
+
+      const defResult = await saveWorkflowDefinition({
+        workflowNo: workflowNoRef.current ?? undefined,
+        name: "AI 试衣",
+        category: "try-on",
+        workflowSnapshotJson: workflowSnapshotStr,
+        compiledPlanJson: compiledPlanStr,
+      })
+      workflowNoRef.current = defResult.workflowNo
+
+      const createdTask = await createWorkflowRun({
+        workflowNo: defResult.workflowNo,
         prompt: coreInputs.prompt,
         providerKey: coreInputs.providerKey,
         modelKey: coreInputs.modelKey,
@@ -1254,8 +1273,8 @@ export function WardrobeWorkflowPage() {
         modelImageUrl: uploadedModel.fileUrl,
         garmentImageName: uploadedGarment.fileName,
         garmentImageUrl: uploadedGarment.fileUrl,
-        workflowSnapshotJson: JSON.stringify(workflowSnapshot),
-        compiledPlanJson: JSON.stringify(compiledPlanSnapshot),
+        workflowSnapshotJson: workflowSnapshotStr,
+        compiledPlanJson: compiledPlanStr,
       })
 
       setExecutionPhase("polling")

@@ -166,10 +166,25 @@ export type WorkflowSnapshot = {
 
 export type WorkflowCompiledPlanSnapshot = WorkflowExecutionPlan
 
+export type WorkflowRunTaskItem = {
+	taskKey: string
+	displayName: string
+	binding: string
+	taskType: string
+	status: string
+	sortOrder: number
+	predecessorTaskKeys: string[]
+	successorTaskKeys: string[]
+	tryOnTaskNo: string
+}
+
 export type WorkflowTaskDetail = TryOnTaskDetail & {
 	tryOnTaskNo: string
+	workflowNo: string
+	workflowName: string
 	workflowSnapshotJson: string
 	compiledPlanJson: string
+	runTasks: WorkflowRunTaskItem[]
 }
 
 export type WorkflowExecutionCompileResult =
