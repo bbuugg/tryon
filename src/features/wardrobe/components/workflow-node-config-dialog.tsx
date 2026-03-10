@@ -1,4 +1,5 @@
-import { ImagePlus, WandSparkles } from "lucide-react"
+import { useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent } from "react"
+import { ImagePlus, Trash2, WandSparkles } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -10,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -32,6 +32,7 @@ import {
 } from "@/features/virtual-try-on/data/mock"
 import type { SelectedImageAsset } from "@/features/virtual-try-on/types"
 import { cn } from "@/lib/utils"
+import { toast } from "sonner"
 
 import type {
   WorkflowDialogDraft,
@@ -72,6 +73,52 @@ function createPresetModelAsset(preset: (typeof presetModelOptions)[number]): Se
   }
 }
 
+function extractClipboardImageFile(clipboardData: DataTransfer | null) {
+  if (!clipboardData) {
+    return null
+  }
+
+  for (const item of Array.from(clipboardData.items)) {
+    if (item.kind === "file" && item.type.startsWith("image/")) {
+      const file = item.getAsFile()
+
+      if (file) {
+        return file
+      }
+    }
+  }
+
+  for (const file of Array.from(clipboardData.files)) {
+    if (file.type.startsWith("image/")) {
+      return file
+    }
+  }
+
+  return null
+}
+
+function normalizePastedFile(file: File, fileNamePrefix: string) {
+  if (file.name.trim()) {
+    return file
+  }
+
+  const normalizedPrefix = fileNamePrefix.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "upload"
+  const rawExtension = file.type.startsWith("image/") ? file.type.slice("image/".length) : "png"
+  const extension = rawExtension === "jpeg" ? "jpg" : rawExtension || "png"
+
+  return new File([file], `${normalizedPrefix}-${Date.now()}.${extension}`, {
+    type: file.type || "image/png",
+  })
+}
+
+function createSelectedImageAsset(file: File): SelectedImageAsset {
+  return {
+    file,
+    name: file.name,
+    previewUrl: URL.createObjectURL(file),
+  }
+}
+
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="space-y-1">
@@ -99,6 +146,98 @@ function AssetPreviewCard({ asset, emptyText }: { asset: Pick<SelectedImageAsset
           <p className="leading-6">{emptyText}</p>
         </div>
       )}
+    </div>
+  )
+}
+
+type WorkflowAssetUploadFieldProps = {
+  label: string
+  description?: string
+  accept?: string
+  asset: SelectedImageAsset | null
+  onAssetChange: (asset: SelectedImageAsset | null) => void
+}
+
+function WorkflowAssetUploadField({ label, description, accept, asset, onAssetChange }: WorkflowAssetUploadFieldProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const inputRef = useRef<HTMLInputElement | null>(null)
+
+  const openFilePicker = () => {
+    inputRef.current?.click()
+  }
+
+  const handleMouseEnter = () => {
+    containerRef.current?.focus({ preventScroll: true })
+  }
+
+  const handleFileInput = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0] ?? null
+    onAssetChange(file ? createSelectedImageAsset(file) : null)
+    event.currentTarget.value = ""
+  }
+
+  const handlePasteUpload = (event: ClipboardEvent<HTMLDivElement>) => {
+    const file = extractClipboardImageFile(event.clipboardData)
+
+    if (!file) {
+      toast.error("剪贴板中没有可用图片")
+      return
+    }
+
+    event.preventDefault()
+    onAssetChange(createSelectedImageAsset(normalizePastedFile(file, label)))
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault()
+      openFilePicker()
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <label className="text-sm font-medium text-foreground">{label}</label>
+        {asset ? (
+          <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-muted-foreground" onClick={() => onAssetChange(null)}>
+            <Trash2 className="size-4" />
+            清除文件
+          </Button>
+        ) : null}
+      </div>
+
+      <div
+        ref={containerRef}
+        role="button"
+        tabIndex={0}
+        aria-label={`${label}上传区域，鼠标移入后可粘贴图片，点击或按回车可选择文件`}
+        className={cn(
+          "group rounded-2xl border border-dashed border-border/60 bg-muted/20 p-4 text-left transition-colors",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2",
+          "cursor-pointer hover:border-primary/35 hover:bg-primary/5",
+        )}
+        onMouseEnter={handleMouseEnter}
+        onClick={openFilePicker}
+        onPaste={handlePasteUpload}
+        onKeyDown={handleKeyDown}
+      >
+        <input ref={inputRef} type="file" accept={accept} className="hidden" onChange={handleFileInput} />
+
+        <div className="flex items-start gap-3">
+          <div className="rounded-2xl bg-background/90 p-3 shadow-[0_8px_24px_rgba(15,23,42,0.06)] transition-shadow group-hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)]">
+            <ImagePlus className="size-5 text-muted-foreground transition-colors group-hover:text-primary" />
+          </div>
+          <div className="min-w-0 space-y-1">
+            <p className="text-sm font-medium text-foreground">{asset ? "点击、回车或粘贴替换图片" : `点击或粘贴上传${label}`}</p>
+            <p className="text-xs leading-5 text-muted-foreground">
+              {description ? `${description} ` : ""}
+              鼠标移入后支持 Cmd/Ctrl + V 粘贴上传。
+            </p>
+            <p className="truncate text-xs text-muted-foreground/90">{asset ? `当前文件：${asset.name}` : "支持本地选择、剪贴板粘贴，也可以结合下方预设模特快速填充。"}</p>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -158,19 +297,13 @@ export function WorkflowNodeConfigDialog({
 
       case "file-upload":
         return (
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">{field.label}</label>
-            <Input
-              type="file"
-              accept={field.accept}
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0] ?? null
-                onAssetChange(file ? { file, name: file.name, previewUrl: URL.createObjectURL(file) } : null)
-                event.currentTarget.value = ""
-              }}
-            />
-            {field.description ? <p className="text-xs text-muted-foreground">{field.description}</p> : null}
-          </div>
+          <WorkflowAssetUploadField
+            label={field.label}
+            description={field.description}
+            accept={field.accept}
+            asset={draft.asset}
+            onAssetChange={onAssetChange}
+          />
         )
 
       case "preset-models":
