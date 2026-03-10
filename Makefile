@@ -1,5 +1,3 @@
 .PHONY: deploy
 deploy:
-	@set -e; \
-	su www -c 'git pull && cd server && go build -o ./main ./main.go && npm run build' \
-	supervisorctl restart tryon:
+	ssh -p8022 root@62.234.44.80 "cd /data/web/tryon && su www -c 'git checkout . && git pull && npm i && npm run build && cd server && go build -o ./main ./main.go' && supervisorctl restart tryon:"
