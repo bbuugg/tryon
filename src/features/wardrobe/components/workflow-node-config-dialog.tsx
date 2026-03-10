@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -513,6 +514,8 @@ export function WorkflowNodeConfigDialog({
 
   const catalogStateContent = renderCatalogState()
   const editable = definition.dialog.editable
+  const resolvedTitle = draft.displayName.trim() || definition.title
+  const saveLabel = mode === "create" ? "创建节点" : editable ? "保存配置" : "保存名称"
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -523,9 +526,19 @@ export function WorkflowNodeConfigDialog({
             <Badge variant="secondary">{node.data.isCore ? "核心节点" : "扩展节点"}</Badge>
             <Badge variant="secondary">{mode === "create" ? "新增模式" : "编辑模式"}</Badge>
           </div>
-          <DialogTitle>{definition.title}</DialogTitle>
+          <DialogTitle>{resolvedTitle}</DialogTitle>
           <DialogDescription>{definition.description}</DialogDescription>
         </DialogHeader>
+
+        <div className="space-y-2 rounded-2xl border border-border bg-muted/15 p-4">
+          <label className="text-sm font-medium text-foreground">节点名称</label>
+          <Input
+            value={draft.displayName}
+            placeholder={definition.title}
+            onChange={(event) => onDraftChange((current) => ({ ...current, displayName: event.target.value }))}
+          />
+          <p className="text-xs text-muted-foreground">留空时会回退为默认名称「{definition.title}」。</p>
+        </div>
 
         {catalogStateContent ?? (
           <div className="space-y-6">
@@ -541,13 +554,11 @@ export function WorkflowNodeConfigDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            {editable ? "取消" : "关闭"}
+            取消
           </Button>
-          {editable ? (
-            <Button type="button" onClick={onSave}>
-              {mode === "create" ? "创建节点" : "保存配置"}
-            </Button>
-          ) : null}
+          <Button type="button" onClick={onSave}>
+            {saveLabel}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

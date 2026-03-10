@@ -1,4 +1,4 @@
-import { Background, BackgroundVariant, Controls, MiniMap, ReactFlow, type Edge, type OnNodesChange } from "@xyflow/react"
+import { Background, BackgroundVariant, Controls, MiniMap, ReactFlow, type Connection, type Edge, type EdgeChange, type OnNodesChange } from "@xyflow/react"
 import { Bot, FileImage, PlayCircle, Plus, RotateCcw, Type } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -22,6 +22,9 @@ type WorkflowEditorProps = {
   nodes: WorkflowNode[]
   edges: Edge[]
   onNodesChange: OnNodesChange<WorkflowNode>
+  onEdgesChange: (changes: EdgeChange<Edge>[]) => void
+  onConnect: (connection: Connection) => void
+  onReconnect: (oldEdge: Edge, newConnection: Connection) => void
   onResetLayout: () => void
   onAddNode: (kind: WorkflowNodeTemplateKind) => void
   nodeTemplates: WorkflowNodeTemplate[]
@@ -38,6 +41,9 @@ export function WorkflowEditor({
   nodes,
   edges,
   onNodesChange,
+  onEdgesChange,
+  onConnect,
+  onReconnect,
   onResetLayout,
   onAddNode,
   nodeTemplates,
@@ -89,11 +95,14 @@ export function WorkflowEditor({
             nodes={nodes}
             edges={edges}
             onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onConnect={onConnect}
+            onReconnect={onReconnect}
             fitView
             fitViewOptions={{ padding: 0.16 }}
             nodeTypes={workflowNodeTypes}
-            nodesConnectable={false}
-            deleteKeyCode={null}
+            nodesConnectable
+            edgesReconnectable
             proOptions={{ hideAttribution: true }}
             defaultEdgeOptions={{ animated: true, type: "smoothstep" }}
           >

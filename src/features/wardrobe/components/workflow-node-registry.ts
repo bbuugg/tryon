@@ -13,6 +13,11 @@ function cloneNodeConfig(config?: WorkflowNodeConfig): WorkflowNodeConfig | unde
   return config ? { ...config } : undefined
 }
 
+export function resolveWorkflowNodeTitle(binding: WorkflowNodeBinding, config?: WorkflowNodeConfig) {
+  const displayName = config?.displayName?.trim()
+  return displayName || workflowNodeDefinitions[binding].title
+}
+
 const coreNodePositions: Record<string, { x: number; y: number }> = {
   trigger: { x: 40, y: 170 },
   "model-asset": { x: 300, y: 40 },
@@ -40,6 +45,11 @@ const workflowNodeDefinitions = {
     hint: "流程入口",
     description: "流程从这里开始，下游核心节点用于完成试衣主链路。",
     isCore: true,
+    graph: {
+      role: "entry",
+      inputs: [],
+      outputs: [{ id: "flow", label: "流程触发", produces: ["control"] }],
+    },
     dialog: {
       editable: false,
       sections: [
@@ -65,6 +75,11 @@ const workflowNodeDefinitions = {
     hint: "核心输入",
     description: "双击上传模特图，也可以直接选择项目内置的预设模特图。",
     isCore: true,
+    graph: {
+      role: "processing",
+      inputs: [{ id: "upstream", label: "上游触发", accepts: ["control"] }],
+      outputs: [{ id: "image", label: "模特图素材", produces: ["image"] }],
+    },
     dialog: {
       editable: true,
       sections: [
@@ -108,6 +123,11 @@ const workflowNodeDefinitions = {
     hint: "核心输入",
     description: "双击上传服饰图，作为本次试衣任务的服装素材。",
     isCore: true,
+    graph: {
+      role: "processing",
+      inputs: [{ id: "upstream", label: "上游触发", accepts: ["control"] }],
+      outputs: [{ id: "image", label: "服饰图素材", produces: ["image"] }],
+    },
     dialog: {
       editable: true,
       sections: [
@@ -146,6 +166,21 @@ const workflowNodeDefinitions = {
     hint: "核心配置",
     description: "选择 AI 服务商与模型，决定本次试衣任务的执行引擎。",
     isCore: true,
+    graph: {
+      role: "processing",
+      inputs: [
+        {
+          id: "images",
+          label: "图像素材",
+          description: "通常需要接入模特图与服饰图两类图像输入。",
+          accepts: ["image"],
+          required: true,
+          multiple: true,
+          minConnections: 2,
+        },
+      ],
+      outputs: [{ id: "model-config", label: "模型配置", produces: ["model-config"] }],
+    },
     dialog: {
       editable: true,
       sections: [
@@ -198,6 +233,25 @@ const workflowNodeDefinitions = {
     hint: "核心配置",
     description: "填写提示词并配置服饰类型、风格优先级和融合强度。",
     isCore: true,
+    graph: {
+      role: "processing",
+      inputs: [
+        {
+          id: "model-config",
+          label: "模型配置",
+          accepts: ["model-config"],
+          required: true,
+          minConnections: 1,
+        },
+        {
+          id: "text-context",
+          label: "补充文本",
+          accepts: ["text"],
+          multiple: true,
+        },
+      ],
+      outputs: [{ id: "render-request", label: "渲染请求", produces: ["render-request", "text"] }],
+    },
     dialog: {
       editable: true,
       sections: [
@@ -274,6 +328,21 @@ const workflowNodeDefinitions = {
     hint: "最终结果",
     description: "展示试衣执行状态、任务编号和最终结果图。",
     isCore: true,
+    graph: {
+      role: "terminal",
+      inputs: [
+        {
+          id: "result-input",
+          label: "结果输入",
+          description: "通常来自提示词/请求节点或后续真正执行引擎的结果输出。",
+          accepts: ["render-request", "render-result", "text", "image"],
+          required: true,
+          multiple: true,
+          minConnections: 1,
+        },
+      ],
+      outputs: [],
+    },
     dialog: {
       editable: false,
       sections: [
@@ -307,6 +376,11 @@ const workflowNodeDefinitions = {
     hint: "扩展节点",
     description: "保存一张额外素材图，当前仅作为扩展节点展示与配置。",
     isCore: false,
+    graph: {
+      role: "processing",
+      inputs: [{ id: "upstream", label: "上游输入", accepts: ["any"], multiple: true }],
+      outputs: [{ id: "image", label: "扩展图像", produces: ["image"] }],
+    },
     template: {
       kind: "upload",
       label: "上传节点",
@@ -351,6 +425,11 @@ const workflowNodeDefinitions = {
     hint: "扩展节点",
     description: "保存一段扩展文本，适合备注、风格补充或后续流程扩展。",
     isCore: false,
+    graph: {
+      role: "processing",
+      inputs: [{ id: "context", label: "上游上下文", accepts: ["any"], multiple: true }],
+      outputs: [{ id: "text", label: "文本输出", produces: ["text"] }],
+    },
     template: {
       kind: "text-input",
       label: "文本输入节点",
@@ -386,6 +465,11 @@ const workflowNodeDefinitions = {
     hint: "扩展节点",
     description: "保存一组独立模型配置，当前不参与试衣主链路执行。",
     isCore: false,
+    graph: {
+      role: "processing",
+      inputs: [{ id: "context", label: "上游上下文", accepts: ["any"], multiple: true }],
+      outputs: [{ id: "model-config", label: "扩展模型配置", produces: ["model-config"] }],
+    },
     template: {
       kind: "model-call",
       label: "模型调用节点",
@@ -445,6 +529,11 @@ const workflowNodeDefinitions = {
     hint: "扩展节点",
     description: "保存额外输出说明，适合作为后续流程终点或扩展结果槽位。",
     isCore: false,
+    graph: {
+      role: "terminal",
+      inputs: [{ id: "result", label: "结果输入", accepts: ["any"], multiple: true }],
+      outputs: [],
+    },
     template: {
       kind: "output",
       label: "输出节点",
@@ -501,20 +590,23 @@ export function getTemplateBinding(kind: WorkflowNodeTemplateKind): WorkflowNode
 export function createBaseNodes(): WorkflowNode[] {
   return coreNodeBindings.map((binding) => {
     const definition = getWorkflowNodeDefinition(binding)
+    const config = cloneNodeConfig(definition.defaultConfig)
+
     return {
       id: binding,
       type: "step",
+      deletable: false,
       position: coreNodePositions[binding] ?? { x: 0, y: 0 },
       data: {
         kind: definition.kind,
         binding,
-        title: definition.title,
+        title: resolveWorkflowNodeTitle(binding, config),
         summary: definition.description,
         hint: definition.hint,
         status: "idle",
         description: definition.description,
         isCore: definition.isCore,
-        config: cloneNodeConfig(definition.defaultConfig),
+        config,
       },
     }
   })
@@ -550,21 +642,23 @@ export function layoutWorkflowNodes(nodes: WorkflowNode[]) {
 export function createCustomNode(id: string, kind: WorkflowNodeTemplateKind, customIndex: number): WorkflowNode {
   const binding = getTemplateBinding(kind)
   const definition = getWorkflowNodeDefinition(binding)
+  const config = cloneNodeConfig(definition.defaultConfig)
 
   return {
     id,
     type: "step",
+    deletable: false,
     position: getCustomNodePosition(customIndex),
     data: {
       kind: definition.kind,
       binding,
-      title: definition.title,
+      title: resolveWorkflowNodeTitle(binding, config),
       summary: definition.description,
       hint: definition.hint,
       status: "idle",
       description: definition.description,
       isCore: definition.isCore,
-      config: cloneNodeConfig(definition.defaultConfig),
+      config,
     },
   }
 }
