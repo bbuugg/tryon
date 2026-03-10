@@ -15,7 +15,7 @@ type Users struct {
 	Name       string      `json:"name"       orm:"name"        description:"用户姓名"`                 // 用户姓名
 	Email      string      `json:"email"      orm:"email"       description:"邮箱"`                   // 邮箱
 	Avatar     string      `json:"avatar"     orm:"avatar"      description:"头像地址"`                 // 头像地址
-	IsDisabled uint        `json:"isDisabled" orm:"is_disabled" description:"是否禁用：0否/1是"`           // 是否禁用：0否/1是
+	IsDisabled uint        `json:"isDisabled" orm:"is_disabled" description:""`                     //
 	CreatedAt  *gtime.Time `json:"createdAt"  orm:"created_at"  description:"创建时间"`                 // 创建时间
 	UpdatedAt  *gtime.Time `json:"updatedAt"  orm:"updated_at"  description:"更新时间"`                 // 更新时间
 	DeletedAt  *gtime.Time `json:"deletedAt"  orm:"deleted_at"  description:"删除时间"`                 // 删除时间

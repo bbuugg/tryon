@@ -23,7 +23,7 @@ type AiTryOnTaskDao struct {
 type AiTryOnTaskColumns struct {
 	Id               string // 主键ID
 	TaskNo           string // 任务编号
-	UserId           string // 用户ID
+	UserId           string // 用户 UUID
 	Status           string // 任务状态：pending/processing/succeeded/failed
 	Prompt           string // 试衣提示词
 	ProviderKey      string // 服务商标识
@@ -33,8 +33,8 @@ type AiTryOnTaskColumns struct {
 	Strength         string // 服装保留强度，范围0-100
 	ModelImageName   string // 模特图文件名
 	ModelImageUrl    string // 模特图地址
-	GarmentImageName string // 服装图文件名
-	GarmentImageUrl  string // 服装图地址
+	GarmentImageName string // 服饰图文件名
+	GarmentImageUrl  string // 服饰图地址
 	ResultImageName  string // 结果图文件名
 	ResultImageUrl   string // 结果图地址
 	ResultSummary    string // 结果摘要

@@ -15,7 +15,7 @@ type WalletLedger struct {
 	Id            any         // 主键ID
 	OrderNo       any         // 流水单号
 	UserId        any         // 用户 UUID
-	ChangeType    any         // 变动类型：register_bonus/task_deduct
+	ChangeType    any         // 变动类型：register_bonus/task_deduct/task_refund
 	Direction     any         // 方向：credit 收入 / debit 支出
 	Amount        any         // 变动金额（绝对值）
 	BalanceBefore any         // 变动前余额

@@ -17,7 +17,7 @@ type Users struct {
 	Name       any         // 用户姓名
 	Email      any         // 邮箱
 	Avatar     any         // 头像地址
-	IsDisabled any         // 是否禁用：0否/1是
+	IsDisabled any         //
 	CreatedAt  *gtime.Time // 创建时间
 	UpdatedAt  *gtime.Time // 更新时间
 	DeletedAt  *gtime.Time // 删除时间

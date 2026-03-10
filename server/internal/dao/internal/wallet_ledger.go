@@ -24,7 +24,7 @@ type WalletLedgerColumns struct {
 	Id            string // 主键ID
 	OrderNo       string // 流水单号
 	UserId        string // 用户 UUID
-	ChangeType    string // 变动类型：register_bonus/task_deduct
+	ChangeType    string // 变动类型：register_bonus/task_deduct/task_refund
 	Direction     string // 方向：credit 收入 / debit 支出
 	Amount        string // 变动金额（绝对值）
 	BalanceBefore string // 变动前余额

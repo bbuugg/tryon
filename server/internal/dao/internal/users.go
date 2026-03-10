@@ -26,7 +26,7 @@ type UsersColumns struct {
 	Name       string // 用户姓名
 	Email      string // 邮箱
 	Avatar     string // 头像地址
-	IsDisabled string // 是否禁用：0否/1是
+	IsDisabled string //
 	CreatedAt  string // 创建时间
 	UpdatedAt  string // 更新时间
 	DeletedAt  string // 删除时间
