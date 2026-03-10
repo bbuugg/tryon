@@ -2,7 +2,9 @@ package workflow
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -142,7 +144,7 @@ func (s *sWorkflow) SaveDefinition(ctx context.Context, in dto.WorkflowDefinitio
 	now := gtime.Now()
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		workflow, innerErr := getWorkflowByNoForUserTx(ctx, tx, workflowNo, in.UserUuid)
-		if innerErr != nil {
+		if innerErr != nil && !errors.Is(innerErr, sql.ErrNoRows) {
 			return innerErr
 		}
 		workflowCols := dao.AiWorkflow.Columns()
