@@ -137,6 +137,7 @@ func processGenerateMessage(ctx context.Context, message dto.TryOnGenerateMessag
 
 	result, err := provider.Adapter.Generate(ctx, &task, provider.Provider, modelItem)
 	if err != nil {
+		tryAutoDisableTryOnModel(ctx, modelItem, err)
 		return wrapTryOnTaskError(err, task.TaskNo)
 	}
 

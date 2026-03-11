@@ -94,7 +94,7 @@ func TestNewAliyunQwenTryOnError_InvalidImageFormat(t *testing.T) {
 		Message:   "image format error",
 		RequestID: "req-123",
 	})
-	if err.UserMessage != "图片格式不正确，请上传 JPG、JPEG 或 PNG 格式的图片后重试。" {
+	if err.UserMessage != "图片格式错误。" {
 		t.Fatalf("unexpected user message: %q", err.UserMessage)
 	}
 	if resolveTryOnFailReason(err) != err.UserMessage {
@@ -105,18 +105,33 @@ func TestNewAliyunQwenTryOnError_InvalidImageFormat(t *testing.T) {
 	}
 }
 
-func TestResolveAliyunQwenUserMessage_ByHTTPStatus(t *testing.T) {
-	if got := resolveAliyunQwenUserMessage(&aliyunQwenErrorInfo{HTTPStatusCode: 429}); got != "当前试衣请求较多，请稍后再试。" {
-		t.Fatalf("resolveAliyunQwenUserMessage(429) = %q", got)
-	}
-	if got := resolveAliyunQwenUserMessage(&aliyunQwenErrorInfo{HTTPStatusCode: 503}); got != "阿里千问试衣服务暂时不可用，请稍后重试。" {
-		t.Fatalf("resolveAliyunQwenUserMessage(503) = %q", got)
+func TestResolveAliyunQwenUserMessage_ByCodeAndMessage(t *testing.T) {
+	got := resolveAliyunQwenUserMessage(&aliyunQwenErrorInfo{
+		Code:    "429-Throttling.AllocationQuota",
+		Message: "Free allocated quota exceeded.",
+	})
+	if got != "免费额度已到期或耗尽，且该模型暂不支持按量计费。" {
+		t.Fatalf("resolveAliyunQwenUserMessage() = %q", got)
 	}
 }
 
 func TestResolveAliyunQwenUserMessage_ByMessage(t *testing.T) {
-	got := resolveAliyunQwenUserMessage(&aliyunQwenErrorInfo{Message: "download image failed: connection refused"})
-	if got != "图片地址无效或无法访问，请重新上传图片后重试。" {
+	got := resolveAliyunQwenUserMessage(&aliyunQwenErrorInfo{Message: "download image failed"})
+	if got != "图片不能下载。" {
 		t.Fatalf("resolveAliyunQwenUserMessage() = %q", got)
+	}
+}
+
+func TestResolveAliyunQwenUserMessage_ByCode(t *testing.T) {
+	got := resolveAliyunQwenUserMessage(&aliyunQwenErrorInfo{Code: "500-SystemError"})
+	if got != "系统错误。" {
+		t.Fatalf("resolveAliyunQwenUserMessage() = %q", got)
+	}
+}
+
+func TestResolveAliyunQwenUserMessage_Fallback(t *testing.T) {
+	got := resolveAliyunQwenUserMessage(&aliyunQwenErrorInfo{Message: "download image failed: connection refused"})
+	if got != defaultAliyunQwenUserMessage {
+		t.Fatalf("resolveAliyunQwenUserMessage() = %q, want %q", got, defaultAliyunQwenUserMessage)
 	}
 }
