@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-import { LogIn, LogOut, Menu, Settings2, Sparkles, UserRound } from "lucide-react";
+import groupQrImage from "@/assets/images/group.jpg";
+import { LogIn, LogOut, Menu, QrCode, Settings2, Sparkles, UserRound } from "lucide-react";
 import { Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router";
 
 import {
@@ -23,6 +24,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -32,7 +38,7 @@ import {
 } from "@/components/ui/sheet";
 import { AgreementConsentDialog } from "@/features/virtual-try-on/components/agreement-consent-dialog";
 import { TryOnSidebar } from "@/features/virtual-try-on/components/try-on-sidebar";
-import { Toaster } from "@/components/ui/sonner"
+import { Toaster } from "@/components/ui/sonner";
 
 type AppSidebarContentProps = {
   isSessionLoading: boolean;
@@ -197,6 +203,38 @@ export function AppShellLayout() {
               </div>
 
               <div className="flex items-center gap-2 md:gap-3">
+                <HoverCard openDelay={80} closeDelay={120}>
+                  <HoverCardTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="shrink-0 rounded-xl border border-border/60 bg-background/80 shadow-sm hover:bg-muted/70"
+                      aria-label="查看微信二维码"
+                    >
+                      <QrCode className="size-4" />
+                    </Button>
+                  </HoverCardTrigger>
+                  <HoverCardContent
+                    align="end"
+                    className="w-[220px] rounded-2xl p-3"
+                  >
+                    <div className="space-y-3">
+                      <div className="overflow-hidden rounded-lg border border-border/40 bg-white p-1 shadow-sm">
+                        <img
+                          src={groupQrImage}
+                          alt="微信二维码"
+                          className="h-44 w-full rounded-md object-contain"
+                        />
+                      </div>
+                      <div className="space-y-1 text-center">
+                        <p className="text-sm font-medium text-foreground">扫码加入群聊</p>
+                        <p className="text-xs text-muted-foreground">欢迎进群交流试衣、功能与合作</p>
+                      </div>
+                    </div>
+                  </HoverCardContent>
+                </HoverCard>
+
                 {isSessionLoading ? (
                   <Button
                     type="button"

@@ -731,7 +731,7 @@ func validateCreateInput(ctx context.Context, in dto.TryOnTaskCreateInput) error
 
 func isValidGarmentType(value string) bool {
 	switch value {
-	case "tops", "outerwear", "dress", "bottoms", "accessories":
+	case "tops", "outerwear", "dress", "bottoms", "accessories", "full_body":
 		return true
 	default:
 		return false

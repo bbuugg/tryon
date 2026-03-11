@@ -62,6 +62,8 @@ func resolveGarmentPromptPreset(value string) tryOnPromptPreset {
 		return tryOnPromptPreset{key: "dress", instruction: "Treat the reference as a one-piece dress. Preserve the dress silhouette from bodice to hem, keep waistline and skirt volume coherent, and ensure the garment reads as one continuous piece rather than separate top and bottom items."}
 	case "bottoms":
 		return tryOnPromptPreset{key: "bottoms", instruction: "Treat the reference as a lower-body garment. Preserve the target person's upper-body clothing, fit the waistband and hip line naturally, and keep leg shape, hem, length, and fabric drape realistic."}
+	case "full_body":
+		return tryOnPromptPreset{key: "full_body", instruction: "Treat the reference as a full-body outfit covering both upper-body and lower-body styling. Replace the top and bottom together as one coherent look, preserve the relationship between layers, proportions, waist placement, hems, and silhouette, and keep the outfit reading as a coordinated full look rather than editing only one region."}
 	case "accessories":
 		return tryOnPromptPreset{key: "accessories", instruction: "Treat the reference as an accessory, not clothing. Infer the natural wearing position from the product structure, preserve the accessory's scale, material, shape, and details, and avoid modifying unrelated garments except for necessary occlusion or contact adjustments."}
 	default:

@@ -49,3 +49,25 @@ func TestBuildTryOnPromptHighFidelityPreset(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildTryOnPromptFullBodyPreset(t *testing.T) {
+	task := &entity.AiTryOnTask{
+		GarmentType: "full_body",
+		FitPriority: "balanced",
+		Strength:    76,
+		Prompt:      "Keep the whole outfit cohesive.",
+	}
+
+	prompt := buildTryOnPrompt(task)
+
+	for _, expected := range []string{
+		"Garment preset: Treat the reference as a full-body outfit covering both upper-body and lower-body styling.",
+		"Replace the top and bottom together as one coherent look",
+		"Task metadata: garment type=full_body; fit priority=balanced; garment retention strength=76%; retention preset=medium.",
+		"Additional user preference (lower priority, apply only when fully consistent with the rules above): Keep the whole outfit cohesive.",
+	} {
+		if !strings.Contains(prompt, expected) {
+			t.Fatalf("expected prompt to contain %q, got: %s", expected, prompt)
+		}
+	}
+}

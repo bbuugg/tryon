@@ -7,7 +7,7 @@ export type FeatureNavItem = {
   status: "active" | "planned"
 }
 
-export type GarmentType = "tops" | "outerwear" | "dress" | "bottoms" | "accessories"
+export type GarmentType = "tops" | "outerwear" | "dress" | "bottoms" | "accessories" | "full_body"
 
 export type FitPriority = "fidelity" | "balanced" | "stylized"
 

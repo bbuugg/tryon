@@ -43,6 +43,7 @@ export const garmentTypeOptions: Array<{ value: GarmentType; label: string }> =
     { value: "outerwear", label: "外套" },
     { value: "dress", label: "连衣裙" },
     { value: "bottoms", label: "下装" },
+    { value: "full_body", label: "全身穿搭" },
     { value: "accessories", label: "饰品" },
   ];
 
@@ -58,6 +59,7 @@ export const garmentTypeLabels: Record<GarmentType, string> = {
   outerwear: "外套",
   dress: "连衣裙",
   bottoms: "下装",
+  full_body: "全身穿搭",
   accessories: "饰品",
 };
 
@@ -91,6 +93,14 @@ export const tryOnPresets: TryOnPreset[] = [
     garmentType: "dress",
     fitPriority: "stylized",
     strength: 74,
+  },
+  {
+    id: "full-look",
+    title: "整套穿搭",
+    prompt: "保持人物主体稳定，让上下装作为完整穿搭一起替换，突出整体廓形、层次和比例关系。",
+    garmentType: "full_body",
+    fitPriority: "balanced",
+    strength: 76,
   },
   {
     id: "accessory-styling",
