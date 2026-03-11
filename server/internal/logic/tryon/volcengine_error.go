@@ -9,25 +9,126 @@ import (
 	arkmodel "github.com/volcengine/volcengine-go-sdk/service/arkruntime/model"
 )
 
-const defaultVolcengineUserMessage = "试衣生成失败，请稍后重试。若多次失败，可能是模型额度不足或图片格式不正确。"
+const defaultVolcengineUserMessage = "生成失败，请稍后重试。"
+
+type volcengineErrorMessageVariant struct {
+	MessagePrefix string
+	UserMessage   string
+}
 
 // https://www.volcengine.com/docs/82379/1299023?lang=zh
 var volcengineUserErrorMessages = map[string]string{
-	"InvalidParameter.UnsupportedImageFormat": "图片格式不支持，请上传 JPG、JPEG 或 PNG 格式的图片后重试。",
-	"InvalidParameter.InvalidImageUrl":        "图片地址无效，请重新上传图片后重试。",
-	"InvalidParameter.InvalidImage":           "图片内容无效，请确认图片未损坏且格式正确后重试。",
-	"InvalidParameter.InvalidImageSize":       "图片尺寸不符合要求，请上传清晰的人像图和服饰图后重试。",
-	"InvalidParameter.ImageTooLarge":          "图片过大，请压缩后重试。",
-	"InvalidParameter.ImageTooSmall":          "图片过小，请上传更清晰的图片后重试。",
-	"Unauthorized":                            "试衣服务鉴权失败，请联系管理员检查火山引擎配置。",
-	"AuthenticationError":                     "试衣服务鉴权失败，请联系管理员检查火山引擎配置。",
-	"InvalidAuthentication":                   "试衣服务鉴权失败，请联系管理员检查火山引擎配置。",
-	"QuotaExceeded":                           "模型额度不足，请稍后重试或联系管理员充值额度。",
-	"InsufficientBalance":                     "模型额度不足，请稍后重试或联系管理员充值额度。",
-	"AccountBalanceInsufficient":              "模型额度不足，请稍后重试或联系管理员充值额度。",
-	"TooManyRequests":                         "当前试衣请求较多，请稍后再试。",
-	"RateLimitExceeded":                       "当前试衣请求较多，请稍后再试。",
-	"RequestTimeout":                          "试衣生成超时，请稍后重试。",
+	"MissingParameter":                                      "请求缺少必要参数，请查阅 API 文档。",
+	"InvalidParameter":                                      "请求包含非法参数，请查阅 API 文档。",
+	"InvalidEndpoint.ClosedEndpoint":                        "推理接入点处于已被关闭或暂时不可用，请稍后重试，或联系推理接入点管理员。",
+	"SensitiveContentDetected":                              "输入文本可能包含敏感信息，请您使用其他 prompt。",
+	"SensitiveContentDetected.SevereViolation":              "输入文本可能包含严重违规相关信息，请您使用其他 prompt。",
+	"SensitiveContentDetected.Violence":                     "输入文本可能包含激进行为相关信息，请您使用其他 prompt。",
+	"InputTextSensitiveContentDetected":                     "输入文本可能包含敏感信息，请您更换后重试。",
+	"InputImageSensitiveContentDetected":                    "输入图像可能包含敏感信息，请您更换后重试。",
+	"InputVideoSensitiveContentDetected":                    "输入视频可能包含敏感信息，请您更换后重试。",
+	"InputAudioSensitiveContentDetected":                    "输入音频可能包含敏感信息，请您更换后重试。",
+	"OutputTextSensitiveContentDetected":                    "生成的文字可能包含敏感信息，请您更换输入内容后重试。",
+	"OutputImageSensitiveContentDetected":                   "生成的图像可能包含敏感信息，请您更换输入内容后重试。",
+	"OutputVideoSensitiveContentDetected":                   "生成的视频可能包含敏感信息，请您更换输入内容后重试。",
+	"OutputAudioSensitiveContentDetected":                   "生成的音频可能包含敏感信息，请您更换输入内容后重试。",
+	"InputTextSensitiveContentDetected.PolicyViolation":     "输入文本可能违反平台规定，请您更换后重试。",
+	"InputImageSensitiveContentDetected.PolicyViolation":    "输入图片可能违反平台规定，请您更换后重试。",
+	"InputVideoSensitiveContentDetected.PolicyViolation":    "输入视频可能违反平台规定，请您更换后重试。",
+	"InputAudioSensitiveContentDetected.PolicyViolation":    "输入音频可能违反平台规定，请您更换后重试。",
+	"InputImageSensitiveContentDetected.PrivacyInformation": "输入图片可能包含真人，请您更换后重试。",
+	"InputVideoSensitiveContentDetected.PrivacyInformation": "输入视频可能包含真人，请您更换后重试。",
+	"InputTextRiskDetection":                                "火山引擎风险识别产品检测到输入文本可能包含敏感信息，请您更换后重试。",
+	"InputImageRiskDetection":                               "火山引擎风险识别产品检测到输入图片可能包含敏感信息，请您更换后重试。",
+	"OutputTextRiskDetection":                               "火山引擎风险识别产品检测到输出文本可能包含敏感信息，请您更换后重试。",
+	"OutputImageRiskDetection":                              "火山引擎风险识别产品检测到输出图片可能包含敏感信息，请您更换后重试。",
+	"ContentSecurityDetectionError":                         "火山引擎风险识别产品请求失败。",
+	"InvalidParameter.{{Parameter}}":                        "请求参数值不合法。请检查参数值的正确性后重试。",
+	"MissingParameter.{{Parameter}}":                        "缺少必要的请求参数。请确认请求参数后重试。",
+	"Duplicate.Tags.Key":                                    "对象的标签存在重复 Key。",
+	"InvalidArgumentError":                                  "请求中的 messages 列表里，有消息体缺少 role 字段。",
+	"InvalidArgumentError.InvalidImageDetail":               "image_url 中的 detail 参数值无效，只接受 auto、high、low。",
+	"InvalidArgumentError.InvalidPixelLimit":                "用户自定义的图片像素限制无效，请检查 min_pixels、max_pixels 后重试。",
+	"InvalidImageURL.EmptyURL":                              "传入的图片 URL 为空。",
+	"InvalidImageURL.InvalidFormat":                         "无法解析或处理图片，可能是 Base64 格式不正确、图片数据损坏或格式不支持。",
+	"OutofContextError":                                     "当请求中包含图片时，文本和图片编码后的总 token 数超过了模型上下文长度限制。",
+	"InvalidSubscription":                                   "Coding Plan 套餐未订阅或已过期。",
+	"AuthenticationError":                                   "请求携带的 API Key 或 AK/SK 校验未通过，请您重新检查设置的鉴权凭证，或者查看 API 调用文档来排查问题。",
+	"InvalidAccountStatus":                                  "当前使用的账号异常。",
+	"OperationDenied.ConflictedValidationSet":               "无法同时上传验证集和设置训练集取样为验证集百分比，不支持该操作。",
+	"OperationDenied.PermissionDenied":                      "您没有权限访问基础模型的配置，不支持该操作。",
+	"OperationDenied.UnsupportedCustomizationType":          "模型不支持该训练方法，不支持该操作。",
+	"OperationDenied.CustomizationNotSupported":             "基础模型的版本不支持该训练方法，不支持该操作。",
+	"OperationDenied.ServiceNotOpen":                        "模型服务不可用，不支持该操作。请前往火山方舟控制台激活模型服务，或提交工单联系我们。",
+	"OperationDenied.ServiceOverdue":                        "您的账单已逾期，不支持该操作。请前往火山费用中心充值。",
+	"AccountOverdueError":                                   "当前账号欠费（余额<0），如需继续调用，请前往火山引擎费用中心进行充值，详细操作参见充值操作指引。",
+	"AccessDenied":                                          "没有访问该资源的权限，请检查权限设置，或联系管理员添加白名单。",
+	"OperationDenied.UnsupportedPhase":                      "操作失败，操作目标在特殊状态，请检查目标是否存在或者被锁定等特殊状态中。",
+	"OperationDenied.FileQuotaExceeded":                     "当前账号已耗尽文件存储额度，如需继续使用，请删除历史文件。",
+	"InvalidEndpointOrModel.NotFound":                       "模型或者推理接入点不存在或者您无权访问它。",
+	"ModelNotOpen":                                          "当前账号暂未开通对应模型服务，请前往火山方舟控制台开通管理页开通对应模型服务。",
+	"NotFound.{{Parameter}}":                                "指定资源找不到。请确认参数后重试。",
+	"InvalidEndpointOrModel.ModelIDAccessDisabled":          "未能找到指定的模型 ID。你的账号不允许使用模型 ID 来调用模型，请确认账号权限或者使用有权限的推理接入点 ID 来调用模型服务。",
+	"UnsupportedModel":                                      "当前模型不支持 Coding Plan。",
+	"RateLimitExceeded.EndpointRPMExceeded":                 "请求所关联的推理接入点已超过 RPM（Requests Per Minute）限制，请稍后重试。",
+	"RateLimitExceeded.EndpointTPMExceeded":                 "请求所关联的推理接入点已超过 TPM（Tokens Per Minute）限制，请稍后重试。",
+	"ModelAccountRpmRateLimitExceeded":                      "请求已超过账户模型 RPM（Requests Per Minute）限制，请稍后重试，或者联系平台技术同学进行解决。",
+	"ModelAccountTpmRateLimitExceeded":                      "请求已超过账户模型 TPM（Tokens Per Minute）限制，请稍后重试，或者联系平台技术同学进行解决。",
+	"APIAccountRpmRateLimitExceeded":                        "当前账号该接口的 RPM（Requests Per Minute）限制已超出，请稍后重试。",
+	"ModelAccountIpmRateLimitExceeded":                      "请求已超过账户模型 IPM（Images Per Minute）限制，请稍后重试，或者联系平台技术同学进行解决。",
+	"ServerOverloaded":                                      "服务资源紧张，请您稍后重试。",
+	"RequestBurstTooFast":                                   "请求量激增触发系统保护，请放缓流量提升速度，逐步增加请求量后再尝试。",
+	"SetLimitExceeded":                                      "当前账号对对应模型已达到设置的推理限额值，如需继续调用，请前往火山方舟控制台开通管理页修改限额值或关闭安心体验模式。",
+	"InflightBatchsizeExceeded":                             "您已经达到当前充值金额下的最大并发数限制，您可以充值解锁更大并发额度或降低并发数。",
+	"AccountRateLimitExceeded":                              "请求超出 RPM / TPM 限制。",
+	"InternalServiceError":                                  "内部系统异常，请您稍后重试。",
+}
+
+var volcengineUserErrorMessageVariants = map[string][]volcengineErrorMessageVariant{
+	"InvalidParameter": {
+		{
+			MessagePrefix: "The parameter `instructions` specified in the request are not valid: caching is not supported for instructions.",
+			UserMessage:   "Responses API 中，当配置过 instructions 字段信息，后续轮次无法配置 Caching 字段。",
+		},
+	},
+	"InvalidArgumentError.UnknownRole": {
+		{
+			MessagePrefix: "Unknow the role of message:",
+			UserMessage:   "消息体中的 role 值不被支持，如 user_。",
+		},
+		{
+			MessagePrefix: "The Inference role not found:",
+			UserMessage:   "指定的 inference_role 未在配置中定义。",
+		},
+	},
+	"OperationDenied.InvalidState": {
+		{
+			MessagePrefix: "The specified context is in invalid state:",
+			UserMessage:   "请求所关联的 Context ID 处于非空闲状态，不可调用。",
+		},
+		{
+			MessagePrefix: "Operation is denied because the specified context is in invalid state:",
+			UserMessage:   "请求的缓存信息状态是不可用状态。请查看缓存信息是否正在被更新中。",
+		},
+		{
+			MessagePrefix: "The specified file is in invalid state:",
+			UserMessage:   "请求所关联的 File ID 处于非可用状态，不可调用。",
+		},
+	},
+	"QuotaExceeded": {
+		{
+			MessagePrefix: "Your account ",
+			UserMessage:   "当前账号对对应模型的免费试用额度已消耗完毕，如需继续调用，请前往火山方舟控制台开通管理页开通对应模型服务。",
+		},
+		{
+			MessagePrefix: "The request has exceeded the quota.",
+			UserMessage:   "当前账号处于排队中状态的任务数已超过限制，请稍后重试。",
+		},
+		{
+			MessagePrefix: "You have exceeded the 5-hour/weekly/monthly usage quota.",
+			UserMessage:   "使用的额度超出 5 小时 / 周 / 月限额。",
+		},
+	},
 }
 
 type tryOnTaskError struct {
@@ -85,7 +186,7 @@ func (e *tryOnUserFacingError) Error() string {
 	if len(parts) == 0 {
 		return e.UserMessage
 	}
-	return fmt.Sprintf("try-on failed (%s)", strings.Join(parts, ", "))
+	return fmt.Sprintf("generate failed (%s)", strings.Join(parts, ", "))
 }
 
 func (e *tryOnUserFacingError) Unwrap() error {
@@ -284,29 +385,18 @@ func resolveVolcengineUserMessage(info *volcengineErrorInfo) string {
 		return defaultVolcengineUserMessage
 	}
 	code := strings.TrimSpace(info.Code)
+	rawMessage := strings.TrimSpace(info.Message)
+	if variants, ok := volcengineUserErrorMessageVariants[code]; ok {
+		for _, variant := range variants {
+			if rawMessage == variant.MessagePrefix || strings.HasPrefix(rawMessage, variant.MessagePrefix) {
+				return variant.UserMessage
+			}
+		}
+	}
 	if message, ok := volcengineUserErrorMessages[code]; ok {
 		return message
 	}
-	codeLower := strings.ToLower(code)
-	rawMessageLower := strings.ToLower(strings.TrimSpace(info.Message))
-	paramLower := strings.ToLower(strings.TrimSpace(info.Param))
-
-	switch {
-	case strings.Contains(codeLower, "unsupportedimageformat"):
-		return "图片格式不支持，请上传 JPG、JPEG 或 PNG 格式的图片后重试。"
-	case strings.Contains(codeLower, "image") && (strings.Contains(codeLower, "invalid") || strings.Contains(rawMessageLower, "invalid base64 image") || strings.Contains(rawMessageLower, "image_url") || strings.Contains(paramLower, "image")):
-		return "图片内容或地址无效，请重新上传清晰的 JPG、JPEG 或 PNG 图片后重试。"
-	case strings.Contains(codeLower, "quota") || strings.Contains(codeLower, "balance") || strings.Contains(codeLower, "insufficient") || strings.Contains(rawMessageLower, "quota") || strings.Contains(rawMessageLower, "balance"):
-		return "模型额度不足，请稍后重试或联系管理员充值额度。"
-	case strings.Contains(codeLower, "unauthorized") || strings.Contains(codeLower, "authentication") || strings.Contains(codeLower, "auth") || strings.Contains(codeLower, "api_key") || info.HTTPStatusCode == 401 || info.HTTPStatusCode == 403:
-		return "试衣服务鉴权失败，请联系管理员检查火山引擎配置。"
-	case strings.Contains(codeLower, "rate") || strings.Contains(codeLower, "throttle") || strings.Contains(codeLower, "too_many") || strings.Contains(codeLower, "toomanyrequests") || info.HTTPStatusCode == 429:
-		return "当前试衣请求较多，请稍后再试。"
-	case strings.Contains(codeLower, "timeout") || strings.Contains(rawMessageLower, "timeout"):
-		return "试衣生成超时，请稍后重试。"
-	default:
-		return defaultVolcengineUserMessage
-	}
+	return defaultVolcengineUserMessage
 }
 
 func errorString(err error) string {

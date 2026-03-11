@@ -191,8 +191,8 @@ func logVolcengineGenerateFailure(ctx context.Context, task *entity.AiTryOnTask,
 
 	var userErr *tryOnUserFacingError
 	if gerror.As(err, &userErr) {
-		g.Log().Errorf(ctx, "volcengine try-on generate failed, taskNo=%s, providerKey=%s, modelKey=%s, code=%s, requestId=%s, message=%s, userMessage=%s, err=%v", taskNo, providerKey, modelKey, userErr.Code, userErr.RequestID, userErr.RawMessage, userErr.UserMessage, userErr.Cause)
+		g.Log().Errorf(ctx, "volcengine generate failed, taskNo=%s, providerKey=%s, modelKey=%s, code=%s, requestId=%s, message=%s, userMessage=%s, err=%v", taskNo, providerKey, modelKey, userErr.Code, userErr.RequestID, userErr.RawMessage, userErr.UserMessage, userErr.Cause)
 		return
 	}
-	g.Log().Errorf(ctx, "volcengine try-on generate failed, taskNo=%s, providerKey=%s, modelKey=%s, err=%v", taskNo, providerKey, modelKey, err)
+	g.Log().Errorf(ctx, "volcengine generate failed, taskNo=%s, providerKey=%s, modelKey=%s, err=%v", taskNo, providerKey, modelKey, err)
 }
