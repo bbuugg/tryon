@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router"
 import { toast } from "sonner"
 
 import { createPassportLoginUrl } from "@/app/navigation"
+import { PhotoPreview } from "@/components/photo-preview"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -438,7 +439,11 @@ export function MePage() {
                   <div key={task.taskNo} className="grid gap-4 rounded-2xl border border-border/60 bg-background/80 p-4 md:grid-cols-[132px_minmax(0,1fr)_auto] md:items-center">
                     <div className="flex h-28 items-center justify-center overflow-hidden rounded-2xl bg-muted/45">
                       {previewUrl ? (
-                        <img src={previewUrl} alt={task.prompt || task.taskNo} className="h-full w-full object-contain" />
+                        <PhotoPreview src={previewUrl}>
+                          <button type="button" className="block h-full w-full cursor-zoom-in" aria-label="预览作品封面大图">
+                            <img src={previewUrl} alt={task.prompt || task.taskNo} className="h-full w-full object-contain" />
+                          </button>
+                        </PhotoPreview>
                       ) : (
                         <PackageOpen className="size-6 text-muted-foreground" />
                       )}

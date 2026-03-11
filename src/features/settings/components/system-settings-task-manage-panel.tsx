@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { Ban, LoaderCircle, RefreshCw, Trash2, UserRound } from "lucide-react"
 import { toast } from "sonner"
 
+import { PhotoPreview } from "@/components/photo-preview"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -51,13 +52,23 @@ function getTaskStatusClass(status: TryOnTaskStatus) {
 }
 
 function TaskImageCard({ title, src, alt }: { title: string; src?: string; alt: string }) {
+  const previewUrl = src ? resolveTryOnFileUrl(src) : ""
+
   return (
     <div className="overflow-hidden rounded-2xl border border-border/60 bg-muted/25">
       <div className="flex items-center justify-between border-b border-border/60 px-3 py-2 text-xs text-muted-foreground">
         <span>{title}</span>
       </div>
       <div className="aspect-[4/5] bg-background/80">
-        {src ? <img src={resolveTryOnFileUrl(src)} alt={alt} className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center px-4 text-center text-xs text-muted-foreground">暂无图片</div>}
+        {previewUrl ? (
+          <PhotoPreview src={previewUrl}>
+            <button type="button" className="block h-full w-full cursor-zoom-in" aria-label={`预览${title}`}>
+              <img src={previewUrl} alt={alt} className="h-full w-full object-contain" />
+            </button>
+          </PhotoPreview>
+        ) : (
+          <div className="flex h-full items-center justify-center px-4 text-center text-xs text-muted-foreground">暂无图片</div>
+        )}
       </div>
     </div>
   )
