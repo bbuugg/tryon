@@ -19,21 +19,22 @@ export function resolveWorkflowNodeTitle(binding: WorkflowNodeBinding, config?: 
 }
 
 const coreNodePositions: Record<string, { x: number; y: number }> = {
-  trigger: { x: 40, y: 170 },
-  "model-asset": { x: 300, y: 40 },
-  "garment-asset": { x: 300, y: 300 },
-  engine: { x: 620, y: 170 },
-  prompt: { x: 930, y: 170 },
-  output: { x: 1240, y: 170 },
+  trigger: { x: 40, y: 220 },
+  "model-asset": { x: 320, y: 40 },
+  prompt: { x: 320, y: 220 },
+  "garment-asset": { x: 320, y: 400 },
+  engine: { x: 680, y: 220 },
+  output: { x: 1040, y: 220 },
 }
 
 export const coreEdgeDefinitions: Edge[] = [
   { id: "edge-trigger-model", source: "trigger", target: "model-asset" },
+  { id: "edge-trigger-prompt", source: "trigger", target: "prompt" },
   { id: "edge-trigger-garment", source: "trigger", target: "garment-asset" },
   { id: "edge-model-engine", source: "model-asset", target: "engine" },
+  { id: "edge-prompt-engine", source: "prompt", target: "engine" },
   { id: "edge-garment-engine", source: "garment-asset", target: "engine" },
-  { id: "edge-engine-prompt", source: "engine", target: "prompt" },
-  { id: "edge-prompt-output", source: "prompt", target: "output" },
+  { id: "edge-engine-output", source: "engine", target: "output" },
 ]
 
 const workflowNodeDefinitions = {
@@ -178,8 +179,16 @@ const workflowNodeDefinitions = {
           multiple: true,
           minConnections: 2,
         },
+        {
+          id: "prompt",
+          label: "文本参数",
+          description: "接入核心提示词与补充文本，作为当前模型执行输入。",
+          accepts: ["text"],
+          required: true,
+          minConnections: 1,
+        },
       ],
-      outputs: [{ id: "model-config", label: "模型配置", produces: ["model-config"] }],
+      outputs: [{ id: "render-request", label: "模型执行请求", produces: ["model-config", "render-request"] }],
     },
     dialog: {
       editable: true,
@@ -237,20 +246,13 @@ const workflowNodeDefinitions = {
       role: "processing",
       inputs: [
         {
-          id: "model-config",
-          label: "模型配置",
-          accepts: ["model-config"],
-          required: true,
-          minConnections: 1,
-        },
-        {
           id: "text-context",
           label: "补充文本",
           accepts: ["text"],
           multiple: true,
         },
       ],
-      outputs: [{ id: "render-request", label: "渲染请求", produces: ["render-request", "text"] }],
+      outputs: [{ id: "prompt-text", label: "文本参数输出", produces: ["text"] }],
     },
     dialog: {
       editable: true,
@@ -334,8 +336,8 @@ const workflowNodeDefinitions = {
         {
           id: "result-input",
           label: "结果输入",
-          description: "通常来自提示词/请求节点或后续真正执行引擎的结果输出。",
-          accepts: ["render-request", "render-result", "text", "image"],
+          description: "通常来自模型调用节点，表示当前执行请求或最终生成结果。",
+          accepts: ["render-request", "render-result"],
           required: true,
           multiple: true,
           minConnections: 1,
@@ -463,12 +465,28 @@ const workflowNodeDefinitions = {
     title: "扩展模型节点",
     shortLabel: "扩展模型调用",
     hint: "扩展节点",
-    description: "保存一组独立模型配置，当前不参与试衣主链路执行。",
+    description: "保存一组独立模型配置，可作为额外模型执行节点接入当前流程。",
     isCore: false,
     graph: {
       role: "processing",
-      inputs: [{ id: "context", label: "上游上下文", accepts: ["any"], multiple: true }],
-      outputs: [{ id: "model-config", label: "扩展模型配置", produces: ["model-config"] }],
+      inputs: [
+        {
+          id: "images",
+          label: "图像素材",
+          accepts: ["image"],
+          required: true,
+          multiple: true,
+          minConnections: 2,
+        },
+        {
+          id: "prompt",
+          label: "文本参数",
+          accepts: ["text"],
+          required: true,
+          minConnections: 1,
+        },
+      ],
+      outputs: [{ id: "render-request", label: "扩展模型执行请求", produces: ["model-config", "render-request"] }],
     },
     template: {
       kind: "model-call",

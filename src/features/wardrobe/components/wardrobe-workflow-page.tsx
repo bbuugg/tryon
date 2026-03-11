@@ -1,5 +1,6 @@
 import { addEdge, applyEdgeChanges, applyNodeChanges, reconnectEdge, type Connection, type Edge, type EdgeChange, type OnNodesChange } from "@xyflow/react"
 import {
+  Copy,
   Sparkles,
   WandSparkles,
 } from "lucide-react"
@@ -38,6 +39,7 @@ import type {
 import { WorkflowEditor } from "./workflow-editor"
 import { compileWorkflowExecutionPlan } from "./workflow-execution"
 import { getWorkflowConnectionIssue, validateWorkflowGraph } from "./workflow-graph"
+import { buildLangGraphCompatibleJson } from "./workflow-langgraph"
 import { WorkflowNodeConfigDialog } from "./workflow-node-config-dialog"
 import {
   coreEdgeDefinitions,
@@ -894,6 +896,41 @@ export function WardrobeWorkflowPage() {
     })
   }
 
+  const buildWorkflowSnapshot = useCallback((overrides?: {
+    formState?: TryOnFormState
+    modelAsset?: SelectedImageAsset | null
+    garmentAsset?: SelectedImageAsset | null
+    nodes?: WorkflowNode[]
+    edges?: Edge[]
+    selectedNodeId?: string
+  }) => {
+    return serializeWorkflowSnapshot({
+      formState: overrides?.formState ?? formState,
+      modelAsset: overrides?.modelAsset ?? modelAsset,
+      garmentAsset: overrides?.garmentAsset ?? garmentAsset,
+      nodes: overrides?.nodes ?? nodes,
+      edges: overrides?.edges ?? edges,
+      selectedNodeId: overrides?.selectedNodeId ?? selectedNodeId,
+      customNodeCounter: customNodeCounterRef.current,
+      customEdgeCounter: customEdgeCounterRef.current,
+    })
+  }, [edges, formState, garmentAsset, modelAsset, nodes, selectedNodeId])
+
+  const handleCopyLangGraphJson = useCallback(async () => {
+    try {
+      const payload = buildLangGraphCompatibleJson({
+        snapshot: buildWorkflowSnapshot(),
+        compiledPlan: executionPlan,
+        validation: graphValidation,
+      })
+
+      await navigator.clipboard.writeText(JSON.stringify(payload, null, 2))
+      toast.success("LangGraph JSON 已复制")
+    } catch {
+      toast.error("复制 LangGraph JSON 失败，请稍后重试。")
+    }
+  }, [buildWorkflowSnapshot, executionPlan, graphValidation])
+
   async function loadTaskDetailByTaskNo(taskNo: string, fallbackMessage: string, options?: { showErrorToast?: boolean }) {
     stopPolling()
 
@@ -1222,15 +1259,11 @@ export function WardrobeWorkflowPage() {
         lastGeneratedAt: null,
       })
 
-      const workflowSnapshot = serializeWorkflowSnapshot({
-        formState,
+      const workflowSnapshot = buildWorkflowSnapshot({
         modelAsset: nextModelAsset,
         garmentAsset: nextGarmentAsset,
         nodes: serializedNodes,
         edges: edgesRef.current,
-        selectedNodeId,
-        customNodeCounter: customNodeCounterRef.current,
-        customEdgeCounter: customEdgeCounterRef.current,
       })
       const compiledPlanSnapshot: WorkflowCompiledPlanSnapshot = plan
 
@@ -1368,7 +1401,7 @@ export function WardrobeWorkflowPage() {
   const handleAddNode = (kind: WorkflowNodeTemplateKind) => {
     const nodeId = `custom-${kind}-${customNodeCounterRef.current++}`
     const selectedNode = nodes.find((item) => item.id === selectedNodeId)
-    const defaultSourceId = kind === "output" ? "prompt" : "trigger"
+    const defaultSourceId = kind === "output" ? "engine" : "trigger"
     const sourceId = selectedNode && selectedNode.data.kind !== "output" ? selectedNode.id : defaultSourceId
     const customIndex = nodes.filter((node) => !node.data.isCore).length
     const newNode = createCustomNode(nodeId, kind, customIndex)
@@ -1605,6 +1638,10 @@ export function WardrobeWorkflowPage() {
           <Button type="button" variant="outline" onClick={() => selectedNode && openNodeEditor(selectedNode.id)} disabled={!selectedNode}>
             <Sparkles className="size-4" />
             配置当前节点
+          </Button>
+          <Button type="button" variant="outline" onClick={() => void handleCopyLangGraphJson()}>
+            <Copy className="size-4" />
+            复制 LangGraph JSON
           </Button>
           <Button type="button" onClick={handleGenerate} disabled={isBusy || catalogState.status === "loading"}>
             <WandSparkles className="size-4" />

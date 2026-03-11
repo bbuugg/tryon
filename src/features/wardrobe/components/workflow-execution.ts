@@ -129,7 +129,7 @@ export function compileWorkflowExecutionPlan(nodes: WorkflowNode[], edges: Edge[
   const issues: WorkflowExecutionIssue[] = []
 
   if (!reachableFromEntry.has("prompt") || !reachesOutput.has("prompt")) {
-    issues.push(createExecutionIssue("当前执行路径缺少可达的提示词节点，请确保「文本参数」已接入最终输出。", "prompt"))
+    issues.push(createExecutionIssue("当前执行路径缺少可达的提示词节点，请确保「文本参数」已接入某个模型节点，并继续连到最终输出。", "prompt"))
   }
 
   if (!reachableFromEntry.has("output")) {
@@ -144,12 +144,18 @@ export function compileWorkflowExecutionPlan(nodes: WorkflowNode[], edges: Edge[
     issues.push(createExecutionIssue("当前执行流程未纳入服饰图节点，请确保「上传服饰图」仍与流程入口连通。", "garment-asset"))
   }
 
-  const modelConfigSourceIds = getCompatibleSourceNodeIds("prompt", ["model-config"], incoming, nodesById).filter((nodeId) => activePathNodeIds.includes(nodeId))
+  const modelConfigSourceIds = getCompatibleSourceNodeIds("output", ["render-request"], incoming, nodesById)
+    .filter((nodeId) => activePathNodeIds.includes(nodeId))
+    .filter((nodeId) => {
+      const binding = nodesById.get(nodeId)?.data.binding
+      return binding === "engine" || binding === "custom-model-call"
+    })
+
   if (modelConfigSourceIds.length === 0) {
-    issues.push(createExecutionIssue("提示词节点缺少当前执行模型来源，请将「模型调用」或「扩展模型节点」接入提示词节点。", "prompt"))
+    issues.push(createExecutionIssue("最终输出节点缺少当前执行模型来源，请将「模型调用」或「扩展模型节点」接入最终输出。", "output"))
   }
   if (modelConfigSourceIds.length > 1) {
-    issues.push(createExecutionIssue("提示词节点存在多个模型配置来源。A 阶段暂只支持单一模型来源执行。", "prompt"))
+    issues.push(createExecutionIssue("最终输出节点存在多个模型执行来源。A 阶段暂只支持单一模型来源执行。", "output"))
   }
 
   const promptContextNodeIds = getCompatibleSourceNodeIds("prompt", ["text"], incoming, nodesById).filter((nodeId) => activePathNodeIds.includes(nodeId))
@@ -176,9 +182,24 @@ export function compileWorkflowExecutionPlan(nodes: WorkflowNode[], edges: Edge[
     if (!engineImageSources.includes("model-asset") || !engineImageSources.includes("garment-asset")) {
       issues.push(createExecutionIssue("当前执行使用核心模型节点时，仍需将模特图和服饰图都接入「模型调用」节点。", "engine"))
     }
+
+    const enginePromptSources = getCompatibleSourceNodeIds("engine", ["text"], incoming, nodesById)
+    if (!enginePromptSources.includes("prompt")) {
+      issues.push(createExecutionIssue("当前执行使用核心模型节点时，需要将「文本参数」节点接入「模型调用」节点。", "engine"))
+    }
   } else if (modelConfigNode?.data.binding === "custom-model-call") {
     providerKey = trimText(modelConfigNode.data.config?.providerKey)
     modelKey = trimText(modelConfigNode.data.config?.modelKey)
+
+    const customModelImageSources = getCompatibleSourceNodeIds(modelConfigNode.id, ["image"], incoming, nodesById)
+    if (!customModelImageSources.includes("model-asset") || !customModelImageSources.includes("garment-asset")) {
+      issues.push(createExecutionIssue("当前执行使用扩展模型节点时，仍需将模特图和服饰图都接入该模型节点。", modelConfigNode.id))
+    }
+
+    const customModelPromptSources = getCompatibleSourceNodeIds(modelConfigNode.id, ["text"], incoming, nodesById)
+    if (!customModelPromptSources.includes("prompt")) {
+      issues.push(createExecutionIssue("当前执行使用扩展模型节点时，需要将「文本参数」节点接入该模型节点。", modelConfigNode.id))
+    }
   } else if (modelConfigNodeId) {
     issues.push(createExecutionIssue("当前模型来源节点类型暂不支持执行，请改用核心模型节点或扩展模型节点。", modelConfigNodeId))
   }
