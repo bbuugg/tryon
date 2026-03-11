@@ -8,6 +8,7 @@ import (
 
 const defaultAliyunQwenUserMessage = "试衣生成失败，请稍后重试。若多次失败，可能是模型额度不足或图片格式不正确。"
 
+// https://bailian.console.aliyun.com/cn-beijing/?spm=5176.29619931.J_SEsSjsNv72yRuRFS2VknO.2.74cd10d7tR4oCb&tab=api#/api/?type=model&url=2712216
 var aliyunQwenUserErrorMessages = map[string]string{
 	"400-Arrearage":                    "模型额度不足，请稍后重试或联系管理员充值额度。",
 	"400-DataInspectionFailed":         "上传的图片未通过内容安全校验，请更换图片后重试。",

@@ -11,6 +11,7 @@ import (
 
 const defaultVolcengineUserMessage = "试衣生成失败，请稍后重试。若多次失败，可能是模型额度不足或图片格式不正确。"
 
+// https://www.volcengine.com/docs/82379/1299023?lang=zh
 var volcengineUserErrorMessages = map[string]string{
 	"InvalidParameter.UnsupportedImageFormat": "图片格式不支持，请上传 JPG、JPEG 或 PNG 格式的图片后重试。",
 	"InvalidParameter.InvalidImageUrl":        "图片地址无效，请重新上传图片后重试。",
