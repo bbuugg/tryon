@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import groupQrImage from "@/assets/images/group.jpg";
 import { LogIn, LogOut, Menu, QrCode, Settings2, Sparkles, UserRound } from "lucide-react";
@@ -10,6 +10,12 @@ import {
   getAppNavItemByPath,
 } from "@/app/navigation";
 import type { SessionUser } from "@/features/auth/api/session";
+import {
+  clearStoredInviteCode,
+  getInviteCodeFromSearch,
+  getRedirectUriWithoutInviteCode,
+  storeInviteCode,
+} from "@/features/auth/lib/invite";
 import { useSessionStore } from "@/features/auth/store/session-store";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -95,14 +101,33 @@ function AppSidebarContent({
 }
 
 export function AppShellLayout() {
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const currentItem = getAppNavItemByPath(pathname);
-  const redirectURI = window.location.href;
+  const redirectURI = getRedirectUriWithoutInviteCode(pathname, search, hash, { absolute: true });
   const loginUrl = createPassportLoginUrl(redirectURI);
   const { sessionUser, isLoggedIn, isRoot, isSessionLoading, sessionError } = useSessionStore();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isAgreementDialogOpen, setIsAgreementDialogOpen] = useState(false);
+
+  useEffect(() => {
+    const inviteCode = getInviteCodeFromSearch(search);
+    if (!inviteCode) {
+      return;
+    }
+
+    storeInviteCode(inviteCode);
+    const nextRelativeUrl = getRedirectUriWithoutInviteCode(pathname, search, hash);
+    window.history.replaceState(window.history.state, "", nextRelativeUrl);
+  }, [hash, pathname, search]);
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      return;
+    }
+
+    clearStoredInviteCode();
+  }, [isLoggedIn]);
 
   const sessionHint = sessionError ?? "登录后显示头像、昵称与积分信息";
   const displayName = isSessionLoading

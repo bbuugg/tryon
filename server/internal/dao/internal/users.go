@@ -26,6 +26,8 @@ type UsersColumns struct {
 	Name       string // 用户姓名
 	Email      string // 邮箱
 	Avatar     string // 头像地址
+	InviteCode string // 用户邀请码
+	InvitedBy  string // 邀请人用户 UUID
 	IsDisabled string //
 	CreatedAt  string // 创建时间
 	UpdatedAt  string // 更新时间
@@ -39,6 +41,8 @@ var usersColumns = UsersColumns{
 	Name:       "name",
 	Email:      "email",
 	Avatar:     "avatar",
+	InviteCode: "invite_code",
+	InvitedBy:  "invited_by",
 	IsDisabled: "is_disabled",
 	CreatedAt:  "created_at",
 	UpdatedAt:  "updated_at",

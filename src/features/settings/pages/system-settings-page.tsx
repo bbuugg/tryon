@@ -2,6 +2,7 @@ import { ArrowLeft, Layers3, LogIn, Settings2, ShieldAlert, ShieldCheck, UserRou
 import { Link, NavLink, useLocation } from "react-router"
 
 import { createPassportLoginUrl } from "@/app/navigation"
+import { getRedirectUriWithoutInviteCode } from "@/features/auth/lib/invite"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -44,7 +45,7 @@ const settingsMenuItems = [
 
 export function SystemSettingsPage() {
   const { pathname, search, hash } = useLocation()
-  const redirectURI = `${pathname}${search}${hash}` || "/settings/models"
+  const redirectURI = getRedirectUriWithoutInviteCode(pathname, search, hash) || "/settings/models"
   const currentItem =
     settingsMenuItems.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)) ??
     settingsMenuItems[0]

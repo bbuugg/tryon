@@ -17,6 +17,8 @@ type Users struct {
 	Name       any         // 用户姓名
 	Email      any         // 邮箱
 	Avatar     any         // 头像地址
+	InviteCode any         // 用户邀请码
+	InvitedBy  any         // 邀请人用户 UUID
 	IsDisabled any         //
 	CreatedAt  *gtime.Time // 创建时间
 	UpdatedAt  *gtime.Time // 更新时间

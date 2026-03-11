@@ -15,6 +15,8 @@ type Users struct {
 	Name       string      `json:"name"       orm:"name"        description:"用户姓名"`                 // 用户姓名
 	Email      string      `json:"email"      orm:"email"       description:"邮箱"`                   // 邮箱
 	Avatar     string      `json:"avatar"     orm:"avatar"      description:"头像地址"`                 // 头像地址
+	InviteCode string      `json:"inviteCode" orm:"invite_code" description:"用户邀请码"`                // 用户邀请码
+	InvitedBy  string      `json:"invitedBy"  orm:"invited_by"  description:"邀请人用户 UUID"`           // 邀请人用户 UUID
 	IsDisabled uint        `json:"isDisabled" orm:"is_disabled" description:""`                     //
 	CreatedAt  *gtime.Time `json:"createdAt"  orm:"created_at"  description:"创建时间"`                 // 创建时间
 	UpdatedAt  *gtime.Time `json:"updatedAt"  orm:"updated_at"  description:"更新时间"`                 // 更新时间

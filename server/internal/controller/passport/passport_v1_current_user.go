@@ -57,16 +57,57 @@ func (c *ControllerV1) CurrentUser(ctx context.Context, req *v1.CurrentUserReq) 
 		resolvedUuid = userUuid
 	}
 
+	inviteCode := normalizeInviteCode(user.InviteCode)
+	if inviteCode == "" {
+		inviteCode, err = ensureUserInviteCodeWithoutTx(ctx, resolvedUuid)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	inviteCount, err := dao.Users.Ctx(ctx).
+		Where(userCols.InvitedBy, resolvedUuid).
+		Where(fmt.Sprintf("%s IS NULL", userCols.DeletedAt)).
+		Count()
+	if err != nil {
+		return nil, err
+	}
+
+	invitedBy := strings.TrimSpace(user.InvitedBy)
+	if invitedBy != "" {
+		type inviterRow struct {
+			InviteCode string `json:"invite_code"`
+		}
+		var inviter *inviterRow
+		if err = dao.Users.Ctx(ctx).
+			Fields(userCols.InviteCode).
+			Where(userCols.Uuid, invitedBy).
+			Where(fmt.Sprintf("%s IS NULL", userCols.DeletedAt)).
+			Limit(1).
+			Scan(&inviter); err != nil {
+			return nil, err
+		}
+		if inviter != nil {
+			if normalizedInviterCode := normalizeInviteCode(inviter.InviteCode); normalizedInviterCode != "" {
+				invitedBy = normalizedInviterCode
+			}
+		}
+	}
+
 	return &v1.CurrentUserRes{
 		LoggedIn:   true,
 		IsRoot:     authctx.IsRootEmail(user.Email),
 		IsDisabled: user.IsDisabled > 0,
 		User: &v1.PassportCurrentUser{
-			Uuid:   resolvedUuid,
-			Name:   strings.TrimSpace(user.Name),
-			Email:  strings.TrimSpace(user.Email),
-			Avatar: strings.TrimSpace(user.Avatar),
-			Points: points,
+			Uuid:        resolvedUuid,
+			Name:        strings.TrimSpace(user.Name),
+			Email:       strings.TrimSpace(user.Email),
+			Avatar:      strings.TrimSpace(user.Avatar),
+			Points:      points,
+			InviteCode:  inviteCode,
+			InviteCount: int64(inviteCount),
+			InviteLink:  buildInviteLink(getAppBaseURL(ctx), inviteCode),
+			InvitedBy:   invitedBy,
 		},
 	}, nil
 }

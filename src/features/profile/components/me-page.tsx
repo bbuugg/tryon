@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 
-import { Coins, ExternalLink, LogIn, PackageOpen, RefreshCw, ShieldCheck, WalletCards } from "lucide-react"
+import { Coins, Copy, ExternalLink, Gift, Link2, LogIn, PackageOpen, RefreshCw, ShieldCheck, Users, WalletCards } from "lucide-react"
 import { Link, useLocation } from "react-router"
+import { toast } from "sonner"
 
 import { createPassportLoginUrl } from "@/app/navigation"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -9,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
+import { getRedirectUriWithoutInviteCode } from "@/features/auth/lib/invite"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useSessionStore } from "@/features/auth/store/session-store"
 import { getMyWalletLedgerList, getTryOnTaskList, resolveTryOnFileUrl } from "@/features/virtual-try-on/api/try-on"
@@ -57,6 +59,8 @@ function getWalletChangeTypeText(changeType: TryOnWalletChangeType) {
   switch (changeType) {
     case "admin_adjust":
       return "管理员调整"
+    case "invite_reward":
+      return "邀请奖励"
     case "task_deduct":
       return "试衣扣费"
     case "task_refund":
@@ -74,6 +78,8 @@ function getWalletBizTypeText(bizType: TryOnWalletBizType) {
   switch (bizType) {
     case "admin_adjust":
       return "管理员操作"
+    case "invite_reward":
+      return "邀请奖励"
     case "try_on_task":
       return "试衣任务"
     case "register_bonus":
@@ -138,10 +144,22 @@ export function MePage() {
     [ledgerPagination.pageSize, ledgerPagination.total]
   )
 
-  const redirectUri = typeof window !== "undefined"
-    ? window.location.href
-    : `${location.pathname}${location.search}${location.hash}`
+  const redirectUri = getRedirectUriWithoutInviteCode(location.pathname, location.search, location.hash, { absolute: true })
   const loginUrl = createPassportLoginUrl(redirectUri)
+
+  const handleCopy = useCallback(async (value: string, successMessage: string) => {
+    if (!value) {
+      toast.error("暂无可复制内容")
+      return
+    }
+
+    try {
+      await navigator.clipboard.writeText(value)
+      toast.success(successMessage)
+    } catch {
+      toast.error("复制失败，请稍后重试")
+    }
+  }, [])
 
   const loadWorks = useCallback(async (targetPage = 1) => {
     const safePage = Math.max(1, targetPage)
@@ -307,6 +325,79 @@ export function MePage() {
             </Button>
           </div>
         </CardHeader>
+      </Card>
+
+      <Card className="rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
+        <CardHeader className="gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <CardTitle>邀请中心</CardTitle>
+              <CardDescription>普通注册赠送 500 积分；通过邀请链接注册可获得 1000 积分；邀请人每成功邀请 1 人可获得 500 积分。</CardDescription>
+            </div>
+            <Badge variant="secondary" className="gap-1.5">
+              <Users className="size-3.5" />
+              已邀请 {sessionUser.inviteCount} 人
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-foreground">我的邀请码</p>
+                <p className="break-all font-mono text-sm text-muted-foreground">{sessionUser.inviteCode || "暂未生成"}</p>
+              </div>
+              <Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => void handleCopy(sessionUser.inviteCode, "邀请码已复制")} disabled={!sessionUser.inviteCode}>
+                <Copy className="size-4" />
+                复制
+              </Button>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-2 min-w-0">
+                <p className="text-sm font-medium text-foreground">邀请链接</p>
+                <p className="break-all text-sm text-muted-foreground">{sessionUser.inviteLink || "暂未生成"}</p>
+              </div>
+              <Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => void handleCopy(sessionUser.inviteLink, "邀请链接已复制")} disabled={!sessionUser.inviteLink}>
+                <Link2 className="size-4" />
+                复制
+              </Button>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border/60 bg-background/80 p-4 lg:col-span-2">
+            <div className="grid gap-3 md:grid-cols-3">
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-foreground">邀请奖励规则</p>
+                <p className="text-sm text-muted-foreground">普通注册可获得 500 积分；被邀请用户注册可获得 1000 积分；邀请人每成功邀请 1 人可获得 500 积分。</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-foreground">当前邀请人数</p>
+                <p className="text-sm text-muted-foreground">累计成功邀请 {sessionUser.inviteCount} 人</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-foreground">我的邀请来源</p>
+                <p className="break-all text-sm text-muted-foreground">{sessionUser.invitedBy || "当前账号未绑定邀请人"}</p>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Badge variant="outline" className="gap-1.5">
+                <Gift className="size-3.5" />
+                普通注册 500
+              </Badge>
+              <Badge variant="outline" className="gap-1.5">
+                <Link2 className="size-3.5" />
+                邀请注册 1000
+              </Badge>
+              <Badge variant="outline" className="gap-1.5">
+                <Users className="size-3.5" />
+                邀请成功 500
+              </Badge>
+            </div>
+          </div>
+        </CardContent>
       </Card>
 
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as MeTabValue)} className="space-y-4">

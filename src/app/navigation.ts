@@ -1,6 +1,7 @@
 import { Clock3, House, Layers3, Settings2, Shirt, Sparkles, UserRound, type LucideIcon } from "lucide-react"
 
 import { featureNavItems } from "@/features/virtual-try-on/data/mock"
+import { getStoredInviteCode, normalizeInviteCode } from "@/features/auth/lib/invite"
 import type { FeatureKey, FeatureNavItem } from "@/features/virtual-try-on/types"
 
 const featureRouteMap: Record<FeatureKey, string> = {
@@ -70,8 +71,15 @@ export function getAppNavItemByPath(pathname: string) {
   )
 }
 
-export function createPassportLoginUrl(redirectURI: string) {
-  return `/login?redirect_uri=${encodeURIComponent(redirectURI)}`
+export function createPassportLoginUrl(redirectURI: string, inviteCode?: string | null) {
+  const params = new URLSearchParams({ redirect_uri: redirectURI })
+  const resolvedInviteCode = normalizeInviteCode(inviteCode) || getStoredInviteCode()
+
+  if (resolvedInviteCode) {
+    params.set("invite_code", resolvedInviteCode)
+  }
+
+  return `/login?${params.toString()}`
 }
 
 export function createPassportLogoutUrl(redirectURI: string) {

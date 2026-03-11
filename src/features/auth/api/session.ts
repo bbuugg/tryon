@@ -12,6 +12,10 @@ export type SessionUser = {
   email: string
   avatar: string
   points: number
+  inviteCode: string
+  inviteCount: number
+  inviteLink: string
+  invitedBy: string
 }
 
 export type CurrentSessionResponse = {

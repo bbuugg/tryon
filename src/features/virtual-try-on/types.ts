@@ -233,11 +233,11 @@ export type TryOnTaskListResponse = {
   pageSize: number
 }
 
-export type TryOnWalletChangeType = "register_bonus" | "task_deduct" | "task_refund" | "admin_adjust"
+export type TryOnWalletChangeType = "register_bonus" | "invite_reward" | "task_deduct" | "task_refund" | "admin_adjust"
 
 export type TryOnWalletDirection = "credit" | "debit"
 
-export type TryOnWalletBizType = "register_bonus" | "try_on_task" | "admin_adjust"
+export type TryOnWalletBizType = "register_bonus" | "invite_reward" | "try_on_task" | "admin_adjust"
 
 export type TryOnWalletLedgerItem = {
   orderNo: string

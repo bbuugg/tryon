@@ -5,6 +5,7 @@ import "github.com/gogf/gf/v2/frame/g"
 type LoginReq struct {
 	g.Meta      `path:"/login" tags:"Passport" method:"get" summary:"You first login api"`
 	RedirectURI string `json:"redirect_uri"`
+	InviteCode  string `json:"invite_code"`
 }
 
 type LoginRes struct {
@@ -33,11 +34,15 @@ type CurrentUserReq struct {
 }
 
 type PassportCurrentUser struct {
-	Uuid   string `json:"uuid"`
-	Name   string `json:"name"`
-	Email  string `json:"email"`
-	Avatar string `json:"avatar"`
-	Points int64  `json:"points"`
+	Uuid        string `json:"uuid"`
+	Name        string `json:"name"`
+	Email       string `json:"email"`
+	Avatar      string `json:"avatar"`
+	Points      int64  `json:"points"`
+	InviteCode  string `json:"inviteCode"`
+	InviteCount int64  `json:"inviteCount"`
+	InviteLink  string `json:"inviteLink"`
+	InvitedBy   string `json:"invitedBy"`
 }
 
 type CurrentUserRes struct {
