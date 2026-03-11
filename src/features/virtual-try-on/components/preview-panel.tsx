@@ -7,16 +7,13 @@ import {
   CheckCircle2,
   Clock,
   LoaderCircle,
-  RotateCw,
   RefreshCw,
   Share2,
   Sparkles,
-  X,
   ZoomIn,
-  ZoomOut,
 } from "lucide-react"
-import { PhotoProvider, PhotoView } from "react-photo-view"
 
+import { PhotoPreview } from "@/components/photo-preview"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -87,108 +84,31 @@ export function PreviewPanel({
             fullHeight && "xl:min-h-0 xl:flex-1",
           )}>
             {preview.resultImageUrl ? (
-              <PhotoProvider
-                className="try-on-photo-preview"
-                maskOpacity={0.96}
-                photoClosable={false}
-                toolbarRender={({ scale, onScale, rotate, onRotate, onClose }) => (
-                  <div className="pointer-events-auto absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/12 bg-black/50 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.28)] backdrop-blur-md">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      className="rounded-full border-0 bg-transparent text-white/88 shadow-none hover:bg-white/12 hover:text-white"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        onScale(clampPreviewScale(scale - PREVIEW_SCALE_STEP))
-                      }}
-                      aria-label="缩小预览"
-                    >
-                      <ZoomOut className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      className="rounded-full border-0 bg-transparent text-white/88 shadow-none hover:bg-white/12 hover:text-white"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        onScale(clampPreviewScale(scale + PREVIEW_SCALE_STEP))
-                      }}
-                      aria-label="放大预览"
-                    >
-                      <ZoomIn className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      className="rounded-full border-0 bg-transparent text-white/88 shadow-none hover:bg-white/12 hover:text-white"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        onRotate(rotate + 90)
-                      }}
-                      aria-label="顺时针旋转 90 度"
-                    >
-                      <RotateCw className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="rounded-full border-0 bg-transparent px-3 text-white/88 shadow-none hover:bg-white/12 hover:text-white"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        onScale(1)
-                        onRotate(0)
-                      }}
-                    >
-                      重置
-                    </Button>
-                    <div className="mx-1 h-5 w-px bg-white/12" />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      className="rounded-full border-0 bg-transparent text-white/88 shadow-none hover:bg-white/12 hover:text-white"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        onClose(event)
-                      }}
-                      aria-label="关闭预览"
-                    >
-                      <X className="size-4" />
-                    </Button>
-                  </div>
-                )}
-              >
-                <PhotoView src={preview.resultImageUrl}>
-                  <button
-                    type="button"
-                    className="group relative block h-full w-full cursor-zoom-in text-left"
-                    aria-label="预览试衣结果大图"
-                  >
-                    <img
-                      src={preview.resultImageUrl}
-                      alt="AI试衣结果"
-                      className={cn(
-                        "aspect-[3/4] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]",
-                        fullHeight && "xl:h-full xl:aspect-auto",
-                      )}
-                    />
-                    <div className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/88 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-sm">
-                      <ZoomIn className="size-3.5" />
-                      点击预览
-                    </div>
-                    {/* Overlay for summary when result exists */}
-                    {preview.summary && (
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-4 pt-10">
-                        <p className="text-xs leading-relaxed text-white/90">{preview.summary}</p>
-                      </div>
+              <PhotoPreview src={preview.resultImageUrl}>
+                <button
+                  type="button"
+                  className="group relative block h-full w-full cursor-zoom-in text-left"
+                  aria-label="预览试衣结果大图"
+                >
+                  <img
+                    src={preview.resultImageUrl}
+                    alt="AI试衣结果"
+                    className={cn(
+                      "aspect-[3/4] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]",
+                      fullHeight && "xl:h-full xl:aspect-auto",
                     )}
-                  </button>
-                </PhotoView>
-              </PhotoProvider>
+                  />
+                  <div className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/88 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-sm">
+                    <ZoomIn className="size-3.5" />
+                    点击预览
+                  </div>
+                  {preview.summary && (
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-4 pt-10">
+                      <p className="text-xs leading-relaxed text-white/90">{preview.summary}</p>
+                    </div>
+                  )}
+                </button>
+              </PhotoPreview>
             ) : (
               <div className={cn(
                 "flex aspect-[3/4] flex-col items-center justify-center gap-3 p-6 text-center",
@@ -221,12 +141,6 @@ export function PreviewPanel({
       </Card>
     </div>
   )
-}
-
-const PREVIEW_SCALE_STEP = 0.5
-
-function clampPreviewScale(scale: number) {
-  return Math.min(6, Math.max(1, Number(scale.toFixed(2))))
 }
 
 type HistoryPanelProps = {
