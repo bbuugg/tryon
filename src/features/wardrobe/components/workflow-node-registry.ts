@@ -246,6 +246,13 @@ const workflowNodeDefinitions = {
       role: "processing",
       inputs: [
         {
+          id: "upstream",
+          label: "上游触发",
+          accepts: ["control"],
+          required: true,
+          minConnections: 1,
+        },
+        {
           id: "text-context",
           label: "补充文本",
           accepts: ["text"],
