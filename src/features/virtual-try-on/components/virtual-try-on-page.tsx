@@ -41,7 +41,6 @@ const genericTaskDetailFailureMessage = "获取任务详情失败，请稍后重
 const genericTaskCreateFailureMessage = "创建试衣任务失败，请稍后重试。"
 const genericTaskSyncRetryMessage = "任务状态同步中，正在自动重试。"
 const disabledAccountMessage = "当前账号已被禁用，如有需要请联系管理员。"
-const sharedTaskUnavailableMessage = "分享内容不存在或未公开。"
 
 function shouldPollTaskStatus(status: TryOnTaskDetail["status"]) {
     return status === "pending" || status === "processing"
