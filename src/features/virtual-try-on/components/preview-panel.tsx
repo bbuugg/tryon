@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Share2,
   Sparkles,
+  Trash2,
   ZoomIn,
 } from "lucide-react"
 
@@ -146,6 +147,7 @@ export function PreviewPanel({
 type HistoryPanelProps = {
   history: TryOnTaskListItem[]
   activeTaskNo?: string | null
+  deletingTaskNo?: string | null
   currentPage?: number
   pageSize?: number
   total?: number
@@ -153,6 +155,7 @@ type HistoryPanelProps = {
   onSelect?: (entry: TryOnTaskListItem) => void
   onShare?: (entry: TryOnTaskListItem) => void
   onTogglePublic?: (entry: TryOnTaskListItem, isPublic: boolean) => void
+  onDelete?: (entry: TryOnTaskListItem) => void
   onRefresh?: () => void
   onPageChange?: (page: number) => void
   emptyText?: ReactNode
@@ -161,6 +164,7 @@ type HistoryPanelProps = {
 export function HistoryPanel({
   history,
   activeTaskNo,
+  deletingTaskNo,
   currentPage = 1,
   pageSize = 5,
   total = 0,
@@ -168,6 +172,7 @@ export function HistoryPanel({
   onSelect,
   onShare,
   onTogglePublic,
+  onDelete,
   onRefresh,
   onPageChange,
   emptyText,
@@ -192,7 +197,10 @@ export function HistoryPanel({
         </CardHeader>
         <CardContent className="space-y-2 pb-4">
           {history.length > 0 ? (
-            history.map((entry) => (
+            history.map((entry) => {
+              const isDeletingEntry = deletingTaskNo === entry.taskNo
+
+              return (
               <div
                 key={entry.taskNo}
                 className={cn(
@@ -205,6 +213,7 @@ export function HistoryPanel({
                 <button
                   type="button"
                   onClick={() => onSelect?.(entry)}
+                  disabled={isDeletingEntry}
                   className="flex min-w-0 flex-1 items-start gap-3 text-left"
                 >
                   <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
@@ -257,6 +266,7 @@ export function HistoryPanel({
                       <Switch
                         checked={entry.isPublic}
                         onCheckedChange={(checked) => onTogglePublic(entry, checked)}
+                        disabled={isDeletingEntry}
                         aria-label={`切换任务 ${entry.taskNo} 的公开状态`}
                       />
                     </div>
@@ -268,14 +278,29 @@ export function HistoryPanel({
                       size="icon-xs"
                       className="rounded-lg text-muted-foreground hover:text-foreground"
                       onClick={() => onShare(entry)}
+                      disabled={isDeletingEntry}
                       aria-label={`分享任务 ${entry.taskNo}`}
                     >
                       <Share2 className="size-3.5" />
                     </Button>
                   ) : null}
+                  {onDelete ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      className="rounded-lg text-destructive hover:text-destructive"
+                      onClick={() => onDelete(entry)}
+                      disabled={isDeletingEntry}
+                      aria-label={`删除任务 ${entry.taskNo}`}
+                    >
+                      {isDeletingEntry ? <LoaderCircle className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
+                    </Button>
+                  ) : null}
                 </div>
               </div>
-            ))
+              )
+            })
           ) : (
             <div className="rounded-2xl bg-muted/35 px-3 py-6 text-center text-xs text-muted-foreground">
               {emptyText || "生成后会在这里沉淀试衣版本记录。"}

@@ -176,6 +176,55 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 	}, nil
 }
 
+func (s *sTryOn) DeleteTask(ctx context.Context, in dto.TryOnTaskDeleteInput) (out *dto.TryOnTaskDeleteOutput, err error) {
+	in.TaskNo = strings.TrimSpace(in.TaskNo)
+	in.UserUuid = strings.TrimSpace(in.UserUuid)
+	if in.UserUuid == "" {
+		return nil, gerror.New("请先登录")
+	}
+	if in.TaskNo == "" {
+		return nil, gerror.New("任务编号不能为空")
+	}
+
+	task, err := getTaskByTaskNo(ctx, in.TaskNo)
+	if err != nil {
+		return nil, err
+	}
+	if task == nil || task.UserId != in.UserUuid {
+		return nil, gerror.New("试衣任务不存在")
+	}
+
+	taskCols := dao.AiTryOnTask.Columns()
+	assetCols := dao.AiTryOnAsset.Columns()
+	now := gtime.Now()
+
+	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		if _, err := tx.Model(dao.AiTryOnTask.Table()).Data(g.Map{
+			taskCols.DeletedAt: now,
+			taskCols.UpdatedAt: now,
+		}).
+			Where(taskCols.Id, task.Id).
+			Where(fmt.Sprintf("%s IS NULL", taskCols.DeletedAt)).
+			Update(); err != nil {
+			return err
+		}
+
+		_, err := tx.Model(dao.AiTryOnAsset.Table()).Data(g.Map{
+			assetCols.DeletedAt: now,
+			assetCols.UpdatedAt: now,
+		}).
+			Where(assetCols.TaskId, task.Id).
+			Where(fmt.Sprintf("%s IS NULL", assetCols.DeletedAt)).
+			Update()
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.TryOnTaskDeleteOutput{TaskNo: task.TaskNo}, nil
+}
+
 func (s *sTryOn) GetTaskDetail(ctx context.Context, in dto.TryOnTaskDetailInput) (out *dto.TryOnTaskDetailOutput, err error) {
 	in.TaskNo = strings.TrimSpace(in.TaskNo)
 	in.UserUuid = strings.TrimSpace(in.UserUuid)

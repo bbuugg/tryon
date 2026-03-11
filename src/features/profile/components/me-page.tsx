@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 
-import { Coins, Copy, ExternalLink, Gift, Link2, LogIn, PackageOpen, RefreshCw, ShieldCheck, Users, WalletCards } from "lucide-react"
+import { Coins, Copy, ExternalLink, Gift, Link2, LoaderCircle, LogIn, PackageOpen, RefreshCw, ShieldCheck, Trash2, Users, WalletCards } from "lucide-react"
 import { Link, useLocation } from "react-router"
 import { toast } from "sonner"
 
@@ -10,11 +10,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { getRedirectUriWithoutInviteCode } from "@/features/auth/lib/invite"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useSessionStore } from "@/features/auth/store/session-store"
-import { getMyWalletLedgerList, getTryOnTaskList, resolveTryOnFileUrl } from "@/features/virtual-try-on/api/try-on"
+import { deleteTryOnTask, getMyWalletLedgerList, getTryOnTaskList, resolveTryOnFileUrl } from "@/features/virtual-try-on/api/try-on"
 import type { TryOnTaskListItem, TryOnWalletBizType, TryOnWalletChangeType, TryOnWalletDirection, TryOnWalletLedgerItem } from "@/features/virtual-try-on/types"
 import { cn } from "@/lib/utils"
 
@@ -132,6 +133,8 @@ export function MePage() {
   const [ledgerPagination, setLedgerPagination] = useState<PaginationState>({ page: 1, pageSize: LEDGER_PAGE_SIZE, total: 0 })
   const [isWorksLoading, setIsWorksLoading] = useState(false)
   const [worksError, setWorksError] = useState<string | null>(null)
+  const [pendingDeleteTask, setPendingDeleteTask] = useState<TryOnTaskListItem | null>(null)
+  const [isDeletingTask, setIsDeletingTask] = useState(false)
   const [isLedgerLoading, setIsLedgerLoading] = useState(false)
   const [ledgerError, setLedgerError] = useState<string | null>(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -230,6 +233,27 @@ export function MePage() {
       setIsRefreshing(false)
     }
   }, [isLoggedIn, ledgerPagination.page, loadLedger, loadWorks, refreshSession, worksPagination.page])
+
+  const handleDeleteWork = useCallback(async () => {
+    if (!pendingDeleteTask) {
+      return
+    }
+
+    setIsDeletingTask(true)
+
+    try {
+      await deleteTryOnTask(pendingDeleteTask.taskNo)
+      toast.success("作品已删除")
+      setPendingDeleteTask(null)
+      await loadWorks(worksPagination.page)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "删除作品失败，请稍后重试"
+      setWorksError(message)
+      toast.error(message)
+    } finally {
+      setIsDeletingTask(false)
+    }
+  }, [loadWorks, pendingDeleteTask, worksPagination.page])
 
   useEffect(() => {
     if (isSessionLoading || !isLoggedIn) {
@@ -468,12 +492,16 @@ export function MePage() {
                         <p className="line-clamp-2 text-xs text-muted-foreground">结果摘要：{task.resultSummary}</p>
                       ) : null}
                     </div>
-                    <div className="flex md:justify-end">
+                    <div className="flex flex-wrap gap-2 md:justify-end">
                       <Button asChild type="button" variant="outline" className="rounded-xl">
                         <Link to={`/try-on/${task.taskNo}`}>
                           <ExternalLink className="size-4" />
                           查看详情
                         </Link>
+                      </Button>
+                      <Button type="button" variant="destructive" className="rounded-xl" onClick={() => setPendingDeleteTask(task)}>
+                        <Trash2 className="size-4" />
+                        删除
                       </Button>
                     </div>
                   </div>
@@ -554,6 +582,26 @@ export function MePage() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={!!pendingDeleteTask} onOpenChange={(open) => (!open && !isDeletingTask ? setPendingDeleteTask(null) : undefined)}>
+        <DialogContent className="max-w-md" showCloseButton={!isDeletingTask}>
+          <DialogHeader>
+            <DialogTitle>确认删除这条作品记录？</DialogTitle>
+            <DialogDescription>
+              {pendingDeleteTask ? `删除任务 ${pendingDeleteTask.taskNo} 后，它会从“我的作品”中移除，同时历史记录里也将不再展示。请确认是否继续。` : "请确认是否继续。"}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setPendingDeleteTask(null)} disabled={isDeletingTask}>
+              取消
+            </Button>
+            <Button type="button" variant="destructive" onClick={() => void handleDeleteWork()} disabled={isDeletingTask}>
+              {isDeletingTask ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+              确认删除
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -150,6 +150,16 @@ func (c *ControllerV1) CreateTask(ctx context.Context, req *v1.CreateTaskReq) (r
 	return &v1.CreateTaskRes{TaskNo: out.TaskNo, Status: out.Status}, nil
 }
 
+func (c *ControllerV1) DeleteTask(ctx context.Context, req *v1.DeleteTaskReq) (res *v1.DeleteTaskRes, err error) {
+	userUuid := authctx.GetUserUuid(ctx)
+
+	out, err := service.TryOn().DeleteTask(ctx, dto.TryOnTaskDeleteInput{TaskNo: req.TaskNo, UserUuid: userUuid})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.DeleteTaskRes{TaskNo: out.TaskNo}, nil
+}
+
 func (c *ControllerV1) GetTaskDetail(ctx context.Context, req *v1.GetTaskDetailReq) (res *v1.GetTaskDetailRes, err error) {
 	userUuid := authctx.GetUserUuid(ctx)
 

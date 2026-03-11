@@ -150,6 +150,15 @@ type DeleteManageTaskRes struct {
 	TaskNo string `json:"taskNo"`
 }
 
+type DeleteTaskReq struct {
+	g.Meta `path:"/api/try-on/task/delete" tags:"TryOn" method:"post" summary:"删除当前用户的AI试衣任务"`
+	TaskNo string `json:"taskNo" v:"required#任务编号不能为空" dc:"任务编号"`
+}
+
+type DeleteTaskRes struct {
+	TaskNo string `json:"taskNo"`
+}
+
 type CreateTaskReq struct {
 	g.Meta           `path:"/api/try-on/task/create" tags:"TryOn" method:"post" summary:"创建AI试衣任务"`
 	Prompt           string `json:"prompt" v:"required#提示词不能为空" dc:"试衣提示词"`

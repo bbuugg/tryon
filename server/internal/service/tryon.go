@@ -21,6 +21,7 @@ type ITryOn interface {
 	GetTaskManageList(ctx context.Context, in dto.TryOnTaskManageListInput) (out *dto.TryOnTaskManageListOutput, err error)
 	DeleteManageTask(ctx context.Context, in dto.TryOnTaskManageDeleteInput) (out *dto.TryOnTaskManageDeleteOutput, err error)
 	CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (out *dto.TryOnTaskCreateOutput, err error)
+	DeleteTask(ctx context.Context, in dto.TryOnTaskDeleteInput) (out *dto.TryOnTaskDeleteOutput, err error)
 	GetTaskDetail(ctx context.Context, in dto.TryOnTaskDetailInput) (out *dto.TryOnTaskDetailOutput, err error)
 	GetPublicTaskDetail(ctx context.Context, in dto.TryOnPublicTaskDetailInput) (out *dto.TryOnTaskDetailOutput, err error)
 	GetPublicTaskList(ctx context.Context, in dto.TryOnPublicTaskListInput) (out *dto.TryOnTaskListOutput, err error)

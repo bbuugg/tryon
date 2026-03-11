@@ -237,6 +237,15 @@ type TryOnTaskManageDeleteOutput struct {
 	TaskNo string
 }
 
+type TryOnTaskDeleteInput struct {
+	TaskNo   string
+	UserUuid string
+}
+
+type TryOnTaskDeleteOutput struct {
+	TaskNo string
+}
+
 type TryOnModelOptionOutput struct {
 	ModelKey    string
 	Label       string

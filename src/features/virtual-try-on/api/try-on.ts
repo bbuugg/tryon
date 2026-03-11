@@ -108,6 +108,14 @@ type DeleteManageTaskResponse = {
   taskNo: string
 }
 
+type DeleteTaskPayload = {
+  taskNo: string
+}
+
+type DeleteTaskResponse = {
+  taskNo: string
+}
+
 type UpdateTaskPublicPayload = {
   taskNo: string
   isPublic: 0 | 1
@@ -264,6 +272,16 @@ export async function deleteTryOnManageTask(taskNo: string) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ taskNo } satisfies DeleteManageTaskPayload),
+  })
+}
+
+export async function deleteTryOnTask(taskNo: string) {
+  return request<DeleteTaskResponse>("/api/try-on/task/delete", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ taskNo } satisfies DeleteTaskPayload),
   })
 }
 

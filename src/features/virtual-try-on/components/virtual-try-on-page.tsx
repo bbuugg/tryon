@@ -1,13 +1,17 @@
+import {LoaderCircle, Trash2} from "lucide-react"
 import {useEffect, useRef, useState} from "react"
 import {useNavigate, useParams} from "react-router"
 import {toast} from "sonner"
 
 import {ThreePanelWorkspace} from "@/app/layout/three-panel-workspace"
+import {Button} from "@/components/ui/button"
+import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from "@/components/ui/dialog"
 import {Spinner} from "@/components/ui/spinner"
 import {useSessionStore} from "@/features/auth/store/session-store"
 
 import {
     createTryOnTask,
+    deleteTryOnTask,
     getTryOnProviderOptions,
     getTryOnPublicTaskDetail,
     getTryOnTaskDetail,
@@ -41,6 +45,11 @@ const genericTaskDetailFailureMessage = "获取任务详情失败，请稍后重
 const genericTaskCreateFailureMessage = "创建试衣任务失败，请稍后重试。"
 const genericTaskSyncRetryMessage = "任务状态同步中，正在自动重试。"
 const disabledAccountMessage = "当前账号已被禁用，如有需要请联系管理员。"
+const initialPreviewState: PreviewState = {
+    status: "idle",
+    summary: "上传素材后即可开始试衣。创建任务后会进入队列等待处理。",
+    lastGeneratedAt: null,
+}
 
 function shouldPollTaskStatus(status: TryOnTaskDetail["status"]) {
     return status === "pending" || status === "processing"
@@ -137,11 +146,7 @@ export function VirtualTryOnPage() {
     const [catalogState, setCatalogState] = useState<ProviderCatalogState>({status: "loading"})
     const [modelAsset, setModelAsset] = useState<SelectedImageAsset | null>(null)
     const [garmentAsset, setGarmentAsset] = useState<SelectedImageAsset | null>(null)
-    const [preview, setPreview] = useState<PreviewState>({
-        status: "idle",
-        summary: "上传素材后即可开始试衣。创建任务后会进入队列等待处理。",
-        lastGeneratedAt: null,
-    })
+    const [preview, setPreview] = useState<PreviewState>(initialPreviewState)
     const [history, setHistory] = useState<TryOnTaskListItem[]>([])
     const [historyPagination, setHistoryPagination] = useState({
         page: 1,
@@ -149,6 +154,8 @@ export function VirtualTryOnPage() {
         total: 0,
     })
     const [isHistoryLoading, setIsHistoryLoading] = useState(false)
+    const [pendingDeleteTask, setPendingDeleteTask] = useState<TryOnTaskListItem | null>(null)
+    const [isDeletingTask, setIsDeletingTask] = useState(false)
     const pollTimerRef = useRef<number | null>(null)
     const historyRequestRef = useRef(0)
     const routeTaskLoadKeyRef = useRef<string | null>(null)
@@ -164,6 +171,10 @@ export function VirtualTryOnPage() {
         const message = rawMessage?.trim() ?? ""
 
         return message || fallback
+    }
+
+    const resetPreviewState = () => {
+        setPreview(initialPreviewState)
     }
 
     const applyTaskDetailToForm = (detail: TryOnTaskDetail) => {
@@ -660,6 +671,49 @@ export function VirtualTryOnPage() {
         }
     }
 
+    const handleHistoryDelete = async () => {
+        if (!pendingDeleteTask) {
+            return
+        }
+
+        const deletingTaskNo = pendingDeleteTask.taskNo
+        const isDeletingActiveTask = routeTaskNo === deletingTaskNo || preview.taskNo === deletingTaskNo
+        const shouldResumePolling = isDeletingActiveTask && (preview.status === "queued" || preview.status === "generating")
+
+        if (isDeletingActiveTask) {
+            stopPolling()
+        }
+
+        setIsDeletingTask(true)
+
+        try {
+            await deleteTryOnTask(deletingTaskNo)
+
+            if (isDeletingActiveTask) {
+                routeTaskLoadKeyRef.current = null
+                resetPreviewState()
+                void navigate("/try-on")
+            }
+
+            setPendingDeleteTask(null)
+            await refreshHistory(historyPagination.page)
+            toast.success("历史记录已删除")
+        } catch (error) {
+            if (shouldResumePolling) {
+                schedulePoll(deletingTaskNo)
+            }
+
+            toast.error(
+                getPublicFailureMessage(
+                    getErrorMessage(error),
+                    "删除历史记录失败，请稍后重试。",
+                ),
+            )
+        } finally {
+            setIsDeletingTask(false)
+        }
+    }
+
 	const pollTask = async (taskNo: string) => {
         try {
 			const detail = await getTryOnTaskDetail(taskNo)
@@ -976,13 +1030,35 @@ export function VirtualTryOnPage() {
                             onSelect={handleHistorySelect}
                             onShare={handleHistoryShare}
                             onTogglePublic={handleHistoryTogglePublic}
+                            onDelete={(entry) => setPendingDeleteTask(entry)}
                             onRefresh={handleHistoryRefresh}
                             onPageChange={handleHistoryPageChange}
+                            deletingTaskNo={isDeletingTask ? pendingDeleteTask?.taskNo ?? null : null}
                         />
                     </div>
                 }
                 aside={<PreviewPanel preview={preview}/>}
             />
+
+            <Dialog open={!!pendingDeleteTask} onOpenChange={(open) => (!open && !isDeletingTask ? setPendingDeleteTask(null) : undefined)}>
+                <DialogContent className="max-w-md" showCloseButton={!isDeletingTask}>
+                    <DialogHeader>
+                        <DialogTitle>确认删除这条历史记录？</DialogTitle>
+                        <DialogDescription>
+                            {pendingDeleteTask ? `删除任务 ${pendingDeleteTask.taskNo} 后，它会从“最近记录”和“我的作品”中移除。如果当前正在查看该任务，还会自动退出详情页。` : "请确认是否继续。"}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => setPendingDeleteTask(null)} disabled={isDeletingTask}>
+                            取消
+                        </Button>
+                        <Button type="button" variant="destructive" onClick={() => void handleHistoryDelete()} disabled={isDeletingTask}>
+                            {isDeletingTask ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+                            确认删除
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </>
     )
 }
