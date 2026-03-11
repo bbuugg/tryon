@@ -50,21 +50,30 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
-        className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-[min(92vw,720px)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-3xl bg-background p-6 text-sm shadow-lg duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
-          className
-        )}
+        className="fixed inset-0 z-50 overflow-y-auto overscroll-contain outline-none"
         {...props}
       >
-        {children}
-        {showCloseButton ? (
-          <DialogPrimitive.Close data-slot="dialog-close" asChild>
-            <Button type="button" variant="ghost" size="icon-sm" className="absolute top-4 right-4">
-              <XIcon />
-              <span className="sr-only">关闭</span>
-            </Button>
-          </DialogPrimitive.Close>
-        ) : null}
+        <DialogPrimitive.Close asChild>
+          <div className="flex min-h-full justify-center p-4 sm:p-6">
+            <div
+              className={cn(
+                "relative my-auto grid w-[min(92vw,720px)] max-w-lg gap-4 rounded-3xl bg-background p-6 text-sm shadow-lg duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+                className
+              )}
+              onClick={(event) => event.stopPropagation()}
+            >
+              {children}
+              {showCloseButton ? (
+                <DialogPrimitive.Close data-slot="dialog-close" asChild>
+                  <Button type="button" variant="ghost" size="icon-sm" className="absolute top-4 right-4">
+                    <XIcon />
+                    <span className="sr-only">关闭</span>
+                  </Button>
+                </DialogPrimitive.Close>
+              ) : null}
+            </div>
+          </div>
+        </DialogPrimitive.Close>
       </DialogPrimitive.Content>
     </DialogPortal>
   )

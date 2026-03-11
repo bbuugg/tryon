@@ -28,6 +28,7 @@
   --radius: 0.625rem;
   --sidebar: oklch(0.972 0.02 22.893);
   --sidebar-foreground: oklch(0.3 0.035 22.893);
+  --scrollbar: oklch(83.776% 0.0711 20.765);
 }
 
 .dark {
@@ -52,6 +53,7 @@
   --ring: oklch(0.68 0.14 22.893);
   --sidebar: oklch(0.22 0.025 22.893);
   --sidebar-foreground: oklch(0.95 0.015 22.893);
+  --scrollbar: oklch(83.776% 0.0711 20.765);
 }
 
 @theme inline {
@@ -145,7 +147,7 @@
 }
 
 *::-webkit-scrollbar-thumb {
-    background-color: var(--primary);
+    background-color: var(--scrollbar);
     border-radius: 5px;
 }
 
