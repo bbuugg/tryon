@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/gogf/gf/v2/frame/g"
 	"github.com/volcengine/volcengine-go-sdk/service/arkruntime"
 	arkmodel "github.com/volcengine/volcengine-go-sdk/service/arkruntime/model"
 	"github.com/volcengine/volcengine-go-sdk/volcengine"
@@ -111,10 +112,14 @@ func (a *volcengineTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 		resp, err = client.GenerateImages(ctx, generateReq)
 	}
 	if err != nil {
-		return nil, gerror.Wrap(err, "调用 Volcengine GenerateImages 失败")
+		volcErr := newVolcengineTryOnError(task.TaskNo, provider.ProviderKey, gerror.Wrap(err, "调用 Volcengine GenerateImages 失败"), nil)
+		logVolcengineGenerateFailure(ctx, task, provider, modelItem, volcErr)
+		return nil, volcErr
 	}
 	if resp.Error != nil {
-		return nil, gerror.Newf("Volcengine 返回错误[%s]: %s", resp.Error.Code, resp.Error.Message)
+		volcErr := newVolcengineTryOnError(task.TaskNo, provider.ProviderKey, nil, resp.Error)
+		logVolcengineGenerateFailure(ctx, task, provider, modelItem, volcErr)
+		return nil, volcErr
 	}
 	if len(resp.Data) == 0 || resp.Data[0] == nil {
 		return nil, gerror.New("Volcengine 返回结果为空")
@@ -168,4 +173,26 @@ func shouldRetryVolcengineWithoutOutputFormat(err error) bool {
 	}
 	message := strings.ToLower(err.Error())
 	return strings.Contains(message, "output_format") && strings.Contains(message, "not supported")
+}
+
+func logVolcengineGenerateFailure(ctx context.Context, task *entity.AiTryOnTask, provider *entity.AiProvider, modelItem *entity.AiModel, err error) {
+	taskNo := ""
+	providerKey := ""
+	modelKey := ""
+	if task != nil {
+		taskNo = strings.TrimSpace(task.TaskNo)
+	}
+	if provider != nil {
+		providerKey = strings.TrimSpace(provider.ProviderKey)
+	}
+	if modelItem != nil {
+		modelKey = strings.TrimSpace(modelItem.ModelKey)
+	}
+
+	var userErr *tryOnUserFacingError
+	if gerror.As(err, &userErr) {
+		g.Log().Errorf(ctx, "volcengine try-on generate failed, taskNo=%s, providerKey=%s, modelKey=%s, code=%s, requestId=%s, message=%s, userMessage=%s, err=%v", taskNo, providerKey, modelKey, userErr.Code, userErr.RequestID, userErr.RawMessage, userErr.UserMessage, userErr.Cause)
+		return
+	}
+	g.Log().Errorf(ctx, "volcengine try-on generate failed, taskNo=%s, providerKey=%s, modelKey=%s, err=%v", taskNo, providerKey, modelKey, err)
 }

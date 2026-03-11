@@ -89,12 +89,12 @@ func handleGenerateDelivery(ctx context.Context, delivery amqp.Delivery) {
 	}
 
 	if err := processGenerateMessage(ctx, message); err != nil {
-		g.Log().Error(ctx, err)
+		logTryOnWorkerFailure(ctx, message.TaskId, err)
 		if message.TaskId > 0 {
 			_, _ = service.TryOn().CallbackTask(ctx, dto.TryOnTaskCallbackInput{
 				TaskId:     message.TaskId,
 				Status:     consts.TryOnTaskStatusFailed,
-				FailReason: err.Error(),
+				FailReason: resolveTryOnFailReason(err),
 			})
 		}
 	}
@@ -123,7 +123,7 @@ func processGenerateMessage(ctx context.Context, message dto.TryOnGenerateMessag
 	}
 	provider, modelItem, err := resolveProviderModel(ctx, task.ProviderKey, task.ModelKey)
 	if err != nil {
-		return err
+		return wrapTryOnTaskError(err, task.TaskNo)
 	}
 
 	_, err = service.TryOn().CallbackTask(ctx, dto.TryOnTaskCallbackInput{
@@ -132,12 +132,12 @@ func processGenerateMessage(ctx context.Context, message dto.TryOnGenerateMessag
 		ResultSummary: fmt.Sprintf("已接单，正在调用 %s/%s 执行试衣生成流程...", provider.Provider.ProviderKey, modelItem.ModelKey),
 	})
 	if err != nil {
-		return err
+		return wrapTryOnTaskError(err, task.TaskNo)
 	}
 
 	result, err := provider.Adapter.Generate(ctx, &task, provider.Provider, modelItem)
 	if err != nil {
-		return err
+		return wrapTryOnTaskError(err, task.TaskNo)
 	}
 
 	_, err = service.TryOn().CallbackTask(ctx, dto.TryOnTaskCallbackInput{
@@ -147,7 +147,7 @@ func processGenerateMessage(ctx context.Context, message dto.TryOnGenerateMessag
 		ResultImageUrl:  result.ResultImageUrl,
 		ResultSummary:   result.ResultSummary,
 	})
-	return err
+	return wrapTryOnTaskError(err, task.TaskNo)
 }
 
 func buildResultImageName(fileName string) string {
@@ -161,4 +161,14 @@ func buildResultImageName(fileName string) string {
 		ext = ".png"
 	}
 	return base + "-result" + ext
+}
+
+func logTryOnWorkerFailure(ctx context.Context, taskId int64, err error) {
+	taskNo := getTryOnTaskNo(err)
+	var userErr *tryOnUserFacingError
+	if gerror.As(err, &userErr) {
+		g.Log().Errorf(ctx, "try-on task failed, taskId=%d, taskNo=%s, code=%s, requestId=%s, userMessage=%s, err=%v", taskId, taskNo, userErr.Code, userErr.RequestID, userErr.UserMessage, userErr.Cause)
+		return
+	}
+	g.Log().Errorf(ctx, "try-on task failed, taskId=%d, taskNo=%s, err=%v", taskId, taskNo, err)
 }

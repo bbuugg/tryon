@@ -77,3 +77,46 @@ func TestValidateAliyunQwenEditModel(t *testing.T) {
 		})
 	}
 }
+
+func TestParseAliyunQwenErrorJSON(t *testing.T) {
+	info := parseAliyunQwenErrorJSON(`{"code":"400-InvalidImageFormat","message":"image format error","request_id":"req-123"}`)
+	if info == nil {
+		t.Fatal("expected parsed aliyun qwen error info")
+	}
+	if info.Code != "400-InvalidImageFormat" || info.Message != "image format error" || info.RequestID != "req-123" {
+		t.Fatalf("unexpected error info: %#v", info)
+	}
+}
+
+func TestNewAliyunQwenTryOnError_InvalidImageFormat(t *testing.T) {
+	err := newAliyunQwenTryOnError("task-001", "aliyun_qwen", nil, &aliyunQwenErrorInfo{
+		Code:      "400-InvalidImageFormat",
+		Message:   "image format error",
+		RequestID: "req-123",
+	})
+	if err.UserMessage != "图片格式不正确，请上传 JPG、JPEG 或 PNG 格式的图片后重试。" {
+		t.Fatalf("unexpected user message: %q", err.UserMessage)
+	}
+	if resolveTryOnFailReason(err) != err.UserMessage {
+		t.Fatalf("resolveTryOnFailReason() = %q, want %q", resolveTryOnFailReason(err), err.UserMessage)
+	}
+	if getTryOnTaskNo(err) != "task-001" {
+		t.Fatalf("getTryOnTaskNo() = %q, want %q", getTryOnTaskNo(err), "task-001")
+	}
+}
+
+func TestResolveAliyunQwenUserMessage_ByHTTPStatus(t *testing.T) {
+	if got := resolveAliyunQwenUserMessage(&aliyunQwenErrorInfo{HTTPStatusCode: 429}); got != "当前试衣请求较多，请稍后再试。" {
+		t.Fatalf("resolveAliyunQwenUserMessage(429) = %q", got)
+	}
+	if got := resolveAliyunQwenUserMessage(&aliyunQwenErrorInfo{HTTPStatusCode: 503}); got != "阿里千问试衣服务暂时不可用，请稍后重试。" {
+		t.Fatalf("resolveAliyunQwenUserMessage(503) = %q", got)
+	}
+}
+
+func TestResolveAliyunQwenUserMessage_ByMessage(t *testing.T) {
+	got := resolveAliyunQwenUserMessage(&aliyunQwenErrorInfo{Message: "download image failed: connection refused"})
+	if got != "图片地址无效或无法访问，请重新上传图片后重试。" {
+		t.Fatalf("resolveAliyunQwenUserMessage() = %q", got)
+	}
+}

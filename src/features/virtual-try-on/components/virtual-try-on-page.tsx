@@ -164,41 +164,7 @@ export function VirtualTryOnPage() {
     const getPublicFailureMessage = (rawMessage: string | null | undefined, fallback: string) => {
         const message = rawMessage?.trim() ?? ""
 
-        if (!message) {
-            return fallback
-        }
-
-        if (message.includes("请先登录")) {
-            return loginRequiredMessage
-        }
-
-        if (message.includes("当前账号已被禁用")) {
-            return disabledAccountMessage
-        }
-
-        if (message.includes("积分不足")) {
-            return insufficientPointsMessage
-        }
-
-        if (message.includes("分享内容不存在") || message.includes("未公开")) {
-            return sharedTaskUnavailableMessage
-        }
-
-        if (
-            message.includes("预设模特图") ||
-            message.includes("预设服饰图") ||
-            message.includes("历史素材地址缺失") ||
-            message.includes("重新选择") ||
-            message.includes("重新上传")
-        ) {
-            return "素材处理失败，请重新选择图片后再试。"
-        }
-
-        if (message.includes("上传")) {
-            return "素材上传失败，请稍后重试。"
-        }
-
-        return fallback
+        return message || fallback
     }
 
     const applyTaskDetailToForm = (detail: TryOnTaskDetail) => {
