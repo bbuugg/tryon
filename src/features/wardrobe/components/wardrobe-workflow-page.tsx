@@ -10,9 +10,7 @@ import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Spinner } from "@/components/ui/spinner"
 import { useSessionStore } from "@/features/auth/store/session-store"
-import { cn } from "@/lib/utils"
 
 import {
   createWorkflowRun,
@@ -28,7 +26,6 @@ import {
   garmentTypeLabels,
   tryOnPresets,
 } from "@/features/virtual-try-on/data/mock"
-import { PreviewPanel } from "@/features/virtual-try-on/components/preview-panel"
 import type {
   PreviewState,
   ProviderCatalogState,
@@ -46,7 +43,6 @@ import {
   coreEdgeDefinitions,
   createBaseNodes,
   createCustomNode,
-  getBindingLabel,
   getWorkflowNodeDefinition,
   layoutWorkflowNodes,
   resolveWorkflowNodeTitle,
@@ -68,7 +64,6 @@ import type {
   WorkflowExecutionNodeState,
   WorkflowExecutionPhase,
   WorkflowExecutionPlan,
-  WorkflowGraphValidationIssue,
   WorkflowNode,
   WorkflowNodeConfig,
   WorkflowNodeStatus,
@@ -213,16 +208,6 @@ function truncateText(value: string, maxLength = 56) {
     return value
   }
   return `${value.slice(0, maxLength - 1)}…`
-}
-
-function getStatusBadgeVariant(status: WorkflowNodeStatus): "secondary" | "outline" | "default" {
-  if (status === "ready") return "default"
-  if (status === "warning") return "outline"
-  return "secondary"
-}
-
-function getGraphIssueBadgeVariant(severity: WorkflowGraphValidationIssue["severity"]): "destructive" | "outline" {
-  return severity === "error" ? "destructive" : "outline"
 }
 
 function createWorkflowEdge(edge: Edge): Edge {
@@ -1583,45 +1568,6 @@ export function WardrobeWorkflowPage() {
     [resolvedNodes, selectedNodeId],
   )
 
-  const selectedNodeGraphIssues = useMemo(
-    () => (selectedNode ? graphValidation.issues.filter((issue) => issue.nodeId === selectedNode.id) : []),
-    [graphValidation.issues, selectedNode],
-  )
-
-  const compiledCoreInputs = executionPlan.coreInputs
-  const executionProvider = compiledCoreInputs ? providerOptions.find((item) => item.providerKey === compiledCoreInputs.providerKey) : null
-  const executionModel = executionProvider?.models.find((item) => item.modelKey === compiledCoreInputs?.modelKey)
-
-  const readinessItems = [
-    {
-      label: "模特图",
-      ready: !!modelAsset,
-      detail: modelAsset?.name ?? "待上传",
-      nodeId: "model-asset",
-    },
-    {
-      label: "服饰图",
-      ready: !!garmentAsset,
-      detail: garmentAsset?.name ?? "待上传",
-      nodeId: "garment-asset",
-    },
-    {
-      label: "模型调用",
-      ready: !!compiledCoreInputs?.providerKey && !!compiledCoreInputs?.modelKey,
-      detail: compiledCoreInputs
-        ? `${executionProvider?.label ?? compiledCoreInputs.providerKey} / ${executionModel?.label ?? compiledCoreInputs.modelKey}`
-        : "待选择",
-      nodeId: executionPlan.modelConfigNodeId ?? "engine",
-    },
-    {
-      label: "提示词",
-      ready: !!compiledCoreInputs?.prompt.trim(),
-      detail: compiledCoreInputs?.prompt.trim() ? truncateText(compiledCoreInputs.prompt.trim(), 36) : "待填写",
-      nodeId: "prompt",
-    },
-  ]
-
-  const canRunSafely = readinessItems.every((item) => item.ready) && catalogState.status === "ready" && graphValidation.isValid && executionPlanResult.ok
   const interactiveNodes = useMemo(
     () =>
       resolvedNodes.map((node) => ({
@@ -1667,6 +1613,43 @@ export function WardrobeWorkflowPage() {
         </div>
       </div>
 
+      <Card className="rounded-3xl bg-card/78 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle className="text-base">流程图校验</CardTitle>
+              <CardDescription>会检查连线兼容性、必填输入、孤立节点、循环依赖以及输出节点可达性。</CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={graphValidation.isValid ? "default" : "destructive"}>{graphValidation.isValid ? "校验通过" : "存在阻断错误"}</Badge>
+              <Badge variant="outline">错误 {graphValidation.blockingIssues.length}</Badge>
+              <Badge variant="outline">警告 {graphValidation.warnings.length}</Badge>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {visibleGraphIssues.length > 0 ? (
+            <div className="space-y-2">
+              {visibleGraphIssues.map((issue) => (
+                <button
+                  key={issue.id}
+                  type="button"
+                  className="w-full rounded-2xl border border-border bg-background/70 px-3 py-2 text-left transition-colors hover:bg-muted/40"
+                  onClick={() => issue.nodeId && setSelectedNodeId(issue.nodeId)}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={issue.severity === "error" ? "destructive" : "outline"}>{issue.severity === "error" ? "错误" : "警告"}</Badge>
+                    <span className="text-sm text-foreground">{issue.message}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">当前流程图结构已通过 schema 校验，可以继续生成试衣结果。</p>
+          )}
+        </CardContent>
+      </Card>
+
       <WorkflowEditor
         nodes={interactiveNodes}
         edges={edges}
@@ -1678,174 +1661,6 @@ export function WardrobeWorkflowPage() {
         onAddNode={handleAddNode}
         nodeTemplates={workflowNodeTemplates}
       />
-
-      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1.1fr)_minmax(360px,0.9fr)]">
-        <div className="space-y-6">
-          <Card className="rounded-3xl bg-card/78 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
-            <CardHeader className="pb-3">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <CardTitle className="text-base">当前节点</CardTitle>
-                  <CardDescription>单击节点查看状态，双击节点直接弹出配置 Dialog。</CardDescription>
-                </div>
-                {selectedNode ? (
-                  <Badge variant={getStatusBadgeVariant(selectedNode.data.status)}>
-                    {selectedNode.data.status === "ready"
-                      ? "已配置"
-                      : selectedNode.data.status === "running"
-                        ? "执行中"
-                        : selectedNode.data.status === "warning"
-                          ? "待补充"
-                          : "待开始"}
-                  </Badge>
-                ) : null}
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {selectedNode ? (
-                <>
-                  <div className="rounded-2xl border border-border bg-muted/15 p-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline">{getBindingLabel(selectedNode.data.binding)}</Badge>
-                      <Badge variant="secondary">{selectedNode.data.isCore ? "核心节点" : "扩展节点"}</Badge>
-                      {selectedNodeGraphIssues.length > 0 ? (
-                        <Badge variant={selectedNodeGraphIssues.some((issue) => issue.severity === "error") ? "destructive" : "outline"}>
-                          {selectedNodeGraphIssues.some((issue) => issue.severity === "error") ? "存在图错误" : "存在图警告"}
-                        </Badge>
-                      ) : (
-                        <Badge variant="default">图关系正常</Badge>
-                      )}
-                    </div>
-                    <h2 className="mt-3 text-lg font-semibold text-foreground">{selectedNode.data.title}</h2>
-                    <p className="mt-2 text-sm leading-6 text-muted-foreground">{selectedNode.data.description ?? selectedNode.data.summary}</p>
-                    <p className="mt-2 text-sm text-foreground">{selectedNode.data.summary}</p>
-                  </div>
-
-                  {selectedNodeGraphIssues.length > 0 ? (
-                    <div className="rounded-2xl border border-border bg-muted/10 p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-medium text-foreground">当前节点的图校验结果</p>
-                        <Badge variant={selectedNodeGraphIssues.some((issue) => issue.severity === "error") ? "destructive" : "outline"}>
-                          {selectedNodeGraphIssues.length} 条
-                        </Badge>
-                      </div>
-                      <div className="mt-3 space-y-2">
-                        {selectedNodeGraphIssues.map((issue) => (
-                          <div key={issue.id} className="rounded-2xl border border-border bg-background/70 px-3 py-2 text-sm text-muted-foreground">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Badge variant={getGraphIssueBadgeVariant(issue.severity)}>{issue.severity === "error" ? "错误" : "警告"}</Badge>
-                              <span className="text-foreground">{issue.message}</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {readinessItems.map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        className={cn(
-                          "rounded-2xl border p-4 text-left transition-colors",
-                          item.ready ? "border-primary/25 bg-primary/5" : "border-border bg-muted/10 hover:bg-muted/20",
-                        )}
-                        onClick={() => setSelectedNodeId(item.nodeId)}
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-sm font-medium text-foreground">{item.label}</span>
-                          <Badge variant={item.ready ? "default" : "outline"}>{item.ready ? "就绪" : "待补充"}</Badge>
-                        </div>
-                        <p className="mt-2 text-xs leading-5 text-muted-foreground">{item.detail}</p>
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button type="button" variant="outline" onClick={() => openNodeEditor(selectedNode.id)}>
-                      双击配置当前节点
-                    </Button>
-                    {selectedNode.id !== "output" ? (
-                      <Button type="button" variant="outline" onClick={() => setSelectedNodeId("output")}>
-                        查看最终输出
-                      </Button>
-                    ) : null}
-                  </div>
-                </>
-              ) : null}
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-3xl bg-card/78 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-sm">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">执行与扩展说明</CardTitle>
-              <CardDescription>当前执行仍复用核心试衣主链路，但流程图已经引入节点 schema 与 graph validation，作为后续图驱动执行的基础。</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-3 md:grid-cols-2">
-                <StatusItem label="登录态" value={!isLoggedIn ? "未登录" : isDisabled ? "账号已禁用" : "可执行"} />
-                <StatusItem label="当前积分" value={`${currentPoints}`} />
-                <StatusItem label="核心节点完整度" value={canRunSafely ? "已满足执行条件" : "仍需补全"} />
-                <StatusItem label="当前任务" value={preview.taskNo ?? routeTaskNo ?? "未创建"} />
-              </div>
-
-              <div className="rounded-2xl border border-border bg-muted/10 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-medium text-foreground">流程图校验</p>
-                    <p className="mt-1 text-sm text-muted-foreground">会检查连线兼容性、必填输入、孤立节点、循环依赖以及输出节点可达性。</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={graphValidation.isValid ? "default" : "destructive"}>{graphValidation.isValid ? "校验通过" : "存在阻断错误"}</Badge>
-                    <Badge variant="outline">错误 {graphValidation.blockingIssues.length}</Badge>
-                    <Badge variant="outline">警告 {graphValidation.warnings.length}</Badge>
-                  </div>
-                </div>
-
-                {visibleGraphIssues.length > 0 ? (
-                  <div className="mt-4 space-y-2">
-                    {visibleGraphIssues.map((issue) => (
-                      <button
-                        key={issue.id}
-                        type="button"
-                        className="w-full rounded-2xl border border-border bg-background/70 px-3 py-2 text-left transition-colors hover:bg-muted/40"
-                        onClick={() => issue.nodeId && setSelectedNodeId(issue.nodeId)}
-                      >
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant={getGraphIssueBadgeVariant(issue.severity)}>{issue.severity === "error" ? "错误" : "警告"}</Badge>
-                          <span className="text-sm text-foreground">{issue.message}</span>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="mt-4 text-sm text-muted-foreground">当前流程图结构已通过 schema 校验，可以继续生成试衣结果。</p>
-                )}
-              </div>
-
-              {catalogState.status === "loading" ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Spinner className="size-4 text-muted-foreground" />
-                  正在加载服务商与模型...
-                </div>
-              ) : null}
-
-              {catalogState.status === "error" ? (
-                <div className="rounded-2xl border border-border bg-muted/15 p-4 text-sm text-muted-foreground">
-                  {catalogState.message}
-                </div>
-              ) : null}
-
-              <div className="rounded-2xl border border-dashed border-border bg-muted/10 p-4 text-sm leading-6 text-muted-foreground">
-                说明：画布现在支持自由接线、删除与重连；节点定义也已经带有输入/输出 schema。当前真正提交试衣任务时，仍使用核心节点配置作为稳定主链路输入，后续可以在这层 graph schema / validation 之上继续演进到按图执行。
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <PreviewPanel preview={preview} title="最终试衣输出" sticky={false} fullHeight={false} />
-      </div>
 
       <WorkflowNodeConfigDialog
         open={!!editingNodeId}
@@ -1873,15 +1688,6 @@ export function WardrobeWorkflowPage() {
           normalizeProviderModelSelection(providerKey, modelKey, providerOptions)
         }
       />
-    </div>
-  )
-}
-
-function StatusItem({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl border border-border bg-muted/10 p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-sm font-medium text-foreground">{value}</p>
     </div>
   )
 }
