@@ -29,9 +29,16 @@ var aliyunQwenDisableModelMessages = map[string]struct{}{
 }
 
 var volcengineDisableModelCodes = map[string]struct{}{
-	"AccountBalanceInsufficient": {},
-	"InsufficientBalance":       {},
-	"QuotaExceeded":             {},
+	"AccountOverdueError":            {},
+	"OperationDenied.ServiceOverdue": {},
+	"SetLimitExceeded":               {},
+}
+
+var volcengineDisableModelMessagePrefixesByCode = map[string][]string{
+	"QuotaExceeded": {
+		"Your account ",
+		"You have exceeded the 5-hour/weekly/monthly usage quota.",
+	},
 }
 
 func tryAutoDisableTryOnModel(ctx context.Context, modelItem *entity.AiModel, err error) {
@@ -103,8 +110,18 @@ func shouldDisableVolcengineModelOnError(err *tryOnUserFacingError) bool {
 	if err == nil {
 		return false
 	}
-	_, ok := volcengineDisableModelCodes[strings.TrimSpace(err.Code)]
-	return ok
+
+	code := strings.TrimSpace(err.Code)
+	rawMessage := strings.TrimSpace(err.RawMessage)
+	if _, ok := volcengineDisableModelCodes[code]; ok {
+		return true
+	}
+	for _, prefix := range volcengineDisableModelMessagePrefixesByCode[code] {
+		if rawMessage == prefix || strings.HasPrefix(rawMessage, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func getTryOnErrorProviderKey(err error) string {
