@@ -24,18 +24,18 @@ interface AssetLibraryProps {
 	isBootstrapping?: boolean
 }
 
-export function AssetLibrary({ 
+export function AssetLibrary({
 	projectNo,
-	characters, 
-	scenes, 
-	activeCharacterNo, 
-	activeSceneNo, 
+	characters,
+	scenes,
+	activeCharacterNo,
+	activeSceneNo,
 	onAssetSelect,
 	onAssetUpdate,
-	isBootstrapping 
+	isBootstrapping
 }: AssetLibraryProps) {
 	const [activeTab, setActiveTab] = useState<"character" | "scene">("character")
-	
+
 	// Form state
 	const [isDialogOpen, setIsDialogOpen] = useState(false)
 	const [isSubmitting, setIsSubmitting] = useState(false)
@@ -58,7 +58,7 @@ export function AssetLibrary({
 			setEditingAsset(asset)
 			setFormData({
 				name: asset.name,
-				description: "", 
+				description: "",
 				prompt: asset.prompt,
 				coverImage: asset.coverImageUrl
 			})
@@ -153,17 +153,17 @@ export function AssetLibrary({
 					{isBootstrapping && <Loader2 className="size-3 animate-spin text-muted-foreground" />}
 				</div>
 			</CardHeader>
-			
+
 			<Tabs defaultValue="character" className="flex-1 flex flex-col mt-2" onValueChange={(v) => setActiveTab(v as any)}>
 				<div className="px-4">
 					<TabsList className="w-full bg-muted/30 p-1 rounded-xl">
 						<TabsTrigger value="character" className="flex-1 rounded-lg text-xs">角色</TabsTrigger>
 						<TabsTrigger value="scene" className="flex-1 rounded-lg text-xs">场景</TabsTrigger>
 					</TabsList>
-					
-					<Button 
-						variant="ghost" 
-						size="sm" 
+
+					<Button
+						variant="ghost"
+						size="sm"
 						className="w-full mt-3 h-8 border border-dashed border-primary/20 bg-primary/5 hover:bg-primary/10 text-primary text-[10px] gap-1.5"
 						onClick={() => handleOpenDialog()}
 					>
@@ -175,7 +175,7 @@ export function AssetLibrary({
 				<TabsContent value="character" className="flex-1 overflow-y-auto mt-4 px-4 pb-4 custom-scrollbar">
 					<div className="grid grid-cols-2 gap-3">
 						{characters.map((char) => (
-							<div 
+							<div
 								key={char.assetNo}
 								className={cn(
 									"group relative aspect-[3/4] rounded-xl overflow-hidden cursor-pointer border-2 transition-all",
@@ -183,8 +183,8 @@ export function AssetLibrary({
 								)}
 								onClick={() => onAssetSelect("character", char.assetNo)}
 							>
-								<img 
-									src={resolveVideoFileUrl(char.coverImageUrl)} 
+								<img
+									src={resolveVideoFileUrl(char.coverImageUrl)}
 									alt={char.name}
 									className="w-full h-full object-cover"
 								/>
@@ -192,7 +192,7 @@ export function AssetLibrary({
 								<div className="absolute bottom-0 left-0 right-0 p-2">
 									<p className="text-[10px] font-bold text-white truncate">{char.name}</p>
 								</div>
-								
+
 								{activeCharacterNo === char.assetNo && (
 									<div className="absolute top-1 right-1 bg-primary text-white p-0.5 rounded-full shadow-lg scale-90">
 										<Check className="size-3" strokeWidth={3} />
@@ -200,17 +200,17 @@ export function AssetLibrary({
 								)}
 
 								<div className="absolute top-1 left-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-									<Button 
-										size="icon" 
-										variant="secondary" 
+									<Button
+										size="icon"
+										variant="secondary"
 										className="size-6 bg-black/60 hover:bg-primary text-white border-none backdrop-blur-md rounded-md"
 										onClick={(e) => { e.stopPropagation(); handleOpenDialog(char); }}
 									>
 										<Edit3 className="size-3" />
 									</Button>
-									<Button 
-										size="icon" 
-										variant="secondary" 
+									<Button
+										size="icon"
+										variant="secondary"
 										className="size-6 bg-black/60 hover:bg-destructive text-white border-none backdrop-blur-md rounded-md"
 										onClick={(e) => { e.stopPropagation(); setConfirmDeleteData({ isOpen: true, assetNo: char.assetNo }); }}
 									>
@@ -225,7 +225,7 @@ export function AssetLibrary({
 				<TabsContent value="scene" className="flex-1 overflow-y-auto mt-4 px-4 pb-4 custom-scrollbar">
 					<div className="grid grid-cols-1 gap-3">
 						{scenes.map((scene) => (
-							<div 
+							<div
 								key={scene.assetNo}
 								className={cn(
 									"group relative aspect-video rounded-xl overflow-hidden cursor-pointer border-2 transition-all",
@@ -233,8 +233,8 @@ export function AssetLibrary({
 								)}
 								onClick={() => onAssetSelect("scene", scene.assetNo)}
 							>
-								<img 
-									src={resolveVideoFileUrl(scene.coverImageUrl)} 
+								<img
+									src={resolveVideoFileUrl(scene.coverImageUrl)}
 									alt={scene.name}
 									className="w-full h-full object-cover"
 								/>
@@ -250,17 +250,17 @@ export function AssetLibrary({
 								)}
 
 								<div className="absolute top-2 left-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-									<Button 
-										size="icon" 
-										variant="secondary" 
+									<Button
+										size="icon"
+										variant="secondary"
 										className="size-7 bg-black/60 hover:bg-primary text-white border-none backdrop-blur-md rounded-md"
 										onClick={(e) => { e.stopPropagation(); handleOpenDialog(scene); }}
 									>
 										<Edit3 className="size-3.5" />
 									</Button>
-									<Button 
-										size="icon" 
-										variant="secondary" 
+									<Button
+										size="icon"
+										variant="secondary"
 										className="size-7 bg-black/60 hover:bg-destructive text-white border-none backdrop-blur-md rounded-md"
 										onClick={(e) => { e.stopPropagation(); setConfirmDeleteData({ isOpen: true, assetNo: scene.assetNo }); }}
 									>
@@ -298,7 +298,7 @@ export function AssetLibrary({
 						</div>
 						<div className="grid gap-2">
 							<Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">素材图片</Label>
-							<div 
+							<div
 								className={cn(
 									"relative aspect-video rounded-2xl border border-dashed flex flex-col items-center justify-center cursor-pointer transition-all overflow-hidden",
 									formData.coverImage ? "border-solid border-primary/40 bg-muted/20" : "border-border/60 hover:border-primary/40 hover:bg-primary/5"
@@ -307,9 +307,9 @@ export function AssetLibrary({
 							>
 								{formData.coverImage ? (
 									<>
-										<img 
-											src={resolveVideoFileUrl(formData.coverImage)} 
-											alt="Preview" 
+										<img
+											src={resolveVideoFileUrl(formData.coverImage)}
+											alt="Preview"
 											className="w-full h-full object-cover"
 										/>
 										<div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
@@ -327,11 +327,11 @@ export function AssetLibrary({
 										<p className="text-xs font-medium">点击上传图片</p>
 									</div>
 								)}
-								<input 
-									id="asset-upload" 
-									type="file" 
-									accept="image/*" 
-									className="hidden" 
+								<input
+									id="asset-upload"
+									type="file"
+									accept="image/*"
+									className="hidden"
 									onChange={handleFileUpload}
 									disabled={isSubmitting}
 								/>
@@ -372,9 +372,9 @@ export function AssetLibrary({
 					</DialogHeader>
 					<DialogFooter className="gap-2 sm:gap-0 mt-4">
 						<Button variant="ghost" onClick={() => setConfirmDeleteData(null)} disabled={isSubmitting}>取消</Button>
-						<Button 
-							variant="destructive" 
-							onClick={() => confirmDeleteData && handleDelete(confirmDeleteData.assetNo)} 
+						<Button
+							variant="destructive"
+							onClick={() => confirmDeleteData && handleDelete(confirmDeleteData.assetNo)}
 							disabled={isSubmitting}
 							className="gap-2 shadow-sm"
 						>

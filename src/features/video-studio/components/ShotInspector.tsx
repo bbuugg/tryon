@@ -52,16 +52,18 @@ export function ShotInspector({
 
 	return (
 		<div className="space-y-4 h-[calc(100vh-250px)] overflow-y-auto pr-1 pb-10 custom-scrollbar">
-			<Card className="border border-border/60">
-				<CardHeader className="pb-3 border-b border-border/40">
-					<div className="flex items-center justify-between">
-						<CardTitle className="text-sm flex items-center gap-2">
-							<Settings2 className="size-4 text-primary" />
+			<Card className="border-none bg-background/50 backdrop-blur-xl shadow-2xl shadow-primary/5 overflow-hidden">
+				<CardHeader className="py-4 px-6 border-b border-border/10 bg-muted/5">
+					<div className="flex items-center justify-between mb-1">
+						<CardTitle className="text-sm font-bold flex items-center gap-2">
+							<div className="p-1.5 rounded-md bg-primary/10 text-primary">
+								<Settings2 className="size-3.5" />
+							</div>
 							镜头检查器 (Inspector)
 						</CardTitle>
-						<Badge variant="outline" className="text-[9px] font-mono">{activeShot.shotId}</Badge>
+						<Badge variant="outline" className="text-[9px] font-mono bg-muted/50 border-border/20">{activeShot.shotId.slice(0, 8)}</Badge>
 					</div>
-					<CardDescription className="text-[10px]">调整当前镜头的构图、动作及内容参数</CardDescription>
+					<CardDescription className="text-[10px] opacity-60">调整当前镜头的构图、动作及内容参数</CardDescription>
 				</CardHeader>
 				<CardContent className="p-4 space-y-5">
 					{/* Basic Info */}

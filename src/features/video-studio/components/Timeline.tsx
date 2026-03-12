@@ -2,6 +2,7 @@ import { useRef, useState, useMemo } from "react"
 import { cn } from "@/lib/utils"
 import type { VideoShot } from "../types"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Clock, Scissors, SquarePlus } from "lucide-react"
 
 interface TimelineProps {
@@ -49,37 +50,39 @@ export function Timeline({
 	}, [totalDurationMs, zoom])
 
 	return (
-		<div className="flex flex-col gap-2">
-			<div className="flex items-center justify-between px-2">
-				<div className="flex items-center gap-4">
-					<div className="flex items-center gap-2 text-primary font-mono text-lg font-bold">
+		<div className="flex flex-col gap-3">
+			<div className="flex items-center justify-between px-3">
+				<div className="flex items-center gap-6">
+					<div className="flex items-center gap-3 text-primary font-mono text-xl font-bold bg-primary/5 px-3 py-1 rounded-lg border border-primary/10 shadow-inner">
 						<Clock className="size-5" />
 						{formatMs(currentTimeMs)}
 					</div>
-					<div className="flex items-center gap-2">
+					<div className="flex items-center gap-2 p-1 bg-muted/30 rounded-lg border border-border/10">
 						<button 
 							onClick={() => setZoom(z => Math.max(0.2, z - 0.2))}
-							className="size-6 rounded border border-border bg-background hover:bg-muted"
+							className="size-7 rounded-md bg-background shadow-sm hover:bg-muted font-bold transition-all active:scale-95"
 						>-</button>
-						<span className="text-xs text-muted-foreground">Zoom: {zoom.toFixed(1)}x</span>
+						<span className="text-[10px] uppercase font-bold text-muted-foreground px-2 tracking-widest">Zoom {zoom.toFixed(1)}x</span>
 						<button 
 							onClick={() => setZoom(z => Math.min(5, z + 0.2))}
-							className="size-6 rounded border border-border bg-background hover:bg-muted"
+							className="size-7 rounded-md bg-background shadow-sm hover:bg-muted font-bold transition-all active:scale-95"
 						>+</button>
 					</div>
 				</div>
-				<button
+				<Button
+					variant="ghost"
+					size="sm"
 					onClick={onAddShot}
-					className="flex items-center gap-2 text-xs font-medium text-primary hover:underline"
+					className="h-9 px-4 gap-2 text-xs font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-full border border-primary/20 transition-all active:scale-95"
 				>
 					<SquarePlus className="size-4" />
 					添加新镜头
-				</button>
+				</Button>
 			</div>
 
 			<div 
 				ref={containerRef}
-				className="relative h-64 overflow-x-auto overflow-y-hidden rounded-xl border border-border/60 bg-muted/20 custom-scrollbar"
+				className="relative h-72 overflow-x-auto overflow-y-hidden rounded-2xl border-none bg-background/50 backdrop-blur-xl shadow-2xl shadow-primary/5 custom-scrollbar"
 			>
 				{/* Ruler */}
 				<div className="sticky top-0 z-20 h-8 border-b border-border/40 bg-background/80 backdrop-blur-md">
