@@ -7,7 +7,7 @@ package tryon
 import (
 	"context"
 
-	v1 "server/api/tryon/v1"
+	"server/api/tryon/v1"
 )
 
 type ITryonV1 interface {
@@ -24,8 +24,8 @@ type ITryonV1 interface {
 	UpdateUserPoints(ctx context.Context, req *v1.UpdateUserPointsReq) (res *v1.UpdateUserPointsRes, err error)
 	GetTaskManageList(ctx context.Context, req *v1.GetTaskManageListReq) (res *v1.GetTaskManageListRes, err error)
 	DeleteManageTask(ctx context.Context, req *v1.DeleteManageTaskReq) (res *v1.DeleteManageTaskRes, err error)
-	CreateTask(ctx context.Context, req *v1.CreateTaskReq) (res *v1.CreateTaskRes, err error)
 	DeleteTask(ctx context.Context, req *v1.DeleteTaskReq) (res *v1.DeleteTaskRes, err error)
+	CreateTask(ctx context.Context, req *v1.CreateTaskReq) (res *v1.CreateTaskRes, err error)
 	GetTaskDetail(ctx context.Context, req *v1.GetTaskDetailReq) (res *v1.GetTaskDetailRes, err error)
 	GetPublicTaskDetail(ctx context.Context, req *v1.GetPublicTaskDetailReq) (res *v1.GetPublicTaskDetailRes, err error)
 	GetPublicTaskList(ctx context.Context, req *v1.GetPublicTaskListReq) (res *v1.GetPublicTaskListRes, err error)

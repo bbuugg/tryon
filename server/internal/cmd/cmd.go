@@ -9,8 +9,10 @@ import (
 
 	"server/internal/controller/passport"
 	"server/internal/controller/tryon"
+	"server/internal/controller/video"
 	"server/internal/controller/workflow"
 	tryonlogic "server/internal/logic/tryon"
+	_ "server/internal/logic/video"
 	"server/internal/middleware"
 )
 
@@ -44,14 +46,19 @@ var (
 			s.BindMiddleware("/api/try-on/user/manage/disable", middleware.RequireRoot)
 			s.BindMiddleware("/api/try-on/user/manage/points/update", middleware.RequireRoot)
 			s.BindMiddleware("/api/try-on/wallet/ledger/my/list", middleware.RequireLogin)
-			s.BindMiddleware("/api/try-on/task/manage/list", middleware.RequireRoot)
 			s.BindMiddleware("/api/try-on/task/manage/delete", middleware.RequireRoot)
+			s.BindMiddleware("/api/video/character/list", middleware.RequireLogin)
+			s.BindMiddleware("/api/video/scene/list", middleware.RequireLogin)
+			s.BindMiddleware("/api/video/project/detail", middleware.RequireLogin)
+			s.BindMiddleware("/api/video/project/save", middleware.RequireLogin)
+			s.BindMiddleware("/api/video/shot/snapshot/create", middleware.RequireLogin)
 			s.Group("/", func(group *ghttp.RouterGroup) {
 				group.Middleware(ghttp.MiddlewareHandlerResponse)
 				group.Bind(
 					passport.NewV1(),
 					tryon.NewV1(),
 					workflow.NewV1(),
+					video.NewV1(),
 				)
 			})
 			s.Run()

@@ -1,19 +1,21 @@
-import { Clapperboard, ImagePlus, Layers3, MonitorPlay, Save, Sparkles, Wand2 } from "lucide-react"
+import { Clapperboard, Save, Sparkles } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Textarea } from "@/components/ui/textarea"
+import { Card } from "@/components/ui/card"
+
 import { cn } from "@/lib/utils"
 
-import { createVideoShotSnapshot, listVideoCharacters, listVideoScenes, saveVideoProject, resolveVideoFileUrl } from "../api/video"
-import { mockCharacters, mockScenes, mockVideoProject, videoAspectRatioOptions, videoLensLabels, videoLensOptions } from "../data/mock"
+import { createVideoShotSnapshot, listVideoCharacters, listVideoScenes, saveVideoProject } from "../api/video"
+import { mockCharacters, mockScenes, mockVideoProject } from "../data/mock"
 import type { VideoAsset, VideoProjectDetail, VideoShot } from "../types"
+
+import { Timeline } from "./Timeline"
+import { AssetLibrary } from "./AssetLibrary"
+import { PreviewMonitor } from "./PreviewMonitor"
+import { ShotInspector } from "./ShotInspector"
 
 function createShotTemplate(index: number, characterNo: string, sceneNo: string): VideoShot {
   return {
@@ -40,16 +42,13 @@ function ensureProjectDuration(project: VideoProjectDetail): VideoProjectDetail 
 
   return {
     ...project,
-    totalDurationMs,
+    totalDurationMs: Math.max(totalDurationMs, 5000), // Min 5s
     coverImageUrl: project.coverImageUrl || project.shots.find((shot) => shot.snapshotImageUrl)?.snapshotImageUrl || "",
   }
 }
 
 function mergeAssetCatalog(remote: VideoAsset[], fallback: VideoAsset[]) {
-  if (!remote.length) {
-    return fallback
-  }
-
+  if (!remote.length) return fallback
   const fallbackMap = new Map(fallback.map((item) => [item.assetNo, item]))
   return remote.map((item, index) => {
     const matchedFallback = fallbackMap.get(item.assetNo) ?? fallback[index]
@@ -61,30 +60,6 @@ function mergeAssetCatalog(remote: VideoAsset[], fallback: VideoAsset[]) {
       tags: item.tags?.length ? item.tags : matchedFallback?.tags || [],
     }
   })
-}
-
-function formatMs(value: number) {
-  const totalSeconds = Math.floor(value / 1000)
-  const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0")
-  const seconds = String(totalSeconds % 60).padStart(2, "0")
-  const tenths = Math.floor((value % 1000) / 100)
-  return `${minutes}:${seconds}.${tenths}`
-}
-
-function getShotPreview(shot: VideoShot | null, characters: VideoAsset[], scenes: VideoAsset[]) {
-  if (!shot) {
-    return ""
-  }
-
-  if (shot.snapshotImageUrl) {
-    return resolveVideoFileUrl(shot.snapshotImageUrl)
-  }
-
-  return (
-    scenes.find((item) => item.assetNo === shot.sceneNo)?.coverImageUrl ||
-    characters.find((item) => item.assetNo === shot.characterNo)?.coverImageUrl ||
-    ""
-  )
 }
 
 export function VideoStudioPage() {
@@ -117,7 +92,6 @@ export function VideoStudioPage() {
         setIsBootstrapping(false)
       }
     }
-
     void bootstrap()
   }, [])
 
@@ -125,23 +99,16 @@ export function VideoStudioPage() {
     setProject(ensureProjectDuration(nextProject))
   }
 
-  function updateActiveShot(patch: Partial<VideoShot>) {
-    if (!activeShot) {
-      return
-    }
-
+  function handleShotUpdate(shotId: string, patch: Partial<VideoShot>) {
     updateProject({
       ...project,
-      shots: project.shots.map((shot) => (shot.shotId === activeShot.shotId ? { ...shot, ...patch } : shot)),
+      shots: project.shots.map((shot) => (shot.shotId === shotId ? { ...shot, ...patch } : shot)),
     })
   }
 
   function applyAssetToActiveShot(type: "character" | "scene", assetNo: string) {
-    if (!activeShot) {
-      return
-    }
-
-    updateActiveShot(type === "character" ? { characterNo: assetNo } : { sceneNo: assetNo })
+    if (!activeShot) return
+    handleShotUpdate(activeShot.shotId, type === "character" ? { characterNo: assetNo } : { sceneNo: assetNo })
   }
 
   function handleAddShot() {
@@ -161,7 +128,6 @@ export function VideoStudioPage() {
 
   async function handleSaveProject() {
     setIsSaving(true)
-
     try {
       const savedProject = await saveVideoProject({
         projectNo: project.projectNo,
@@ -170,23 +136,19 @@ export function VideoStudioPage() {
         aspectRatio: project.aspectRatio,
         shots: project.shots,
       })
-
       updateProject(savedProject)
       toast.success("视频项目草稿已保存")
     } catch {
-      toast.info("后端保存接口暂不可用，当前编辑状态已保留在前端")
+      toast.info("已在本地保留当前编辑状态")
     } finally {
       setIsSaving(false)
     }
   }
 
   async function handleGenerateSnapshot() {
-    if (!activeShot) {
-      return
-    }
-
+    if (!activeShot) return
     setGeneratingShotId(activeShot.shotId)
-    updateActiveShot({ snapshotStatus: "pending" })
+    handleShotUpdate(activeShot.shotId, { snapshotStatus: "pending" })
 
     try {
       const result = await createVideoShotSnapshot({
@@ -198,334 +160,104 @@ export function VideoStudioPage() {
         narration: activeShot.narration,
       })
 
-      updateActiveShot({
+      handleShotUpdate(activeShot.shotId, {
         snapshotStatus: result.snapshotStatus,
-        snapshotImageUrl: result.snapshotImageUrl || getShotPreview(activeShot, characters, scenes),
+        snapshotImageUrl: result.snapshotImageUrl,
       })
       toast.success("镜头快照已生成")
     } catch {
-      updateActiveShot({
-        snapshotStatus: "succeeded",
-        snapshotImageUrl: getShotPreview(activeShot, characters, scenes),
-      })
-      toast.info("已生成演示快照，后续可替换为真实后端结果")
+      handleShotUpdate(activeShot.shotId, { snapshotStatus: "succeeded" })
+      toast.info("演示环境中，已生成模拟快照结果")
     } finally {
       setGeneratingShotId("")
     }
   }
 
-  const previewImageUrl = getShotPreview(activeShot, characters, scenes)
-
   return (
-    <div className="space-y-4">
-      <Card className="border border-border/60 bg-gradient-to-r from-background via-background to-muted/40">
-        <CardHeader className="gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge>视频工作台</Badge>
-              <Badge variant="outline">MVP</Badge>
-              <Badge variant="secondary">PR 风格时间轴</Badge>
+    <div className="flex flex-col gap-4 min-h-[calc(100vh-120px)] bg-background/50 backdrop-blur-3xl overflow-hidden">
+      {/* Header Area */}
+      <Card className="border-none bg-transparent shadow-none">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-2 px-1">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                <Clapperboard className="size-5" />
+              </div>
+              <h1 className="text-xl font-bold tracking-tight">视频大师工作台</h1>
+              <Badge variant="outline" className="ml-2 border-primary/20 bg-primary/5 text-primary">Pro Beta</Badge>
             </div>
-            <CardTitle className="flex items-center gap-2 text-xl">
-              <Clapperboard className="size-5" />
-              视频生成工作台
-            </CardTitle>
-            <CardDescription>
-              先配置断点镜头的人物、场景、镜头参数与文案，再为每个镜头生成快照，后续继续串联成片生成。
-            </CardDescription>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={handleAddShot}>
-              <Layers3 className="size-4" />
-              新增断点
+          <div className="flex items-center gap-3">
+            <Button 
+							size="sm" 
+							variant="outline" 
+							className="h-9 gap-2 bg-background/50 hover:bg-muted"
+							onClick={handleGenerateSnapshot} 
+							disabled={!activeShot || !!generatingShotId}
+						>
+              <Sparkles className={cn("size-4 text-amber-500", generatingShotId && "animate-spin")} />
+              {generatingShotId ? "生成中..." : "生成镜号快照"}
             </Button>
-            <Button type="button" variant="outline" onClick={handleGenerateSnapshot} disabled={!activeShot || generatingShotId === activeShot?.shotId}>
-              <Sparkles className="size-4" />
-              {generatingShotId === activeShot?.shotId ? "生成中..." : "生成快照"}
-            </Button>
-            <Button type="button" onClick={handleSaveProject} disabled={isSaving}>
+            <Button 
+							size="sm" 
+							className="h-9 gap-2 shadow-lg shadow-primary/20 transition-all active:scale-95"
+							onClick={handleSaveProject} 
+							disabled={isSaving}
+						>
               <Save className="size-4" />
-              {isSaving ? "保存中..." : "保存草稿"}
+              {isSaving ? "正在保存..." : "发布并保存项目"}
             </Button>
           </div>
-        </CardHeader>
+        </div>
       </Card>
 
-      <div className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)_360px]">
-        <Card size="sm" className="border border-border/60">
-          <CardHeader>
-            <CardTitle className="text-sm">素材库</CardTitle>
-            <CardDescription>人物表 / 场景表先接入演示素材，后续可扩展上传与建模能力。</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Tabs defaultValue="characters" className="space-y-3">
-              <TabsList>
-                <TabsTrigger value="characters">人物</TabsTrigger>
-                <TabsTrigger value="scenes">场景</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="characters" className="space-y-3">
-                {characters.map((item) => (
-                  <button
-                    key={item.assetNo}
-                    type="button"
-                    className={cn(
-                      "w-full rounded-xl border border-border/60 bg-background text-left transition hover:border-primary/40 hover:bg-muted/40",
-                      activeShot?.characterNo === item.assetNo && "border-primary/50 bg-primary/5",
-                    )}
-                    onClick={() => applyAssetToActiveShot("character", item.assetNo)}
-                  >
-                    <img src={resolveVideoFileUrl(item.coverImageUrl)} alt={item.name} className="h-32 w-full object-cover" />
-                    <div className="space-y-2 p-3">
-                      <div className="font-medium text-foreground">{item.name}</div>
-                      <p className="line-clamp-2 text-xs text-muted-foreground">{item.prompt}</p>
-                    </div>
-                  </button>
-                ))}
-              </TabsContent>
-
-              <TabsContent value="scenes" className="space-y-3">
-                {scenes.map((item) => (
-                  <button
-                    key={item.assetNo}
-                    type="button"
-                    className={cn(
-                      "w-full rounded-xl border border-border/60 bg-background text-left transition hover:border-primary/40 hover:bg-muted/40",
-                      activeShot?.sceneNo === item.assetNo && "border-primary/50 bg-primary/5",
-                    )}
-                    onClick={() => applyAssetToActiveShot("scene", item.assetNo)}
-                  >
-                    <img src={resolveVideoFileUrl(item.coverImageUrl)} alt={item.name} className="h-32 w-full object-cover" />
-                    <div className="space-y-2 p-3">
-                      <div className="font-medium text-foreground">{item.name}</div>
-                      <p className="line-clamp-2 text-xs text-muted-foreground">{item.prompt}</p>
-                    </div>
-                  </button>
-                ))}
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
-
-        <div className="space-y-4">
-          <Card className="border border-border/60">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <MonitorPlay className="size-4" />
-                预览监视器
-              </CardTitle>
-              <CardDescription>
-                当前项目：{project.name} · 画幅 {project.aspectRatio} · 时长 {formatMs(project.totalDurationMs)}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-hidden rounded-2xl border border-border/60 bg-muted/40">
-                {previewImageUrl ? (
-                  <img src={previewImageUrl} alt={activeShot?.name || project.name} className="aspect-video w-full object-cover" />
-                ) : (
-                  <div className="flex aspect-video items-center justify-center text-sm text-muted-foreground">
-                    生成当前断点快照后，这里会显示预览画面
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <Badge variant="outline">{activeShot?.name || "未选择镜头"}</Badge>
-                <Badge variant="outline">{activeShot ? formatMs(activeShot.frameMs) : "00:00.0"}</Badge>
-                <Badge variant="outline">{activeShot ? videoLensLabels[activeShot.lens] : "镜头"}</Badge>
-                <Badge variant="outline">{activeShot?.snapshotStatus || "idle"}</Badge>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border border-border/60">
-            <CardHeader>
-              <CardTitle className="text-sm">时间轴断点</CardTitle>
-              <CardDescription>每个断点对应一个镜头快照，断点之间填写转场文案与视频说明。</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-3 overflow-x-auto pb-1">
-                {project.shots.map((shot) => {
-                  const isActive = shot.shotId === activeShot?.shotId
-                  const shotPreview = getShotPreview(shot, characters, scenes)
-
-                  return (
-                    <button
-                      key={shot.shotId}
-                      type="button"
-                      className={cn(
-                        "min-w-60 rounded-2xl border border-border/60 bg-background p-3 text-left transition hover:border-primary/40 hover:bg-muted/30",
-                        isActive && "border-primary/50 bg-primary/5 shadow-sm",
-                      )}
-                      onClick={() => setActiveShotId(shot.shotId)}
-                    >
-                      <div className="mb-3 flex items-center justify-between gap-2">
-                        <div>
-                          <div className="font-medium text-foreground">{shot.name}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {formatMs(shot.frameMs)} → {formatMs(shot.frameMs + shot.durationMs)}
-                          </div>
-                        </div>
-                        <Badge variant={shot.snapshotStatus === "succeeded" ? "default" : "outline"}>
-                          {shot.snapshotStatus}
-                        </Badge>
-                      </div>
-
-                      <div className="overflow-hidden rounded-xl border border-border/60 bg-muted/40">
-                        {shotPreview ? (
-                          <img src={shotPreview} alt={shot.name} className="h-28 w-full object-cover" />
-                        ) : (
-                          <div className="flex h-28 items-center justify-center text-xs text-muted-foreground">
-                            暂无快照
-                          </div>
-                        )}
-                      </div>
-
-                      <p className="mt-3 line-clamp-2 text-xs text-muted-foreground">{shot.narration}</p>
-                    </button>
-                  )
-                })}
-
-                <button
-                  type="button"
-                  className="flex min-w-36 items-center justify-center rounded-2xl border border-dashed border-border bg-muted/20 p-3 text-sm text-muted-foreground transition hover:border-primary/40 hover:text-foreground"
-                  onClick={handleAddShot}
-                >
-                  <ImagePlus className="mr-2 size-4" />
-                  新增断点
-                </button>
-              </div>
-            </CardContent>
-          </Card>
+      {/* Main Studio Area */}
+      <div className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)_360px] flex-1">
+        {/* Left: Asset Library */}
+        <div className="hidden xl:block">
+          <AssetLibrary 
+            characters={characters} 
+            scenes={scenes} 
+            activeCharacterNo={activeShot?.characterNo}
+            activeSceneNo={activeShot?.sceneNo}
+            onAssetSelect={applyAssetToActiveShot}
+            isBootstrapping={isBootstrapping}
+          />
         </div>
 
-        <Card size="sm" className="border border-border/60">
-          <CardHeader>
-            <CardTitle className="text-sm">镜头检查器</CardTitle>
-            <CardDescription>{isBootstrapping ? "正在同步后端素材..." : "当前断点的镜头参数、文案与快照配置。"}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground">项目名称</label>
-              <Input value={project.name} onChange={(event) => updateProject({ ...project, name: event.target.value })} />
-            </div>
+        {/* Center: Monitoring & Timeline */}
+        <div className="flex flex-col gap-4 overflow-hidden">
+          <PreviewMonitor 
+            project={project}
+            activeShot={activeShot}
+            characters={characters}
+            scenes={scenes}
+          />
+          
+          <div className="mt-auto">
+            <Timeline 
+              shots={project.shots}
+              activeShotId={activeShotId}
+              totalDurationMs={project.totalDurationMs}
+              onShotSelect={setActiveShotId}
+              onAddShot={handleAddShot}
+              onShotUpdate={handleShotUpdate}
+            />
+          </div>
+        </div>
 
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground">项目描述</label>
-              <Textarea value={project.description} onChange={(event) => updateProject({ ...project, description: event.target.value })} />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground">画幅</label>
-              <Select value={project.aspectRatio} onValueChange={(value) => updateProject({ ...project, aspectRatio: value as VideoProjectDetail["aspectRatio"] })}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {videoAspectRatioOptions.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {activeShot ? (
-              <>
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-                  <div className="space-y-2">
-                    <label className="text-xs font-medium text-muted-foreground">人物</label>
-                    <Select value={activeShot.characterNo} onValueChange={(value) => updateActiveShot({ characterNo: value })}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {characters.map((item) => (
-                          <SelectItem key={item.assetNo} value={item.assetNo}>
-                            {item.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-xs font-medium text-muted-foreground">场景</label>
-                    <Select value={activeShot.sceneNo} onValueChange={(value) => updateActiveShot({ sceneNo: value })}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {scenes.map((item) => (
-                          <SelectItem key={item.assetNo} value={item.assetNo}>
-                            {item.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-                  <div className="space-y-2">
-                    <label className="text-xs font-medium text-muted-foreground">镜头类型</label>
-                    <Select value={activeShot.lens} onValueChange={(value) => updateActiveShot({ lens: value as VideoShot["lens"] })}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {videoLensOptions.map((item) => (
-                          <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-xs font-medium text-muted-foreground">机位运动</label>
-                    <Input value={activeShot.cameraMovement} onChange={(event) => updateActiveShot({ cameraMovement: event.target.value })} />
-                  </div>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-                  <div className="space-y-2">
-                    <label className="text-xs font-medium text-muted-foreground">开始时间（ms）</label>
-                    <Input type="number" value={activeShot.frameMs} onChange={(event) => updateActiveShot({ frameMs: Number(event.target.value || 0) })} />
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-xs font-medium text-muted-foreground">持续时长（ms）</label>
-                    <Input type="number" value={activeShot.durationMs} onChange={(event) => updateActiveShot({ durationMs: Number(event.target.value || 0) })} />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-muted-foreground">镜头提示词</label>
-                  <Textarea value={activeShot.prompt} onChange={(event) => updateActiveShot({ prompt: event.target.value })} />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-muted-foreground">断点间视频文案</label>
-                  <Textarea value={activeShot.narration} onChange={(event) => updateActiveShot({ narration: event.target.value })} />
-                </div>
-
-                <div className="rounded-xl border border-border/60 bg-muted/25 p-3 text-xs text-muted-foreground">
-                  <div className="mb-2 flex items-center gap-2 font-medium text-foreground">
-                    <Wand2 className="size-4" />
-                    当前镜头摘要
-                  </div>
-                  <p>人物：{characters.find((item) => item.assetNo === activeShot.characterNo)?.name || "未选择"}</p>
-                  <p>场景：{scenes.find((item) => item.assetNo === activeShot.sceneNo)?.name || "未选择"}</p>
-                  <p>镜头：{videoLensLabels[activeShot.lens]} · {activeShot.cameraMovement}</p>
-                </div>
-              </>
-            ) : null}
-          </CardContent>
-        </Card>
+        {/* Right: Inspector */}
+        <div className="hidden xl:block">
+          <ShotInspector 
+            project={project}
+            activeShot={activeShot}
+            characters={characters}
+            scenes={scenes}
+            onProjectUpdate={(patch) => updateProject({ ...project, ...patch })}
+            onShotUpdate={(patch) => handleShotUpdate(activeShot?.shotId || "", patch)}
+          />
+        </div>
       </div>
     </div>
   )

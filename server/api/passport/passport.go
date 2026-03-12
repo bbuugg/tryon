@@ -7,7 +7,7 @@ package passport
 import (
 	"context"
 
-	v1 "server/api/passport/v1"
+	"server/api/passport/v1"
 )
 
 type IPassportV1 interface {
