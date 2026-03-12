@@ -3,10 +3,12 @@ package video
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"server/internal/consts"
 	"server/internal/dao"
 	"server/internal/logic/aitask"
 	"server/internal/service"
+	"strings"
 
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
@@ -43,6 +45,51 @@ func HandleVideoSnapshot(ctx context.Context, taskNo string) error {
 		return nil
 	}
 	shotMap := record.Map()
+	shotPrompt := g.NewVar(shotMap[dao.VideoShot.Columns().Prompt]).String()
+	characterNo := g.NewVar(shotMap[dao.VideoShot.Columns().CharacterNo]).String()
+	sceneNo := g.NewVar(shotMap[dao.VideoShot.Columns().SceneNo]).String()
+	projectNo := g.NewVar(shotMap[dao.VideoShot.Columns().ProjectNo]).String()
+	durationMs := g.NewVar(shotMap[dao.VideoShot.Columns().DurationMs]).Int()
+
+	// Resolve character/scene context for prompt enrichment
+	var extraSegments []string
+	if characterNo != "" {
+		if charRecord, err := dao.VideoCharacter.Ctx(ctx).Where(dao.VideoCharacter.Columns().CharacterNo, characterNo).One(); err == nil && !charRecord.IsEmpty() {
+			charMap := charRecord.Map()
+			charName := g.NewVar(charMap[dao.VideoCharacter.Columns().Name]).String()
+			charPrompt := g.NewVar(charMap[dao.VideoCharacter.Columns().Prompt]).String()
+			segment := strings.TrimSpace(strings.Join([]string{charName, charPrompt}, " "))
+			if segment != "" {
+				extraSegments = append(extraSegments, "角色: "+segment)
+			}
+		}
+	}
+	if sceneNo != "" {
+		if sceneRecord, err := dao.VideoScene.Ctx(ctx).Where(dao.VideoScene.Columns().SceneNo, sceneNo).One(); err == nil && !sceneRecord.IsEmpty() {
+			sceneMap := sceneRecord.Map()
+			sceneName := g.NewVar(sceneMap[dao.VideoScene.Columns().Name]).String()
+			scenePrompt := g.NewVar(sceneMap[dao.VideoScene.Columns().Prompt]).String()
+			segment := strings.TrimSpace(strings.Join([]string{sceneName, scenePrompt}, " "))
+			if segment != "" {
+				extraSegments = append(extraSegments, "场景: "+segment)
+			}
+		}
+	}
+	if len(extraSegments) > 0 {
+		if shotPrompt == "" {
+			shotPrompt = strings.Join(extraSegments, "\n")
+		} else {
+			shotPrompt = strings.TrimSpace(strings.Join(append([]string{shotPrompt}, extraSegments...), "\n"))
+		}
+	}
+
+	// Resolve project aspect ratio
+	aspectRatio := ""
+	if projectNo != "" {
+		if projectRecord, err := dao.VideoProject.Ctx(ctx).Where(dao.VideoProject.Columns().ProjectNo, projectNo).One(); err == nil && !projectRecord.IsEmpty() {
+			aspectRatio = g.NewVar(projectRecord.Map()[dao.VideoProject.Columns().AspectRatio]).String()
+		}
+	}
 
 	// 1. Resolve provider and model
 	provider, modelItem, err := resolveVideoProvider(ctx)
@@ -51,14 +98,26 @@ func HandleVideoSnapshot(ctx context.Context, taskNo string) error {
 	}
 
 	// 2. Trigger generation
+	extraParams := map[string]interface{}{
+		"lens":           g.NewVar(shotMap[dao.VideoShot.Columns().Lens]).String(),
+		"cameraMovement": g.NewVar(shotMap[dao.VideoShot.Columns().CameraMovement]).String(),
+	}
+	if durationMs > 0 {
+		seconds := int64(math.Ceil(float64(durationMs) / 1000.0))
+		if seconds < 1 {
+			seconds = 1
+		}
+		extraParams["duration"] = seconds
+	}
+	if aspectRatio != "" {
+		extraParams["ratio"] = aspectRatio
+	}
+
 	result, err := aitask.Execute(ctx, &aitask.TaskRequest{
-		Type:   consts.AiTaskTypeVideoSnapshot,
-		TaskNo: taskNo,
-		Prompt: g.NewVar(shotMap[dao.VideoShot.Columns().Prompt]).String(),
-		ExtraParams: map[string]interface{}{
-			"lens":           g.NewVar(shotMap[dao.VideoShot.Columns().Lens]).String(),
-			"cameraMovement": g.NewVar(shotMap[dao.VideoShot.Columns().CameraMovement]).String(),
-		},
+		Type:        consts.AiTaskTypeVideoSnapshot,
+		TaskNo:      taskNo,
+		Prompt:      shotPrompt,
+		ExtraParams: extraParams,
 	}, provider.Provider, modelItem)
 
 	if err != nil {

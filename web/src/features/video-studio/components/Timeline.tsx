@@ -239,7 +239,10 @@ export function Timeline({
 									"absolute top-0 h-full rounded-lg border flex flex-col overflow-hidden transition-all group cursor-grab select-none",
 									activeShotId === shot.shotId 
 										? "border-primary bg-primary/10 shadow-[0_0_12px_rgba(var(--primary),0.2)] ring-2 ring-primary/20 z-10" 
-										: "border-border/60 bg-background hover:border-primary/40 hover:bg-muted/40"
+										: "border-border/60 bg-background hover:border-primary/40 hover:bg-muted/40",
+									shot.snapshotStatus === "pending" && "border-amber-400/80 shadow-[0_0_8px_rgba(251,191,36,0.35)]",
+									shot.snapshotStatus === "succeeded" && "border-emerald-400/80 shadow-[0_0_8px_rgba(52,211,153,0.35)]",
+									shot.snapshotStatus === "failed" && "border-rose-400/80 shadow-[0_0_8px_rgba(244,63,94,0.35)]"
 								)}
 								style={{ 
 									left: shot.frameMs * pxPerMs, 
