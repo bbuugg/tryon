@@ -72,9 +72,9 @@ export function PreviewMonitor({
 
 					{activeCharacters.length > 0 && (
 						<div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-							<div className="grid grid-cols-3 gap-3">
+							<div className="flex flex-wrap justify-center gap-3 max-w-[240px]">
 								{activeCharacters.map((char) => (
-									<div key={char.assetNo} className="flex flex-col items-center gap-1 bg-black/30 backdrop-blur-md p-2 border border-white/10 rounded-xl">
+									<div key={char.assetNo} className="flex flex-col items-center gap-1 bg-black/30 backdrop-blur-md p-2 border border-white/10 rounded-xl w-20">
 										<img
 											src={resolveVideoFileUrl(char.coverImageUrl)}
 											alt={char.name}
