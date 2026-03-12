@@ -14,32 +14,27 @@ AI 视频大师是一个专业的 AI 视频创作工具，允许用户通过配�
     *   **精准对时**：支持时间轴缩放和当前时间指示器。
     *   **轨道视图**：独立的视觉轨道和旁白轨道，方便管理镜头节奏。
 
-3.  **创意素材库 (Asset Library)**：
-    *   **角色与场景管理**：支持角色的创建、编辑与删除。
-    *   **集成上传**：内置图片上传功能，支持直接上传角色/场景封面图并同步至 AI 引擎。
-    *   **资源关联**：可将库中的角色和场景一键应用到当前选中的镜头。
-
-4.  **镜头检查器 (Shot Inspector)**：
+3.  **镜头检查器 (Shot Inspector)**：
     *   **参数微调**：针对每个镜头细化配置构图（镜头类型）、摄像机运动、视觉提示词 (Prompt) 及文字配音 (Narration)。
     *   **快照生成**：支持为单个镜头实时生成 AI 快照预览。
 
-5.  **预览监视器 (Preview Monitor)**：
+4.  **预览监视器 (Preview Monitor)**：
     *   **实时监视**：根据当前项目比例展示镜头渲染效果。
     *   **合成预览**：预览角色与场景结合后的视觉表现。
 
 ## 技术栈
 
 *   **前端**：React 19, TypeScript, Radix UI (Shadcn), Lucide Icons, Tailwind CSS.
-*   **后端**：GoFrame v2 (Go 1.24), MySQL (持久化项目与素材数据).
-*   **AI 接口**：整合 OpenAI / Volcengine Ark 图像生成能力。
+*   **后端**：GoFrame v2 (Go 1.24), MySQL (持久化项目数据).
+*   **AI 接口**：整合 OpenAI / Volcengine Ark 图像生成能力处理。
 
 ## 目录结构
 
 ```text
 src/features/video-studio/
-├── api/             # 视频、素材、快照相关 API 封装
-├── components/      # UI 核心组件 (Timeline, AssetLibrary, etc.)
+├── api/             # 视频与快照相关 API 封装
+├── components/      # UI 核心组件 (Timeline, Inspector, etc.)
 ├── data/            # 预设配置与 Mock 数据
-├── types.ts         # 类型定义文件 (Project, Shot, Asset)
+├── types.ts         # 类型定义文件 (Project, Shot)
 └── index.ts         # 模块导出入口
 ```

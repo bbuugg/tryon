@@ -1,5 +1,5 @@
-import { Clapperboard, Save, Sparkles, ChevronLeft } from "lucide-react"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Clapperboard, Save, Sparkles, ChevronLeft, Loader2 } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
 import { useParams, useNavigate } from "react-router"
 import { toast } from "sonner"
 
@@ -10,7 +10,6 @@ import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
 import { createVideoShotSnapshot, listVideoCharacters, listVideoScenes, saveVideoProject, getVideoProjectDetail } from "../api/video"
-import { mockCharacters, mockScenes, mockVideoProject } from "../data/mock"
 import type { VideoAsset, VideoProjectDetail, VideoShot } from "../types"
 
 import { Timeline } from "./Timeline"
@@ -20,7 +19,7 @@ import { ShotInspector } from "./ShotInspector"
 
 function createShotTemplate(index: number, characterNo: string, sceneNo: string): VideoShot {
   return {
-    shotId: `shot-${String(index + 1).padStart(3, "0")}`,
+    shotId: crypto.randomUUID(),
     name: `镜头 ${index + 1}`,
     frameMs: index * 4000,
     durationMs: 4000,
@@ -48,43 +47,28 @@ function ensureProjectDuration(project: VideoProjectDetail): VideoProjectDetail 
   }
 }
 
-function mergeAssetCatalog(remote: VideoAsset[], fallback: VideoAsset[]) {
-  if (!remote.length) return fallback
-  const fallbackMap = new Map(fallback.map((item) => [item.assetNo, item]))
-  return remote.map((item, index) => {
-    const matchedFallback = fallbackMap.get(item.assetNo) ?? fallback[index]
-    return {
-      ...matchedFallback,
-      ...item,
-      coverImageUrl: item.coverImageUrl || matchedFallback?.coverImageUrl || "",
-      prompt: item.prompt || matchedFallback?.prompt || "",
-      tags: item.tags?.length ? item.tags : matchedFallback?.tags || [],
-    }
-  })
-}
 
 export function VideoStudioPage() {
   const { projectNo } = useParams()
   const navigate = useNavigate()
-  const [characters, setCharacters] = useState<VideoAsset[]>(mockCharacters)
-  const [scenes, setScenes] = useState<VideoAsset[]>(mockScenes)
-  const [project, setProject] = useState<VideoProjectDetail>(ensureProjectDuration(mockVideoProject))
-  const [activeShotId, setActiveShotId] = useState(mockVideoProject.shots[0]?.shotId ?? "")
+  const [characters, setCharacters] = useState<VideoAsset[]>([])
+  const [scenes, setScenes] = useState<VideoAsset[]>([])
+  const [project, setProject] = useState<VideoProjectDetail | null>(null)
+  const [activeShotId, setActiveShotId] = useState("")
   const [isBootstrapping, setIsBootstrapping] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [generatingShotId, setGeneratingShotId] = useState("")
-  const hasShownFallbackRef = useRef(false)
 
   const activeShot = useMemo(
-    () => project.shots.find((shot) => shot.shotId === activeShotId) ?? project.shots[0] ?? null,
-    [activeShotId, project.shots],
+    () => project?.shots.find((shot) => shot.shotId === activeShotId) ?? project?.shots[0] ?? null,
+    [activeShotId, project?.shots],
   )
 
   const bootstrap = async () => {
     try {
       const [characterList, sceneList] = await Promise.all([listVideoCharacters(), listVideoScenes()])
-      setCharacters((current) => mergeAssetCatalog(characterList, current))
-      setScenes((current) => mergeAssetCatalog(sceneList, current))
+      setCharacters(characterList)
+      setScenes(sceneList)
 
       if (projectNo && projectNo !== "new") {
         const remoteProject = await getVideoProjectDetail(projectNo)
@@ -92,12 +76,22 @@ export function VideoStudioPage() {
         if (remoteProject.shots?.[0]) {
           setActiveShotId(remoteProject.shots[0].shotId)
         }
+      } else {
+        // Initialize new project
+        setProject(ensureProjectDuration({
+          projectNo: "",
+          name: "新视频项目",
+          description: "",
+          status: "draft",
+          aspectRatio: "16:9",
+          totalDurationMs: 5000,
+          coverImageUrl: "",
+          shots: []
+        }))
       }
-    } catch {
-      if (!hasShownFallbackRef.current) {
-        toast.info("已加载本地演示素材，可继续完成视频工作台骨架配置")
-        hasShownFallbackRef.current = true
-      }
+    } catch (error) {
+      console.error("Bootstrap error:", error)
+      toast.error("加载数据失败")
     } finally {
       setIsBootstrapping(false)
     }
@@ -112,6 +106,7 @@ export function VideoStudioPage() {
   }
 
   function handleShotUpdate(shotId: string, patch: Partial<VideoShot>) {
+    if (!project) return
     updateProject({
       ...project,
       shots: project.shots.map((shot) => (shot.shotId === shotId ? { ...shot, ...patch } : shot)),
@@ -124,11 +119,12 @@ export function VideoStudioPage() {
   }
 
   function handleAddShot() {
+    if (!project) return
     const nextIndex = project.shots.length
     const nextShot = createShotTemplate(
       nextIndex,
-      activeShot?.characterNo || characters[0]?.assetNo || mockCharacters[0].assetNo,
-      activeShot?.sceneNo || scenes[0]?.assetNo || mockScenes[0].assetNo,
+      activeShot?.characterNo || characters[0]?.assetNo || "",
+      activeShot?.sceneNo || scenes[0]?.assetNo || "",
     )
 
     updateProject({
@@ -139,6 +135,7 @@ export function VideoStudioPage() {
   }
 
   async function handleSaveProject() {
+    if (!project) return
     setIsSaving(true)
     try {
       const savedProject = await saveVideoProject({
@@ -158,7 +155,7 @@ export function VideoStudioPage() {
   }
 
   async function handleGenerateSnapshot() {
-    if (!activeShot) return
+    if (!activeShot || !project) return
     setGeneratingShotId(activeShot.shotId)
     handleShotUpdate(activeShot.shotId, { snapshotStatus: "pending" })
 
@@ -183,6 +180,15 @@ export function VideoStudioPage() {
     } finally {
       setGeneratingShotId("")
     }
+  }
+
+  if (isBootstrapping || !project) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[calc(100vh-120px)] bg-background/50 backdrop-blur-3xl">
+        <Loader2 className="size-10 animate-spin text-primary" />
+        <p className="mt-4 text-sm text-muted-foreground animate-pulse">正在初始化工作台...</p>
+      </div>
+    )
   }
 
   return (

@@ -12,6 +12,7 @@ import (
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
 	"github.com/gogf/gf/v2/util/grand"
+	"github.com/google/uuid"
 )
 
 type sVideo struct{}
@@ -45,18 +46,6 @@ func (s *sVideo) CharacterList(ctx context.Context, in dto.VideoAssetInput) (out
 			Tags:          strings.Split(g.NewVar(m[dao.VideoCharacter.Columns().Tags]).String(), ","),
 		})
 	}
-
-	// Add mock data if empty for demo purposes
-	if len(out) == 0 {
-		out = append(out, &dto.VideoAssetOutput{
-			AssetNo:       "C001",
-			Name:          "时尚女性",
-			CoverImageUrl: "/assets/demo/character1.jpg",
-			Prompt:        "A stylish female model",
-			Tags:          []string{"female", "stylish"},
-		})
-	}
-
 	return out, nil
 }
 
@@ -81,17 +70,6 @@ func (s *sVideo) SceneList(ctx context.Context, in dto.VideoAssetInput) (out []*
 			Tags:          strings.Split(g.NewVar(m[dao.VideoScene.Columns().Tags]).String(), ","),
 		})
 	}
-
-	if len(out) == 0 {
-		out = append(out, &dto.VideoAssetOutput{
-			AssetNo:       "S001",
-			Name:          "都市街道",
-			CoverImageUrl: "/assets/demo/scene1.jpg",
-			Prompt:        "A busy city street at sunset",
-			Tags:          []string{"city", "street"},
-		})
-	}
-
 	return out, nil
 }
 
@@ -143,7 +121,7 @@ func (s *sVideo) ProjectDetail(ctx context.Context, projectNo string) (out *dto.
 
 func (s *sVideo) ProjectSave(ctx context.Context, in dto.VideoProjectSaveInput) (out *dto.VideoProjectOutput, err error) {
 	if in.ProjectNo == "" {
-		in.ProjectNo = "PROJ-" + grand.S(8)
+		in.ProjectNo = uuid.New().String()
 	}
 
 	now := gtime.Now()
@@ -262,7 +240,7 @@ func (s *sVideo) ProjectList(ctx context.Context, in dto.VideoProjectListInput) 
 }
 
 func (s *sVideo) ProjectCreate(ctx context.Context, in dto.VideoProjectCreateInput) (out *dto.VideoProjectOutput, err error) {
-	projectNo := "PROJ-" + grand.S(8)
+	projectNo := uuid.New().String()
 	now := gtime.Now()
 
 	_, err = dao.VideoProject.Ctx(ctx).Insert(g.Map{
@@ -300,11 +278,7 @@ func (s *sVideo) AssetSave(ctx context.Context, in dto.VideoAssetSaveInput) (out
 	}
 
 	if in.AssetNo == "" {
-		prefix := "CHAR-"
-		if in.Type == "scene" {
-			prefix = "SCENE-"
-		}
-		in.AssetNo = prefix + grand.S(8)
+		in.AssetNo = uuid.New().String()
 	}
 
 	data := g.Map{

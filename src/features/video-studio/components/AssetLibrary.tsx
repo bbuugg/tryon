@@ -1,9 +1,8 @@
 import { Plus, Check, Loader2, Edit3, Trash2, Image as ImageIcon, Sparkles } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -45,6 +44,7 @@ export function AssetLibrary({
 		prompt: "",
 		coverImage: ""
 	})
+	const [confirmDeleteData, setConfirmDeleteData] = useState<{ isOpen: boolean, assetNo: string } | null>(null)
 
 	const resetForm = () => {
 		setEditingAsset(null)
@@ -121,17 +121,20 @@ export function AssetLibrary({
 	}
 
 	const handleDelete = async (assetNo: string) => {
-		if (!confirm(`确定要删除这个${activeTab === "character" ? "角色" : "场景"}吗？`)) return
 		try {
+			setIsSubmitting(true)
 			if (activeTab === "character") {
 				await deleteVideoCharacter(assetNo)
 			} else {
 				await deleteVideoScene(assetNo)
 			}
 			toast.success("已删除")
+			setConfirmDeleteData(null)
 			onAssetUpdate?.()
 		} catch (error) {
 			toast.error("删除失败")
+		} finally {
+			setIsSubmitting(false)
 		}
 	}
 
@@ -205,7 +208,7 @@ export function AssetLibrary({
 										size="icon" 
 										variant="secondary" 
 										className="size-6 bg-black/60 hover:bg-destructive text-white border-none backdrop-blur-md rounded-md"
-										onClick={(e) => { e.stopPropagation(); handleDelete(char.assetNo); }}
+										onClick={(e) => { e.stopPropagation(); setConfirmDeleteData({ isOpen: true, assetNo: char.assetNo }); }}
 									>
 										<Trash2 className="size-3" />
 									</Button>
@@ -255,7 +258,7 @@ export function AssetLibrary({
 										size="icon" 
 										variant="secondary" 
 										className="size-7 bg-black/60 hover:bg-destructive text-white border-none backdrop-blur-md rounded-md"
-										onClick={(e) => { e.stopPropagation(); handleDelete(scene.assetNo); }}
+										onClick={(e) => { e.stopPropagation(); setConfirmDeleteData({ isOpen: true, assetNo: scene.assetNo }); }}
 									>
 										<Trash2 className="size-3.5" />
 									</Button>
@@ -347,6 +350,32 @@ export function AssetLibrary({
 						<Button onClick={handleSubmit} disabled={isSubmitting} className="gap-2 px-6 shadow-sm">
 							{isSubmitting && <Loader2 className="size-4 animate-spin" />}
 							完成保存
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+			{/* Deletion Confirmation Dialog */}
+			<Dialog open={!!confirmDeleteData?.isOpen} onOpenChange={(open) => !open && setConfirmDeleteData(null)}>
+				<DialogContent className="sm:max-w-[400px] border-border/40 backdrop-blur-2xl">
+					<DialogHeader>
+						<DialogTitle className="flex items-center gap-2">
+							<Trash2 className="size-5 text-destructive" />
+							确认删除
+						</DialogTitle>
+						<DialogDescription>
+							确定要删除这个{activeTab === "character" ? "角色" : "场景"}吗？此操作不可撤销。
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter className="gap-2 sm:gap-0 mt-4">
+						<Button variant="ghost" onClick={() => setConfirmDeleteData(null)} disabled={isSubmitting}>取消</Button>
+						<Button 
+							variant="destructive" 
+							onClick={() => confirmDeleteData && handleDelete(confirmDeleteData.assetNo)} 
+							disabled={isSubmitting}
+							className="gap-2 shadow-sm"
+						>
+							{isSubmitting && <Loader2 className="size-4 animate-spin" />}
+							确定删除
 						</Button>
 					</DialogFooter>
 				</DialogContent>

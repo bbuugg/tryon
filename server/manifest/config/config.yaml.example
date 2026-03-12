@@ -14,9 +14,10 @@ database:
   logger:
     path:    "./logs"
     level:   "all"
-    stdout:  true
+    # stdout:  true
   default:
     link: "mysql:root:123456@tcp(127.0.0.1:3306)/try_on?charset=utf8mb4&parseTime=True&loc=Asia%2FShanghai"
+    debug: true
 
 app:
   url: "http://localhost:5173"

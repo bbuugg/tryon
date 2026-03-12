@@ -1,44 +1,36 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
-import { Plus, Trash2, Clapperboard, Users, Image as ImageIcon, ChevronRight, Loader2 } from "lucide-react"
+import { Plus, Trash2, Clapperboard, ChevronRight, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { listVideoProjects, deleteVideoProject, listVideoCharacters, listVideoScenes, resolveVideoFileUrl, createVideoProject } from "../api/video"
-import type { VideoProjectDetail, VideoAsset } from "../types"
+import { listVideoProjects, deleteVideoProject, resolveVideoFileUrl, createVideoProject } from "../api/video"
+import type { VideoProjectDetail } from "../types"
 
 export function VideoStudioListPage() {
 	const navigate = useNavigate()
 	const [projects, setProjects] = useState<VideoProjectDetail[]>([])
-	const [characters, setCharacters] = useState<VideoAsset[]>([])
-	const [scenes, setScenes] = useState<VideoAsset[]>([])
 	const [isLoading, setIsLoading] = useState(true)
 	
 	// New project form state
 	const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
 	const [isCreating, setIsCreating] = useState(false)
-	const [newProject, setNewProject] = useState({
+	const [newProject, setNewProject] = useState<{ name: string, aspectRatio: "16:9" | "9:16" | "1:1" }>({
 		name: "",
-		aspectRatio: "16:9" as const
+		aspectRatio: "16:9"
 	})
+	const [confirmDeleteData, setConfirmDeleteData] = useState<{ isOpen: boolean, projectNo: string } | null>(null)
 
 	const fetchData = async () => {
 		try {
 			setIsLoading(true)
-			const [projList, charList, sceneList] = await Promise.all([
-				listVideoProjects(),
-				listVideoCharacters(),
-				listVideoScenes()
-			])
+			const projList = await listVideoProjects()
 			setProjects(projList)
-			setCharacters(charList)
-			setScenes(sceneList)
 		} catch (error) {
 			console.error("Failed to fetch studio data", error)
 			toast.error("加载数据失败")
@@ -72,13 +64,16 @@ export function VideoStudioListPage() {
 	}
 
 	const handleDeleteProject = async (projectNo: string) => {
-		if (!confirm("确定要删除这个项目吗？所有镜头数据都将被清除。")) return
 		try {
+			setIsLoading(true)
 			await deleteVideoProject(projectNo)
 			toast.success("项目已删除")
 			setProjects(projects.filter(p => p.projectNo !== projectNo))
-		} catch (error) {
+			setConfirmDeleteData(null)
+		} catch {
 			toast.error("删除失败")
+		} finally {
+			setIsLoading(false)
 		}
 	}
 
@@ -87,7 +82,7 @@ export function VideoStudioListPage() {
 			<div className="flex items-center justify-between">
 				<div>
 					<h1 className="text-3xl font-bold tracking-tight">视频大师工作台</h1>
-					<p className="text-muted-foreground mt-1">管理您的 AI 视频项目与创意素材。</p>
+					<p className="text-muted-foreground mt-1">管理您的 AI 视频项目。</p>
 				</div>
 				<Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
 					<DialogTrigger asChild>
@@ -118,7 +113,7 @@ export function VideoStudioListPage() {
 								<Label htmlFor="ratio" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">画幅比例</Label>
 								<Select 
 									value={newProject.aspectRatio} 
-									onValueChange={(v: any) => setNewProject({ ...newProject, aspectRatio: v })}
+									onValueChange={(v) => setNewProject({ ...newProject, aspectRatio: v as "16:9" | "9:16" | "1:1" })}
 								>
 									<SelectTrigger id="ratio" className="bg-muted/30 border-none focus:ring-primary/20 h-10">
 										<SelectValue placeholder="选择比例" />
@@ -142,139 +137,95 @@ export function VideoStudioListPage() {
 				</Dialog>
 			</div>
 
-			<Tabs defaultValue="projects" className="space-y-6">
-				<TabsList className="bg-muted/50 p-1 border border-border/40">
-					<TabsTrigger value="projects" className="gap-2">
-						<Clapperboard className="size-4" />
-						我的项目
-					</TabsTrigger>
-					<TabsTrigger value="assets" className="gap-2">
-						<Users className="size-4" />
-						创意素材库
-					</TabsTrigger>
-				</TabsList>
-
-				<TabsContent value="projects" className="space-y-6">
-					{projects.length === 0 && !isLoading ? (
-						<div className="flex flex-col items-center justify-center py-20 border border-dashed rounded-3xl bg-muted/5">
-							<div className="p-4 rounded-full bg-primary/5 text-primary mb-4">
-								<Clapperboard className="size-10" />
-							</div>
-							<h3 className="text-lg font-medium text-foreground">暂无视频项目</h3>
-							<p className="text-sm text-muted-foreground mt-1">开启您的第一个 AI 视频创作之旅吧。</p>
-							<Button variant="outline" className="mt-6 rounded-2xl px-8 h-10 font-bold" onClick={() => setIsCreateDialogOpen(true)}>
-								立即创建
-							</Button>
+			<div className="space-y-6">
+				{projects.length === 0 && !isLoading ? (
+					<div className="flex flex-col items-center justify-center py-20 border border-dashed rounded-3xl bg-muted/5">
+						<div className="p-4 rounded-full bg-primary/5 text-primary mb-4">
+							<Clapperboard className="size-10" />
 						</div>
-					) : (
-						<div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-							{projects.map((proj) => (
-								<Card key={proj.projectNo} className="group overflow-hidden border-border/40 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 transition-all duration-300">
-									<div className="relative aspect-video overflow-hidden bg-muted">
-										{proj.coverImageUrl ? (
-											<img 
-												src={resolveVideoFileUrl(proj.coverImageUrl)} 
-												alt={proj.name} 
-												className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" 
-											/>
-										) : (
-											<div className="w-full h-full flex items-center justify-center text-muted-foreground/20">
-												<Clapperboard className="size-12" />
-											</div>
-										)}
-										<div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-100 transition-opacity" />
-										<div className="absolute bottom-3 left-3 flex gap-2">
-											<Badge className="bg-primary/90 hover:bg-primary backdrop-blur-md border-none">{proj.aspectRatio}</Badge>
-											<Badge variant="outline" className="bg-black/50 text-white border-white/20 backdrop-blur-md">
-												{(proj.totalDurationMs / 1000).toFixed(1)}s
-											</Badge>
-										</div>
-									</div>
-									<CardHeader className="pb-2">
-										<CardTitle className="text-lg group-hover:text-primary transition-colors truncate">{proj.name}</CardTitle>
-										<CardDescription className="line-clamp-1">{proj.description || "暂无描述"}</CardDescription>
-									</CardHeader>
-									<CardFooter className="pt-2 flex gap-2">
-										<Button size="sm" className="flex-1 gap-2" onClick={() => navigate(`/studio/${proj.projectNo}`)}>
-											进入工作台
-											<ChevronRight className="size-3" />
-										</Button>
-										<Button 
-											size="icon" 
-											variant="secondary" 
-											className="size-8"
-											onClick={(e) => {
-												e.stopPropagation()
-												handleDeleteProject(proj.projectNo)
-											}}
-										>
-											<Trash2 className="size-3.5 text-destructive" />
-										</Button>
-									</CardFooter>
-								</Card>
-							))}
-						</div>
-					)}
-				</TabsContent>
-
-				<TabsContent value="assets" className="space-y-6">
-					<div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-						{/* Characters section */}
-						<section className="space-y-4">
-							<div className="flex items-center justify-between pb-2 border-b border-border/40">
-								<h2 className="text-xl font-bold flex items-center gap-2">
-									<Users className="size-5 text-primary" />
-									角色库
-								</h2>
-							</div>
-							<div className="grid gap-4 sm:grid-cols-2">
-								{characters.map(char => (
-									<Card key={char.assetNo} className="overflow-hidden border-border/30 bg-muted/5 group">
-										<div className="aspect-square relative overflow-hidden">
-											<img 
-												src={resolveVideoFileUrl(char.coverImageUrl)} 
-												alt={char.name} 
-												className="w-full h-full object-cover transition-transform group-hover:scale-105" 
-											/>
-										</div>
-										<CardHeader className="p-3">
-											<CardTitle className="text-sm font-bold">{char.name}</CardTitle>
-											<CardDescription className="text-[10px] line-clamp-1">{char.prompt}</CardDescription>
-										</CardHeader>
-									</Card>
-								))}
-							</div>
-						</section>
-
-						{/* Scenes section */}
-						<section className="space-y-4">
-							<div className="flex items-center justify-between pb-2 border-b border-border/40">
-								<h2 className="text-xl font-bold flex items-center gap-2">
-									<ImageIcon className="size-5 text-primary" />
-									场景库
-								</h2>
-							</div>
-							<div className="grid gap-4 sm:grid-cols-2">
-								{scenes.map(scene => (
-									<Card key={scene.assetNo} className="overflow-hidden border-border/30 bg-muted/5 group">
-										<div className="aspect-video relative overflow-hidden">
-											<img 
-												src={resolveVideoFileUrl(scene.coverImageUrl)} 
-												alt={scene.name} 
-												className="w-full h-full object-cover transition-transform group-hover:scale-105" 
-											/>
-										</div>
-										<CardHeader className="p-3">
-											<CardTitle className="text-sm font-bold">{scene.name}</CardTitle>
-											<CardDescription className="text-[10px] line-clamp-1">{scene.prompt}</CardDescription>
-										</CardHeader>
-									</Card>
-								))}
-							</div>
-						</section>
+						<h3 className="text-lg font-medium text-foreground">暂无视频项目</h3>
+						<p className="text-sm text-muted-foreground mt-1">开启您的第一个 AI 视频创作之旅吧。</p>
+						<Button variant="outline" className="mt-6 rounded-2xl px-8 h-10 font-bold" onClick={() => setIsCreateDialogOpen(true)}>
+							立即创建
+						</Button>
 					</div>
-				</TabsContent>
-			</Tabs>
+				) : (
+					<div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+						{projects.map((proj) => (
+							<Card key={proj.projectNo} className="group overflow-hidden border-border/40 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 transition-all duration-300">
+								<div className="relative aspect-video overflow-hidden bg-muted">
+									{proj.coverImageUrl ? (
+										<img 
+											src={resolveVideoFileUrl(proj.coverImageUrl)} 
+											alt={proj.name} 
+											className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" 
+										/>
+									) : (
+										<div className="w-full h-full flex items-center justify-center text-muted-foreground/20">
+											<Clapperboard className="size-12" />
+										</div>
+									)}
+									<div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-100 transition-opacity" />
+									<div className="absolute bottom-3 left-3 flex gap-2">
+										<Badge className="bg-primary/90 hover:bg-primary backdrop-blur-md border-none">{proj.aspectRatio}</Badge>
+										<Badge variant="outline" className="bg-black/50 text-white border-white/20 backdrop-blur-md">
+											{(proj.totalDurationMs / 1000).toFixed(1)}s
+										</Badge>
+									</div>
+								</div>
+								<CardHeader className="pb-2">
+									<CardTitle className="text-lg group-hover:text-primary transition-colors truncate">{proj.name}</CardTitle>
+									<CardDescription className="line-clamp-1">{proj.description || "暂无描述"}</CardDescription>
+								</CardHeader>
+								<CardFooter className="pt-2 flex gap-2">
+									<Button size="sm" className="flex-1 gap-2" onClick={() => navigate(`/studio/${proj.projectNo}`)}>
+										进入工作台
+										<ChevronRight className="size-3" />
+									</Button>
+									<Button 
+										size="icon" 
+										variant="secondary" 
+										className="size-8"
+										onClick={(e) => {
+											e.stopPropagation()
+											setConfirmDeleteData({ isOpen: true, projectNo: proj.projectNo })
+										}}
+									>
+										<Trash2 className="size-3.5 text-destructive" />
+									</Button>
+								</CardFooter>
+							</Card>
+						))}
+					</div>
+				)}
+			</div>
+
+			{/* Deletion Confirmation Dialog */}
+			<Dialog open={!!confirmDeleteData?.isOpen} onOpenChange={(open) => !open && setConfirmDeleteData(null)}>
+				<DialogContent className="sm:max-w-[400px] border-border/40 backdrop-blur-2xl">
+					<DialogHeader>
+						<DialogTitle className="flex items-center gap-2">
+							<Trash2 className="size-5 text-destructive" />
+							确认删除项目
+						</DialogTitle>
+						<DialogDescription>
+							确定要删除这个项目吗？此操作将永久删除所有相关的镜头数据。
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter className="gap-2 sm:gap-0 mt-4">
+						<Button variant="ghost" onClick={() => setConfirmDeleteData(null)} disabled={isLoading}>取消</Button>
+						<Button 
+							variant="destructive" 
+							onClick={() => confirmDeleteData && handleDeleteProject(confirmDeleteData.projectNo)} 
+							disabled={isLoading}
+							className="gap-2 shadow-sm"
+						>
+							{isLoading && <Loader2 className="size-4 animate-spin" />}
+							确定删除
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	)
 }
