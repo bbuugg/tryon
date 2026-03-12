@@ -41,7 +41,7 @@ type ProjectSaveReq struct {
 	Name        string          `json:"name" v:"required#项目名称不能为空" dc:"项目名称"`
 	Description string          `json:"description" dc:"项目描述"`
 	AspectRatio string          `json:"aspectRatio" v:"required|in:16:9,9:16,1:1#画幅比例不能为空|非法的画幅比例" dc:"画幅比例"`
-	Shots       []*VideoShotDTO `json:"shots" v:"required#镜头列表不能为空" dc:"镜头列表"`
+	Shots       []*VideoShotDTO `json:"shots" dc:"镜头列表（可选）"`
 }
 
 type ProjectSaveRes struct {
@@ -61,12 +61,12 @@ type ProjectCreateRes struct {
 
 // ShotSnapshotCreate
 type ShotSnapshotCreateReq struct {
-	g.Meta      `path:"/api/video/shot/snapshot/create" tags:"Video" method:"post" summary:"创建镜头快照"`
-	ProjectNo   string `json:"projectNo" dc:"项目编号"`
-	ShotId      string `json:"shotId" v:"required#镜头ID不能为空" dc:"前端生成的镜头ID"`
-	CharacterNo string `json:"characterNo" v:"required#角色编号不能为空" dc:"角色编号"`
-	SceneNo     string `json:"sceneNo" v:"required#场景编号不能为空" dc:"场景编号"`
-	Prompt      string `json:"prompt" dc:"镜头提示词"`
+	g.Meta         `path:"/api/video/shot/snapshot/create" tags:"Video" method:"post" summary:"创建镜头快照"`
+	ProjectNo      string `json:"projectNo" dc:"项目编号"`
+	ShotId         string `json:"shotId" v:"required#镜头ID不能为空" dc:"前端生成的镜头ID"`
+	CharacterNo    string `json:"characterNo" v:"required#角色编号不能为空" dc:"角色编号"`
+	SceneNo        string `json:"sceneNo" v:"required#场景编号不能为空" dc:"场景编号"`
+	Prompt         string `json:"prompt" dc:"镜头提示词"`
 	Narration      string `json:"narration" dc:"文案旁白"`
 	Lens           string `json:"lens" dc:"镜头类型: wide, medium, close_up"`
 	CameraMovement string `json:"cameraMovement" dc:"机位运动描述"`
@@ -76,7 +76,58 @@ type ShotSnapshotCreateRes struct {
 	ShotId           string `json:"shotId"`
 	SnapshotStatus   string `json:"snapshotStatus"`
 	SnapshotImageUrl string `json:"snapshotImageUrl"`
-}// ProjectList
+}
+
+// ShotCreate
+type ShotCreateReq struct {
+	g.Meta         `path:"/api/video/shot/create" tags:"Video" method:"post" summary:"创建镜头"`
+	ProjectNo      string `json:"projectNo" v:"required#项目编号不能为空" dc:"项目编号"`
+	ShotId         string `json:"shotId" dc:"镜头ID，不传则后端生成"`
+	Name           string `json:"name" dc:"镜头名称"`
+	FrameMs        int    `json:"frameMs" dc:"镜头起始时间(毫秒)"`
+	DurationMs     int    `json:"durationMs" dc:"镜头持续时长(毫秒)"`
+	CharacterNo    string `json:"characterNo" dc:"角色编号"`
+	SceneNo        string `json:"sceneNo" dc:"场景编号"`
+	Lens           string `json:"lens" dc:"镜头类型: wide, medium, close_up"`
+	CameraMovement string `json:"cameraMovement" dc:"机位运动描述"`
+	Prompt         string `json:"prompt" dc:"镜头提示词"`
+	Narration      string `json:"narration" dc:"文案旁白"`
+}
+
+type ShotCreateRes struct {
+	*VideoShotDTO
+}
+
+// ShotUpdate
+type ShotUpdateReq struct {
+	g.Meta         `path:"/api/video/shot/update" tags:"Video" method:"post" summary:"更新镜头"`
+	ShotId         string `json:"shotId" v:"required#镜头ID不能为空" dc:"镜头ID"`
+	Name           string `json:"name" dc:"镜头名称"`
+	FrameMs        int    `json:"frameMs" dc:"镜头起始时间(毫秒)"`
+	DurationMs     int    `json:"durationMs" dc:"镜头持续时长(毫秒)"`
+	CharacterNo    string `json:"characterNo" dc:"角色编号"`
+	SceneNo        string `json:"sceneNo" dc:"场景编号"`
+	Lens           string `json:"lens" dc:"镜头类型: wide, medium, close_up"`
+	CameraMovement string `json:"cameraMovement" dc:"机位运动描述"`
+	Prompt         string `json:"prompt" dc:"镜头提示词"`
+	Narration      string `json:"narration" dc:"文案旁白"`
+}
+
+type ShotUpdateRes struct {
+	*VideoShotDTO
+}
+
+// ShotDelete
+type ShotDeleteReq struct {
+	g.Meta    `path:"/api/video/shot/delete" tags:"Video" method:"post" summary:"删除镜头"`
+	ProjectNo string `json:"projectNo" v:"required#项目编号不能为空" dc:"项目编号"`
+	ShotId    string `json:"shotId" v:"required#镜头ID不能为空" dc:"镜头ID"`
+}
+
+type ShotDeleteRes struct {
+}
+
+// ProjectList
 type ProjectListReq struct {
 	g.Meta `path:"/api/video/project/list" tags:"Video" method:"get" summary:"获取视频项目列表"`
 }

@@ -36,14 +36,49 @@ type VideoShotInput struct {
 	Narration      string
 }
 
+type VideoShotCreateInput struct {
+	UserId         string
+	ProjectNo      string
+	ShotId         string
+	Name           string
+	FrameMs        int
+	DurationMs     int
+	CharacterNo    string
+	SceneNo        string
+	Lens           string
+	CameraMovement string
+	Prompt         string
+	Narration      string
+}
+
+type VideoShotUpdateInput struct {
+	UserId         string
+	ShotId         string
+	Name           string
+	FrameMs        int
+	DurationMs     int
+	CharacterNo    string
+	SceneNo        string
+	Lens           string
+	CameraMovement string
+	Prompt         string
+	Narration      string
+}
+
+type VideoShotDeleteInput struct {
+	UserId    string
+	ProjectNo string
+	ShotId    string
+}
+
 type VideoProjectOutput struct {
-	ProjectNo       string            `json:"projectNo"`
-	Name            string            `json:"name"`
-	Description     string            `json:"description"`
-	Status          string            `json:"status"`
-	AspectRatio     string            `json:"aspectRatio"`
-	TotalDurationMs int               `json:"totalDurationMs"`
-	CoverImageUrl   string            `json:"coverImageUrl"`
+	ProjectNo       string             `json:"projectNo"`
+	Name            string             `json:"name"`
+	Description     string             `json:"description"`
+	Status          string             `json:"status"`
+	AspectRatio     string             `json:"aspectRatio"`
+	TotalDurationMs int                `json:"totalDurationMs"`
+	CoverImageUrl   string             `json:"coverImageUrl"`
 	Shots           []*VideoShotOutput `json:"shots"`
 }
 

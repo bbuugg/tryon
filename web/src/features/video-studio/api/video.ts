@@ -13,7 +13,6 @@ type SaveVideoProjectPayload = {
   name: string
   description: string
   aspectRatio: VideoProjectDetail["aspectRatio"]
-  shots: VideoShot[]
 }
 
 type CreateSnapshotPayload = {
@@ -82,6 +81,53 @@ export async function saveVideoProject(payload: SaveVideoProjectPayload) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(payload),
+  })
+}
+
+export async function createVideoShot(payload: {
+  projectNo: string
+  shotId?: string
+  name: string
+  frameMs: number
+  durationMs: number
+  characterNo: string
+  sceneNo: string
+  lens: VideoShot["lens"]
+  cameraMovement: string
+  prompt: string
+  narration: string
+}) {
+  return request<VideoShot & { characterNo: string }>("/api/video/shot/create", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateVideoShot(payload: {
+  shotId: string
+  name: string
+  frameMs: number
+  durationMs: number
+  characterNo: string
+  sceneNo: string
+  lens: VideoShot["lens"]
+  cameraMovement: string
+  prompt: string
+  narration: string
+}) {
+  return request<VideoShot & { characterNo: string }>("/api/video/shot/update", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteVideoShot(projectNo: string, shotId: string) {
+  return request("/api/video/shot/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ projectNo, shotId }),
   })
 }
 

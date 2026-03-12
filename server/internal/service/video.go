@@ -15,6 +15,9 @@ type IVideo interface {
 	ProjectCreate(ctx context.Context, in dto.VideoProjectCreateInput) (out *dto.VideoProjectOutput, err error)
 	AssetSave(ctx context.Context, in dto.VideoAssetSaveInput) (out *dto.VideoAssetOutput, err error)
 	AssetDelete(ctx context.Context, assetType string, assetNo string) (err error)
+	ShotCreate(ctx context.Context, in dto.VideoShotCreateInput) (out *dto.VideoShotOutput, err error)
+	ShotUpdate(ctx context.Context, in dto.VideoShotUpdateInput) (out *dto.VideoShotOutput, err error)
+	ShotDelete(ctx context.Context, in dto.VideoShotDeleteInput) (err error)
 	ShotSnapshotCreate(ctx context.Context, in dto.VideoSnapshotCreateInput) (out *dto.VideoSnapshotCreateOutput, err error)
 }
 

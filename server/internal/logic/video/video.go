@@ -88,7 +88,11 @@ func (s *sVideo) ProjectDetail(ctx context.Context, projectNo string) (out *dto.
 	}
 	projectMap := record.Map()
 
-	result, err := dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ProjectNo, projectNo).OrderAsc(dao.VideoShot.Columns().SortOrder).All()
+	result, err := dao.VideoShot.Ctx(ctx).
+		Where(dao.VideoShot.Columns().ProjectNo, projectNo).
+		OrderAsc(dao.VideoShot.Columns().FrameMs).
+		OrderAsc(dao.VideoShot.Columns().SortOrder).
+		All()
 	if err != nil {
 		return nil, err
 	}
@@ -136,6 +140,22 @@ func (s *sVideo) ProjectSave(ctx context.Context, in dto.VideoProjectSaveInput) 
 			totalDurationMs = shot.FrameMs + shot.DurationMs
 		}
 	}
+	if len(in.Shots) == 0 && in.ProjectNo != "" {
+		result, err := dao.VideoShot.Ctx(ctx).
+			Where(dao.VideoShot.Columns().ProjectNo, in.ProjectNo).
+			All()
+		if err != nil {
+			return nil, err
+		}
+		for _, record := range result {
+			m := record.Map()
+			frameMs := g.NewVar(m[dao.VideoShot.Columns().FrameMs]).Int()
+			durationMs := g.NewVar(m[dao.VideoShot.Columns().DurationMs]).Int()
+			if frameMs+durationMs > totalDurationMs {
+				totalDurationMs = frameMs + durationMs
+			}
+		}
+	}
 
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		// Save Project
@@ -153,37 +173,39 @@ func (s *sVideo) ProjectSave(ctx context.Context, in dto.VideoProjectSaveInput) 
 			return err
 		}
 
-		// Delete old shots
-		_, err = dao.VideoShot.Ctx(ctx).TX(tx).Where(dao.VideoShot.Columns().ProjectNo, in.ProjectNo).Delete()
-		if err != nil {
-			return err
-		}
-
-		// Insert new shots
-		for i, shot := range in.Shots {
-			shotId := shot.ShotId
-			if shotId == "" {
-				shotId = uuid.New().String()
-			}
-			_, err = dao.VideoShot.Ctx(ctx).TX(tx).InsertIgnore(g.Map{
-				dao.VideoShot.Columns().ShotNo:         shotId,
-				dao.VideoShot.Columns().ProjectNo:      in.ProjectNo,
-				dao.VideoShot.Columns().Name:           shot.Name,
-				dao.VideoShot.Columns().FrameMs:        shot.FrameMs,
-				dao.VideoShot.Columns().DurationMs:     shot.DurationMs,
-				dao.VideoShot.Columns().CharacterNo:    shot.CharacterNo,
-				dao.VideoShot.Columns().SceneNo:        shot.SceneNo,
-				dao.VideoShot.Columns().Lens:           shot.Lens,
-				dao.VideoShot.Columns().CameraMovement: shot.CameraMovement,
-				dao.VideoShot.Columns().Prompt:         shot.Prompt,
-				dao.VideoShot.Columns().Narration:      shot.Narration,
-				dao.VideoShot.Columns().SnapshotStatus: "idle",
-				dao.VideoShot.Columns().SortOrder:      i,
-				dao.VideoShot.Columns().CreatedAt:      now,
-				dao.VideoShot.Columns().UpdatedAt:      now,
-			})
+		if len(in.Shots) > 0 {
+			// Delete old shots
+			_, err = dao.VideoShot.Ctx(ctx).TX(tx).Where(dao.VideoShot.Columns().ProjectNo, in.ProjectNo).Delete()
 			if err != nil {
 				return err
+			}
+
+			// Insert new shots
+			for i, shot := range in.Shots {
+				shotId := shot.ShotId
+				if shotId == "" {
+					shotId = uuid.New().String()
+				}
+				_, err = dao.VideoShot.Ctx(ctx).TX(tx).InsertIgnore(g.Map{
+					dao.VideoShot.Columns().ShotNo:         shotId,
+					dao.VideoShot.Columns().ProjectNo:      in.ProjectNo,
+					dao.VideoShot.Columns().Name:           shot.Name,
+					dao.VideoShot.Columns().FrameMs:        shot.FrameMs,
+					dao.VideoShot.Columns().DurationMs:     shot.DurationMs,
+					dao.VideoShot.Columns().CharacterNo:    shot.CharacterNo,
+					dao.VideoShot.Columns().SceneNo:        shot.SceneNo,
+					dao.VideoShot.Columns().Lens:           shot.Lens,
+					dao.VideoShot.Columns().CameraMovement: shot.CameraMovement,
+					dao.VideoShot.Columns().Prompt:         shot.Prompt,
+					dao.VideoShot.Columns().Narration:      shot.Narration,
+					dao.VideoShot.Columns().SnapshotStatus: "idle",
+					dao.VideoShot.Columns().SortOrder:      i,
+					dao.VideoShot.Columns().CreatedAt:      now,
+					dao.VideoShot.Columns().UpdatedAt:      now,
+				})
+				if err != nil {
+					return err
+				}
 			}
 		}
 		return nil
@@ -194,6 +216,153 @@ func (s *sVideo) ProjectSave(ctx context.Context, in dto.VideoProjectSaveInput) 
 	}
 
 	return s.ProjectDetail(ctx, in.ProjectNo)
+}
+
+func (s *sVideo) ShotCreate(ctx context.Context, in dto.VideoShotCreateInput) (out *dto.VideoShotOutput, err error) {
+	shotId := in.ShotId
+	if shotId == "" {
+		shotId = uuid.New().String()
+	}
+
+	now := gtime.Now()
+	_, err = dao.VideoShot.Ctx(ctx).Insert(g.Map{
+		dao.VideoShot.Columns().ShotNo:         shotId,
+		dao.VideoShot.Columns().ProjectNo:      in.ProjectNo,
+		dao.VideoShot.Columns().Name:           in.Name,
+		dao.VideoShot.Columns().FrameMs:        in.FrameMs,
+		dao.VideoShot.Columns().DurationMs:     in.DurationMs,
+		dao.VideoShot.Columns().CharacterNo:    in.CharacterNo,
+		dao.VideoShot.Columns().SceneNo:        in.SceneNo,
+		dao.VideoShot.Columns().Lens:           in.Lens,
+		dao.VideoShot.Columns().CameraMovement: in.CameraMovement,
+		dao.VideoShot.Columns().Prompt:         in.Prompt,
+		dao.VideoShot.Columns().Narration:      in.Narration,
+		dao.VideoShot.Columns().SnapshotStatus: "idle",
+		dao.VideoShot.Columns().SortOrder:      in.FrameMs,
+		dao.VideoShot.Columns().CreatedAt:      now,
+		dao.VideoShot.Columns().UpdatedAt:      now,
+	})
+	if err != nil {
+		return nil, err
+	}
+	_ = s.updateProjectTotalDuration(ctx, in.ProjectNo)
+
+	record, err := dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, shotId).One()
+	if err != nil {
+		return nil, err
+	}
+	if record.IsEmpty() {
+		return nil, nil
+	}
+	m := record.Map()
+	return &dto.VideoShotOutput{
+		ShotId:           g.NewVar(m[dao.VideoShot.Columns().ShotNo]).String(),
+		Name:             g.NewVar(m[dao.VideoShot.Columns().Name]).String(),
+		FrameMs:          g.NewVar(m[dao.VideoShot.Columns().FrameMs]).Int(),
+		DurationMs:       g.NewVar(m[dao.VideoShot.Columns().DurationMs]).Int(),
+		CharacterNo:      g.NewVar(m[dao.VideoShot.Columns().CharacterNo]).String(),
+		SceneNo:          g.NewVar(m[dao.VideoShot.Columns().SceneNo]).String(),
+		Lens:             g.NewVar(m[dao.VideoShot.Columns().Lens]).String(),
+		CameraMovement:   g.NewVar(m[dao.VideoShot.Columns().CameraMovement]).String(),
+		Prompt:           g.NewVar(m[dao.VideoShot.Columns().Prompt]).String(),
+		Narration:        g.NewVar(m[dao.VideoShot.Columns().Narration]).String(),
+		SnapshotStatus:   g.NewVar(m[dao.VideoShot.Columns().SnapshotStatus]).String(),
+		SnapshotImageUrl: g.NewVar(m[dao.VideoShot.Columns().SnapshotImageUrl]).String(),
+	}, nil
+}
+
+func (s *sVideo) ShotUpdate(ctx context.Context, in dto.VideoShotUpdateInput) (out *dto.VideoShotOutput, err error) {
+	_, err = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, in.ShotId).Data(g.Map{
+		dao.VideoShot.Columns().Name:           in.Name,
+		dao.VideoShot.Columns().FrameMs:        in.FrameMs,
+		dao.VideoShot.Columns().DurationMs:     in.DurationMs,
+		dao.VideoShot.Columns().CharacterNo:    in.CharacterNo,
+		dao.VideoShot.Columns().SceneNo:        in.SceneNo,
+		dao.VideoShot.Columns().Lens:           in.Lens,
+		dao.VideoShot.Columns().CameraMovement: in.CameraMovement,
+		dao.VideoShot.Columns().Prompt:         in.Prompt,
+		dao.VideoShot.Columns().Narration:      in.Narration,
+		dao.VideoShot.Columns().SortOrder:      in.FrameMs,
+		dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
+	}).Update()
+	if err != nil {
+		return nil, err
+	}
+	_ = s.updateProjectTotalDurationByShot(ctx, in.ShotId)
+
+	record, err := dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, in.ShotId).One()
+	if err != nil {
+		return nil, err
+	}
+	if record.IsEmpty() {
+		return nil, nil
+	}
+	m := record.Map()
+	return &dto.VideoShotOutput{
+		ShotId:           g.NewVar(m[dao.VideoShot.Columns().ShotNo]).String(),
+		Name:             g.NewVar(m[dao.VideoShot.Columns().Name]).String(),
+		FrameMs:          g.NewVar(m[dao.VideoShot.Columns().FrameMs]).Int(),
+		DurationMs:       g.NewVar(m[dao.VideoShot.Columns().DurationMs]).Int(),
+		CharacterNo:      g.NewVar(m[dao.VideoShot.Columns().CharacterNo]).String(),
+		SceneNo:          g.NewVar(m[dao.VideoShot.Columns().SceneNo]).String(),
+		Lens:             g.NewVar(m[dao.VideoShot.Columns().Lens]).String(),
+		CameraMovement:   g.NewVar(m[dao.VideoShot.Columns().CameraMovement]).String(),
+		Prompt:           g.NewVar(m[dao.VideoShot.Columns().Prompt]).String(),
+		Narration:        g.NewVar(m[dao.VideoShot.Columns().Narration]).String(),
+		SnapshotStatus:   g.NewVar(m[dao.VideoShot.Columns().SnapshotStatus]).String(),
+		SnapshotImageUrl: g.NewVar(m[dao.VideoShot.Columns().SnapshotImageUrl]).String(),
+	}, nil
+}
+
+func (s *sVideo) ShotDelete(ctx context.Context, in dto.VideoShotDeleteInput) (err error) {
+	_, err = dao.VideoShot.Ctx(ctx).
+		Where(dao.VideoShot.Columns().ProjectNo, in.ProjectNo).
+		Where(dao.VideoShot.Columns().ShotNo, in.ShotId).
+		Delete()
+	if err != nil {
+		return err
+	}
+	return s.updateProjectTotalDuration(ctx, in.ProjectNo)
+}
+
+func (s *sVideo) updateProjectTotalDurationByShot(ctx context.Context, shotId string) error {
+	record, err := dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, shotId).One()
+	if err != nil || record.IsEmpty() {
+		return err
+	}
+	projectNo := g.NewVar(record.Map()[dao.VideoShot.Columns().ProjectNo]).String()
+	if projectNo == "" {
+		return nil
+	}
+	return s.updateProjectTotalDuration(ctx, projectNo)
+}
+
+func (s *sVideo) updateProjectTotalDuration(ctx context.Context, projectNo string) error {
+	if projectNo == "" {
+		return nil
+	}
+	result, err := dao.VideoShot.Ctx(ctx).
+		Where(dao.VideoShot.Columns().ProjectNo, projectNo).
+		All()
+	if err != nil {
+		return err
+	}
+	totalDurationMs := 0
+	for _, record := range result {
+		m := record.Map()
+		frameMs := g.NewVar(m[dao.VideoShot.Columns().FrameMs]).Int()
+		durationMs := g.NewVar(m[dao.VideoShot.Columns().DurationMs]).Int()
+		if frameMs+durationMs > totalDurationMs {
+			totalDurationMs = frameMs + durationMs
+		}
+	}
+	_, err = dao.VideoProject.Ctx(ctx).
+		Where(dao.VideoProject.Columns().ProjectNo, projectNo).
+		Data(g.Map{
+			dao.VideoProject.Columns().TotalDurationMs: totalDurationMs,
+			dao.VideoProject.Columns().UpdatedAt:       gtime.Now(),
+		}).Update()
+	return err
 }
 
 func (s *sVideo) ShotSnapshotCreate(ctx context.Context, in dto.VideoSnapshotCreateInput) (out *dto.VideoSnapshotCreateOutput, err error) {

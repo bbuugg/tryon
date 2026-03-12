@@ -50,6 +50,9 @@ var (
 			s.BindMiddleware("/api/video/scene/list", middleware.RequireLogin)
 			s.BindMiddleware("/api/video/project/detail", middleware.RequireLogin)
 			s.BindMiddleware("/api/video/project/save", middleware.RequireLogin)
+			s.BindMiddleware("/api/video/shot/create", middleware.RequireLogin)
+			s.BindMiddleware("/api/video/shot/update", middleware.RequireLogin)
+			s.BindMiddleware("/api/video/shot/delete", middleware.RequireLogin)
 			s.BindMiddleware("/api/video/shot/snapshot/create", middleware.RequireLogin)
 			s.Group("/", func(group *ghttp.RouterGroup) {
 				group.Middleware(ghttp.MiddlewareHandlerResponse)

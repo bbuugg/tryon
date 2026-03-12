@@ -1,5 +1,5 @@
 import { Clapperboard, Save, Sparkles, ChevronLeft, Loader2 } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useParams, useNavigate } from "react-router"
 import { toast } from "sonner"
 
@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card"
 
 import { cn } from "@/lib/utils"
 
-import { createVideoShotSnapshot, listVideoCharacters, listVideoScenes, saveVideoProject, getVideoProjectDetail } from "../api/video"
+import { createVideoShotSnapshot, listVideoCharacters, listVideoScenes, saveVideoProject, getVideoProjectDetail, createVideoShot, updateVideoShot, deleteVideoShot } from "../api/video"
 import type { VideoAsset, VideoProjectDetail, VideoShot } from "../types"
 
 import { Timeline } from "./Timeline"
@@ -71,11 +71,17 @@ export function VideoStudioPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [generatingShotId, setGeneratingShotId] = useState("")
   const [isAssetDialogOpen, setIsAssetDialogOpen] = useState(false)
+  const projectRef = useRef<VideoProjectDetail | null>(null)
+  const shotUpdateTimersRef = useRef<Record<string, number>>({})
 
   const activeShot = useMemo(
     () => project?.shots.find((shot) => shot.shotId === activeShotId) ?? project?.shots[0] ?? null,
     [activeShotId, project?.shots],
   )
+
+  useEffect(() => {
+    projectRef.current = project
+  }, [project])
 
   const bootstrap = async () => {
     try {
@@ -124,34 +130,122 @@ export function VideoStudioPage() {
 
   function handleShotUpdate(shotId: string, patch: Partial<VideoShot>) {
     if (!project) return
-    updateProject({
+    const nextProject = {
       ...project,
       shots: project.shots.map((shot) => (shot.shotId === shotId ? { ...shot, ...patch } : shot)),
-    })
+    }
+    updateProject(nextProject)
+
+    const latestShot = nextProject.shots.find((shot) => shot.shotId === shotId)
+    if (!latestShot?.shotId || !nextProject.projectNo) return
+
+    const timers = shotUpdateTimersRef.current
+    if (timers[shotId]) {
+      window.clearTimeout(timers[shotId])
+    }
+    timers[shotId] = window.setTimeout(async () => {
+      try {
+        await updateVideoShot({
+          shotId: latestShot.shotId,
+          name: latestShot.name,
+          frameMs: latestShot.frameMs,
+          durationMs: latestShot.durationMs,
+          characterNo: latestShot.characterNos?.[0] || "",
+          sceneNo: latestShot.sceneNo,
+          lens: latestShot.lens,
+          cameraMovement: latestShot.cameraMovement,
+          prompt: latestShot.prompt,
+          narration: latestShot.narration,
+        })
+      } catch {
+        toast.error("镜头更新失败")
+      }
+    }, 400)
   }
 
   function handleShotsBatchUpdate(nextShots: VideoShot[]) {
     if (!project) return
-    updateProject({
+    const nextProject = {
       ...project,
       shots: project.shots.map((shot) => nextShots.find((next) => next.shotId === shot.shotId) ?? shot),
-    })
+    }
+    updateProject(nextProject)
+
+    if (!nextProject.projectNo) return
+    void (async () => {
+      try {
+        await Promise.all(
+          nextShots.map((shot) =>
+            updateVideoShot({
+              shotId: shot.shotId,
+              name: shot.name,
+              frameMs: shot.frameMs,
+              durationMs: shot.durationMs,
+              characterNo: shot.characterNos?.[0] || "",
+              sceneNo: shot.sceneNo,
+              lens: shot.lens,
+              cameraMovement: shot.cameraMovement,
+              prompt: shot.prompt,
+              narration: shot.narration,
+            }),
+          ),
+        )
+      } catch {
+        toast.error("镜头批量更新失败")
+      }
+    })()
+  }
+
+  async function ensureProjectPersisted() {
+    if (!project) return null
+    if (project.projectNo) return project
+    try {
+      const savedProject = await saveVideoProject({
+        projectNo: project.projectNo,
+        name: project.name,
+        description: project.description,
+        aspectRatio: project.aspectRatio,
+      })
+      updateProject(savedProject)
+      return savedProject
+    } catch {
+      toast.error("项目创建失败")
+      return null
+    }
   }
 
   function handleShotDelete(shotId: string) {
     if (!project) return
-    const nextShots = project.shots.filter((shot) => shot.shotId !== shotId)
-    updateProject({
-      ...project,
-      shots: nextShots,
-    })
-    if (activeShotId === shotId) {
-      setActiveShotId(nextShots[0]?.shotId ?? "")
+    const removeLocal = () => {
+      const nextShots = (projectRef.current?.shots ?? []).filter((shot) => shot.shotId !== shotId)
+      updateProject({
+        ...(projectRef.current ?? project),
+        shots: nextShots,
+      })
+      if (activeShotId === shotId) {
+        setActiveShotId(nextShots[0]?.shotId ?? "")
+      }
     }
+
+    if (!project.projectNo) {
+      removeLocal()
+      return
+    }
+
+    void (async () => {
+      try {
+        await deleteVideoShot(project.projectNo, shotId)
+        removeLocal()
+      } catch {
+        toast.error("删除镜头失败")
+      }
+    })()
   }
 
-  function handleAddShot() {
+  async function handleAddShot() {
     if (!project) return
+    const persistedProject = await ensureProjectPersisted()
+    if (!persistedProject) return
     const nextIndex = project.shots.length
     const primaryCharacterNo = activeShot?.characterNos?.[0] || characters[0]?.assetNo || ""
     const nextShot = createShotTemplate(
@@ -160,27 +254,39 @@ export function VideoStudioPage() {
       activeShot?.sceneNo || scenes[0]?.assetNo || "",
     )
 
-    updateProject({
-      ...project,
-      shots: [...project.shots, nextShot],
-    })
-    setActiveShotId(nextShot.shotId)
+    try {
+      const createdShot = await createVideoShot({
+        projectNo: persistedProject.projectNo,
+        name: nextShot.name,
+        frameMs: nextShot.frameMs,
+        durationMs: nextShot.durationMs,
+        characterNo: nextShot.characterNos?.[0] || "",
+        sceneNo: nextShot.sceneNo,
+        lens: nextShot.lens,
+        cameraMovement: nextShot.cameraMovement,
+        prompt: nextShot.prompt,
+        narration: nextShot.narration,
+      })
+
+      updateProject({
+        ...persistedProject,
+        shots: [...(projectRef.current?.shots ?? []), { ...createdShot, characterNos: [createdShot.characterNo] }],
+      })
+      setActiveShotId(createdShot.shotId)
+    } catch {
+      toast.error("创建镜头失败")
+    }
   }
 
   async function handleSaveProject() {
     if (!project) return
     setIsSaving(true)
     try {
-      const payloadShots = project.shots.map((shot) => ({
-        ...shot,
-        characterNo: shot.characterNos?.[0] || "",
-      }))
       const savedProject = await saveVideoProject({
         projectNo: project.projectNo,
         name: project.name,
         description: project.description,
         aspectRatio: project.aspectRatio,
-        shots: payloadShots as VideoShot[],
       })
       updateProject(savedProject)
       if (!savedProject.shots.find((shot) => shot.shotId === activeShotId)) {
