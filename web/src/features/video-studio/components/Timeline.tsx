@@ -43,6 +43,7 @@ export function Timeline({
 	} | null>(null)
 
 	const minDurationMs = 500
+	const trackPadding = 16
 
 	// Pixel scaling
 	const pxPerMs = 0.1 * zoom // default 100ms = 10px
@@ -89,6 +90,10 @@ export function Timeline({
 		}
 
 		const handleUp = () => {
+			const drag = dragStateRef.current
+			if (drag?.mode === "move") {
+				applySequentialLayout()
+			}
 			dragStateRef.current = null
 		}
 
@@ -188,13 +193,20 @@ export function Timeline({
 				<div className="sticky top-0 z-20 h-8 border-b border-border/40 bg-background/80 backdrop-blur-md">
 					<div 
 						className="relative h-full"
-						style={{ width: (totalDurationMs + 5000) * pxPerMs }}
+						style={{ width: (totalDurationMs + 5000) * pxPerMs + trackPadding * 2 }}
+						onClick={(e) => {
+							if (containerRef.current) {
+								const rect = containerRef.current.getBoundingClientRect()
+								const x = e.clientX - rect.left + containerRef.current.scrollLeft - trackPadding
+								setCurrentTimeMs(Math.max(0, Math.floor(x / pxPerMs)))
+							}
+						}}
 					>
 						{rulerTicks.map(ms => (
 							<div 
 								key={ms}
 								className="absolute top-0 flex flex-col items-center"
-								style={{ left: ms * pxPerMs }}
+								style={{ left: trackPadding + ms * pxPerMs }}
 							>
 								<div className="h-2 w-px bg-muted-foreground/40" />
 								<span className="text-[10px] text-muted-foreground/60 mt-1">{formatMs(ms)}</span>
@@ -206,7 +218,7 @@ export function Timeline({
 				{/* Playhead */}
 				<div 
 					className="absolute top-0 bottom-0 z-30 w-px bg-primary shadow-[0_0_8px_rgba(var(--primary),0.5)] pointer-events-none"
-					style={{ left: currentTimeMs * pxPerMs }}
+					style={{ left: trackPadding + currentTimeMs * pxPerMs }}
 				>
 					<div className="absolute -top-1 -left-1.5 size-3 rounded-full bg-primary shadow-lg" />
 				</div>
@@ -214,14 +226,7 @@ export function Timeline({
 				{/* Tracks */}
 				<div 
 					className="relative p-4 pt-10"
-					style={{ width: (totalDurationMs + 5000) * pxPerMs, minHeight: "100%" }}
-					onClick={(e) => {
-						if (containerRef.current) {
-							const rect = containerRef.current.getBoundingClientRect()
-							const x = e.clientX - rect.left + containerRef.current.scrollLeft
-							setCurrentTimeMs(Math.max(0, Math.floor(x / pxPerMs)))
-						}
-					}}
+					style={{ width: (totalDurationMs + 5000) * pxPerMs + trackPadding * 2, minHeight: "100%" }}
 				>
 					{/* Video Track Label */}
 					<div className="sticky left-0 z-10 -mt-6 mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/50">
