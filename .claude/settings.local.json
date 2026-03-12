@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 << 'EOF'\nwith open\\('/Users/chengyao/Workspace/web/owner/tryon/web/src/features/video-studio/components/Timeline.tsx', 'r', encoding='utf-8'\\) as f:\n    lines = f.readlines\\(\\)\n\nlines[344] = '\t\t\t\t\t\t\t\t\t\tsetPendingDeleteShotId\\(shot.shotId\\)\\\\n'\n\nwith open\\('/Users/chengyao/Workspace/web/owner/tryon/web/src/features/video-studio/components/Timeline.tsx', 'w', encoding='utf-8'\\) as f:\n    f.writelines\\(lines\\)\nprint\\('OK'\\)\nEOF)"
+    ]
+  }
+}

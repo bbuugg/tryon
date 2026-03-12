@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import type { VideoShot, VideoAsset } from "../types"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Clock, Scissors, SquarePlus, X } from "lucide-react"
@@ -41,6 +42,7 @@ export function Timeline({
 		startFrameMs: number
 		startDurationMs: number
 	} | null>(null)
+	const [pendingDeleteShotId, setPendingDeleteShotId] = useState<string | null>(null)
 
 	const minDurationMs = 500
 	const trackPadding = 16
@@ -149,7 +151,7 @@ export function Timeline({
 	}
 
 	return (
-		<div className="flex flex-col gap-2">
+		<>
 			{/* Toolbar */}
 			<div className="flex items-center justify-between px-1">
 				<div className="flex items-center gap-3">
@@ -207,9 +209,9 @@ export function Timeline({
 			>
 				{/* Ruler */}
 				<div className="sticky top-0 z-20 h-8 border-b border-border/40 bg-background/80 backdrop-blur-md">
-					<div 
+					<div
 						className="relative h-full"
-						style={{ width: (totalDurationMs + 5000) * pxPerMs + trackPadding * 2 }}
+						style={{ minWidth: "100%", width: (totalDurationMs + 5000) * pxPerMs + trackPadding * 2 }}
 						onClick={(e) => {
 							if (containerRef.current) {
 								const rect = containerRef.current.getBoundingClientRect()
@@ -219,7 +221,7 @@ export function Timeline({
 						}}
 					>
 						{rulerTicks.map(ms => (
-							<div 
+							<div
 								key={ms}
 								className="absolute top-0 flex flex-col items-center"
 								style={{ left: trackPadding + ms * pxPerMs }}
@@ -232,7 +234,7 @@ export function Timeline({
 				</div>
 
 				{/* Playhead */}
-				<div 
+				<div
 					className="absolute top-0 bottom-0 z-30 w-px bg-primary shadow-[0_0_8px_rgba(var(--primary),0.5)] pointer-events-none"
 					style={{ left: trackPadding + currentTimeMs * pxPerMs }}
 				>
@@ -240,9 +242,9 @@ export function Timeline({
 				</div>
 
 				{/* Tracks */}
-				<div 
+				<div
 					className="relative p-4 pt-10"
-					style={{ width: (totalDurationMs + 5000) * pxPerMs + trackPadding * 2, minHeight: "100%" }}
+					style={{ minWidth: "100%", width: (totalDurationMs + 5000) * pxPerMs + trackPadding * 2, minHeight: "100%" }}
 				>
 					{/* Video Track Label */}
 					<div className="-mt-6 mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/40">
@@ -257,15 +259,15 @@ export function Timeline({
 								key={shot.shotId}
 								className={cn(
 									"absolute top-0 h-full rounded-lg border flex flex-col overflow-hidden transition-all group cursor-grab select-none",
-									activeShotId === shot.shotId 
-										? "border-primary bg-primary/10 shadow-[0_0_12px_rgba(var(--primary),0.2)] ring-2 ring-primary/20 z-10" 
+									activeShotId === shot.shotId
+										? "border-primary bg-primary/10 shadow-[0_0_12px_rgba(var(--primary),0.2)] ring-2 ring-primary/20 z-10"
 										: "border-border/60 bg-background hover:border-primary/40 hover:bg-muted/40",
 									shot.snapshotStatus === "pending" && "border-amber-400/80 shadow-[0_0_8px_rgba(251,191,36,0.35)]",
 									shot.snapshotStatus === "succeeded" && "border-emerald-400/80 shadow-[0_0_8px_rgba(52,211,153,0.35)]",
 									shot.snapshotStatus === "failed" && "border-rose-400/80 shadow-[0_0_8px_rgba(244,63,94,0.35)]"
 								)}
-								style={{ 
-									left: shot.frameMs * pxPerMs, 
+								style={{
+									left: shot.frameMs * pxPerMs,
 									width: shot.durationMs * pxPerMs,
 									minWidth: "40px"
 								}}
@@ -290,7 +292,7 @@ export function Timeline({
 									<span>{shot.name}</span>
 									<span className="text-muted-foreground/60">{shot.durationMs}ms</span>
 								</div>
-								
+
 								<div className="flex-1 relative overflow-hidden">
 									{getShotPreviewUrl(shot) && (
 										shot.snapshotStatus === "succeeded" ? (
@@ -312,7 +314,7 @@ export function Timeline({
 										)
 									)}
 									<div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/20" />
-									
+
 									<div className="absolute bottom-1 left-2">
 										<Badge variant="outline" className="scale-75 origin-left py-0 h-4 border-muted-foreground/20 bg-background/40 backdrop-blur-sm">
 											{shot.shotId}
@@ -340,7 +342,7 @@ export function Timeline({
 									className="absolute right-2 top-2 size-5 rounded-full bg-black/50 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
 									onClick={(e) => {
 										e.stopPropagation()
-										onShotDelete(shot.shotId)
+										setPendingDeleteShotId(shot.shotId)
 									}}
 									aria-label="删除镜头"
 								>
@@ -359,6 +361,19 @@ export function Timeline({
 					</div>
 				</div>
 			</div>
-		</div>
+
+			<AlertDialog open={!!pendingDeleteShotId} onOpenChange={(open) => { if (!open) setPendingDeleteShotId(null) }}>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>删除镜头</AlertDialogTitle>
+						<AlertDialogDescription>确定要删除该镜头吗？此操作不可撤销。</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel>取消</AlertDialogCancel>
+						<AlertDialogAction onClick={() => { if (pendingDeleteShotId) { onShotDelete(pendingDeleteShotId); setPendingDeleteShotId(null) } }}>删除</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+		</>
 	)
 }
