@@ -76,3 +76,18 @@ type VideoSnapshotCreateOutput struct {
 	SnapshotStatus   string `json:"snapshotStatus"`
 	SnapshotImageUrl string `json:"snapshotImageUrl"`
 }
+
+type VideoProjectListInput struct {
+	UserId string
+}
+
+type VideoAssetSaveInput struct {
+	UserId      string
+	AssetNo     string
+	Type        string // character or scene
+	Name        string
+	Description string
+	CoverImage  string
+	Prompt      string
+	Tags        []string
+}

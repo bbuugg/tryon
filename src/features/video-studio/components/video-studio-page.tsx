@@ -1,5 +1,6 @@
-import { Clapperboard, Save, Sparkles } from "lucide-react"
+import { Clapperboard, Save, Sparkles, ChevronRight } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { useParams, useNavigate } from "react-router"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
@@ -8,7 +9,7 @@ import { Card } from "@/components/ui/card"
 
 import { cn } from "@/lib/utils"
 
-import { createVideoShotSnapshot, listVideoCharacters, listVideoScenes, saveVideoProject } from "../api/video"
+import { createVideoShotSnapshot, listVideoCharacters, listVideoScenes, saveVideoProject, getVideoProjectDetail } from "../api/video"
 import { mockCharacters, mockScenes, mockVideoProject } from "../data/mock"
 import type { VideoAsset, VideoProjectDetail, VideoShot } from "../types"
 
@@ -63,6 +64,8 @@ function mergeAssetCatalog(remote: VideoAsset[], fallback: VideoAsset[]) {
 }
 
 export function VideoStudioPage() {
+  const { projectNo } = useParams()
+  const navigate = useNavigate()
   const [characters, setCharacters] = useState<VideoAsset[]>(mockCharacters)
   const [scenes, setScenes] = useState<VideoAsset[]>(mockScenes)
   const [project, setProject] = useState<VideoProjectDetail>(ensureProjectDuration(mockVideoProject))
@@ -83,6 +86,14 @@ export function VideoStudioPage() {
         const [characterList, sceneList] = await Promise.all([listVideoCharacters(), listVideoScenes()])
         setCharacters((current) => mergeAssetCatalog(characterList, current))
         setScenes((current) => mergeAssetCatalog(sceneList, current))
+
+        if (projectNo) {
+          const remoteProject = await getVideoProjectDetail(projectNo)
+          setProject(ensureProjectDuration(remoteProject))
+          if (remoteProject.shots?.[0]) {
+            setActiveShotId(remoteProject.shots[0].shotId)
+          }
+        }
       } catch {
         if (!hasShownFallbackRef.current) {
           toast.info("已加载本地演示素材，可继续完成视频工作台骨架配置")
@@ -93,7 +104,7 @@ export function VideoStudioPage() {
       }
     }
     void bootstrap()
-  }, [])
+  }, [projectNo])
 
   function updateProject(nextProject: VideoProjectDetail) {
     setProject(ensureProjectDuration(nextProject))
@@ -178,13 +189,21 @@ export function VideoStudioPage() {
       {/* Header Area */}
       <Card className="border-none bg-transparent shadow-none">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-2 px-1">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/studio")} className="rounded-full hover:bg-muted transition-colors">
+              <ChevronRight className="size-5 rotate-180" />
+            </Button>
+            <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-primary/10 text-primary">
                 <Clapperboard className="size-5" />
               </div>
-              <h1 className="text-xl font-bold tracking-tight">视频大师工作台</h1>
-              <Badge variant="outline" className="ml-2 border-primary/20 bg-primary/5 text-primary">Pro Beta</Badge>
+              <div className="flex flex-col">
+                <h1 className="text-xl font-bold tracking-tight">{project.name || "视频大师工作台"}</h1>
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="text-[10px] py-0 h-4 border-primary/20 bg-primary/5 text-primary">Pro Beta</Badge>
+                  <span className="text-[10px] text-muted-foreground font-mono">ID: {project.projectNo}</span>
+                </div>
+              </div>
             </div>
           </div>
 

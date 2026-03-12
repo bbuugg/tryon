@@ -222,16 +222,106 @@ func (s *sVideo) ShotSnapshotCreate(ctx context.Context, in dto.VideoSnapshotCre
 
 	// 2. Simulate AI generation
 	snapshotUrl := fmt.Sprintf("/api/video/snapshot/mock/%s.jpg", grand.S(10))
-	
+
 	_, err = g.DB().Model("video_shot").Ctx(ctx).Where("shot_no", in.ShotId).Data(g.Map{
 		"snapshot_status":    "succeeded",
 		"snapshot_image_url": snapshotUrl,
 		"updated_at":         gtime.Now(),
 	}).Update()
-	
+
 	return &dto.VideoSnapshotCreateOutput{
 		ShotId:           in.ShotId,
 		SnapshotStatus:   "succeeded",
 		SnapshotImageUrl: snapshotUrl,
 	}, nil
+}
+
+func (s *sVideo) ProjectList(ctx context.Context, in dto.VideoProjectListInput) (out []*dto.VideoProjectOutput, err error) {
+	var list []gdb.Value
+	m := g.DB().Model("video_project").Ctx(ctx)
+	if in.UserId != "" {
+		m = m.Where("user_id", in.UserId)
+	}
+	err = m.OrderDesc("created_at").Scan(&list)
+	if err != nil {
+		return nil, err
+	}
+
+	out = make([]*dto.VideoProjectOutput, 0, len(list))
+	for _, item := range list {
+		m := item.Map()
+		out = append(out, &dto.VideoProjectOutput{
+			ProjectNo:       g.NewVar(m["project_no"]).String(),
+			Name:            g.NewVar(m["name"]).String(),
+			Description:     g.NewVar(m["description"]).String(),
+			Status:          g.NewVar(m["status"]).String(),
+			AspectRatio:     g.NewVar(m["aspect_ratio"]).String(),
+			TotalDurationMs: g.NewVar(m["total_duration_ms"]).Int(),
+			CoverImageUrl:   g.NewVar(m["cover_image_url"]).String(),
+		})
+	}
+	return out, nil
+}
+
+func (s *sVideo) ProjectDelete(ctx context.Context, projectNo string) (err error) {
+	return g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		_, err = tx.Model("video_project").Ctx(ctx).Where("project_no", projectNo).Delete()
+		if err != nil {
+			return err
+		}
+		_, err = tx.Model("video_shot").Ctx(ctx).Where("project_no", projectNo).Delete()
+		return err
+	})
+}
+
+func (s *sVideo) AssetSave(ctx context.Context, in dto.VideoAssetSaveInput) (out *dto.VideoAssetOutput, err error) {
+	table := "video_character"
+	pkField := "character_no"
+	if in.Type == "scene" {
+		table = "video_scene"
+		pkField = "scene_no"
+	}
+
+	if in.AssetNo == "" {
+		prefix := "CHAR-"
+		if in.Type == "scene" {
+			prefix = "SCENE-"
+		}
+		in.AssetNo = prefix + grand.S(8)
+	}
+
+	data := g.Map{
+		pkField:           in.AssetNo,
+		"user_id":         in.UserId,
+		"name":            in.Name,
+		"description":     in.Description,
+		"cover_image_url": in.CoverImage,
+		"prompt":          in.Prompt,
+		"tags":            strings.Join(in.Tags, ","),
+		"updated_at":      gtime.Now(),
+	}
+
+	_, err = g.DB().Model(table).Ctx(ctx).Replace(data)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.VideoAssetOutput{
+		AssetNo:       in.AssetNo,
+		Name:          in.Name,
+		CoverImageUrl: in.CoverImage,
+		Prompt:        in.Prompt,
+		Tags:          in.Tags,
+	}, nil
+}
+
+func (s *sVideo) AssetDelete(ctx context.Context, assetType string, assetNo string) (err error) {
+	table := "video_character"
+	pkField := "character_no"
+	if assetType == "scene" {
+		table = "video_scene"
+		pkField = "scene_no"
+	}
+	_, err = g.DB().Model(table).Ctx(ctx).Where(pkField, assetNo).Delete()
+	return err
 }

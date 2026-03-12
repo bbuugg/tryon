@@ -61,6 +61,70 @@ type ShotSnapshotCreateRes struct {
 	ShotId           string `json:"shotId"`
 	SnapshotStatus   string `json:"snapshotStatus"`
 	SnapshotImageUrl string `json:"snapshotImageUrl"`
+}// ProjectList
+type ProjectListReq struct {
+	g.Meta `path:"/api/video/project/list" tags:"Video" method:"get" summary:"获取视频项目列表"`
+}
+
+type ProjectListRes struct {
+	List []*VideoProjectDTO `json:"list"`
+}
+
+// ProjectDelete
+type ProjectDeleteReq struct {
+	g.Meta    `path:"/api/video/project/delete" tags:"Video" method:"post" summary:"删除视频项目"`
+	ProjectNo string `json:"projectNo" v:"required#项目编号不能为空" dc:"项目编号"`
+}
+
+type ProjectDeleteRes struct {
+}
+
+// CharacterSave
+type CharacterSaveReq struct {
+	g.Meta      `path:"/api/video/character/save" tags:"Video" method:"post" summary:"保存视频角色"`
+	CharacterNo string   `json:"characterNo" dc:"角色编号，不传为新增"`
+	Name        string   `json:"name" v:"required#名称不能为空" dc:"角色名称"`
+	Description string   `json:"description" dc:"描述"`
+	CoverImage  string   `json:"coverImage" dc:"封面图地址"`
+	Prompt      string   `json:"prompt" dc:"提示词"`
+	Tags        []string `json:"tags" dc:"标签"`
+}
+
+type CharacterSaveRes struct {
+	*VideoAssetDTO
+}
+
+// CharacterDelete
+type CharacterDeleteReq struct {
+	g.Meta      `path:"/api/video/character/delete" tags:"Video" method:"post" summary:"删除视频角色"`
+	CharacterNo string `json:"characterNo" v:"required#角色编号不能为空" dc:"角色编号"`
+}
+
+type CharacterDeleteRes struct {
+}
+
+// SceneSave
+type SceneSaveReq struct {
+	g.Meta      `path:"/api/video/scene/save" tags:"Video" method:"post" summary:"保存视频场景"`
+	SceneNo     string   `json:"sceneNo" dc:"场景编号，不传为新增"`
+	Name        string   `json:"name" v:"required#名称不能为空" dc:"场景名称"`
+	Description string   `json:"description" dc:"描述"`
+	CoverImage  string   `json:"coverImage" dc:"封面图地址"`
+	Prompt      string   `json:"prompt" dc:"提示词"`
+	Tags        []string `json:"tags" dc:"标签"`
+}
+
+type SceneSaveRes struct {
+	*VideoAssetDTO
+}
+
+// SceneDelete
+type SceneDeleteReq struct {
+	g.Meta  `path:"/api/video/scene/delete" tags:"Video" method:"post" summary:"删除视频场景"`
+	SceneNo string `json:"sceneNo" v:"required#场景编号不能为空" dc:"场景编号"`
+}
+
+type SceneDeleteRes struct {
 }
 
 // --- DTOs ---

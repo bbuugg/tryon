@@ -85,6 +85,65 @@ export async function createVideoShotSnapshot(payload: CreateSnapshotPayload) {
   })
 }
 
+export async function listVideoProjects() {
+  const response = await request<{ list: VideoProjectDetail[] }>("/api/video/project/list")
+  return response.list ?? []
+}
+
+export async function deleteVideoProject(projectNo: string) {
+  return request("/api/video/project/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ projectNo }),
+  })
+}
+
+export async function saveVideoCharacter(payload: {
+  characterNo?: string
+  name: string
+  description: string
+  coverImage: string
+  prompt: string
+  tags: string[]
+}) {
+  return request<VideoAsset>("/api/video/character/save", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteVideoCharacter(characterNo: string) {
+  return request("/api/video/character/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ characterNo }),
+  })
+}
+
+export async function saveVideoScene(payload: {
+  sceneNo?: string
+  name: string
+  description: string
+  coverImage: string
+  prompt: string
+  tags: string[]
+}) {
+  return request<VideoAsset>("/api/video/scene/save", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteVideoScene(sceneNo: string) {
+  return request("/api/video/scene/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sceneNo }),
+  })
+}
+
 export function resolveVideoFileUrl(fileUrl: string) {
   if (!fileUrl) {
     return ""
