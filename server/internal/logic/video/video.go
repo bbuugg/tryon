@@ -2,16 +2,15 @@ package video
 
 import (
 	"context"
-	"fmt"
 	"server/internal/dao"
 	"server/internal/dto"
 	"server/internal/service"
 	"strings"
+	"time"
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
-	"github.com/gogf/gf/v2/util/grand"
 	"github.com/google/uuid"
 )
 
@@ -190,7 +189,13 @@ func (s *sVideo) ProjectSave(ctx context.Context, in dto.VideoProjectSaveInput) 
 }
 
 func (s *sVideo) ShotSnapshotCreate(ctx context.Context, in dto.VideoSnapshotCreateInput) (out *dto.VideoSnapshotCreateOutput, err error) {
-	// 1. Update status to pending
+	// 1. Resolve provider and model
+	provider, modelItem, err := resolveVideoProvider(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	// 2. Update status to pending
 	_, err = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, in.ShotId).Data(g.Map{
 		dao.VideoShot.Columns().SnapshotStatus: "pending",
 		dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
@@ -199,20 +204,79 @@ func (s *sVideo) ShotSnapshotCreate(ctx context.Context, in dto.VideoSnapshotCre
 		return nil, err
 	}
 
-	// 2. Simulate AI generation
-	snapshotUrl := fmt.Sprintf("/api/video/snapshot/mock/%s.jpg", grand.S(10))
+	// 3. Trigger generation
+	result, err := provider.Adapter.Generate(ctx, in, provider.Provider, modelItem)
+	if err != nil {
+		// Update status to failed
+		_, _ = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, in.ShotId).Data(g.Map{
+			dao.VideoShot.Columns().SnapshotStatus: "failed",
+			dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
+		}).Update()
+		return nil, err
+	}
 
+	// 4. Update task id
 	_, err = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, in.ShotId).Data(g.Map{
-		dao.VideoShot.Columns().SnapshotStatus:    "succeeded",
-		dao.VideoShot.Columns().SnapshotImageUrl: snapshotUrl,
-		dao.VideoShot.Columns().UpdatedAt:         gtime.Now(),
+		dao.VideoShot.Columns().SnapshotTaskId: result.TaskID,
+		dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
 	}).Update()
+	if err != nil {
+		return nil, err
+	}
+
+	// 5. Start background polling
+	// Use context.Background() for the goroutine to ensure it continues after the request returns
+	go s.pollVideoTaskStatus(context.Background(), in.ShotId, result.TaskID, provider)
 
 	return &dto.VideoSnapshotCreateOutput{
-		ShotId:           in.ShotId,
-		SnapshotStatus:   "succeeded",
-		SnapshotImageUrl: snapshotUrl,
+		ShotId:         in.ShotId,
+		SnapshotStatus: "pending",
 	}, nil
+}
+
+func (s *sVideo) pollVideoTaskStatus(ctx context.Context, shotNo string, taskId string, provider *videoProviderRuntime) {
+	maxRetries := 60 // 5 minutes at 5s interval
+	interval := 5 * time.Second
+
+	for i := 0; i < maxRetries; i++ {
+		time.Sleep(interval)
+
+		result, err := provider.Adapter.GetTaskStatus(ctx, taskId, provider.Provider)
+		if err != nil {
+			g.Log().Errorf(ctx, "polling video task %s failed: %v", taskId, err)
+			_, _ = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, shotNo).Data(g.Map{
+				dao.VideoShot.Columns().SnapshotStatus: "failed",
+				dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
+			}).Update()
+			return
+		}
+
+		if result.VideoUrl != "" {
+			// Success
+			_, _ = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, shotNo).Data(g.Map{
+				dao.VideoShot.Columns().SnapshotStatus:   "succeeded",
+				dao.VideoShot.Columns().SnapshotImageUrl: result.VideoUrl, // Using video url as snapshot for now
+				dao.VideoShot.Columns().UpdatedAt:        gtime.Now(),
+			}).Update()
+			return
+		}
+
+		// Check if failed in GetTaskStatus (handled by error but check result summary if needed)
+		if strings.Contains(result.ResultSummary, "失败") || strings.Contains(result.ResultSummary, "failed") {
+			_, _ = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, shotNo).Data(g.Map{
+				dao.VideoShot.Columns().SnapshotStatus: "failed",
+				dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
+			}).Update()
+			return
+		}
+	}
+
+	// Timeout
+	g.Log().Errorf(ctx, "polling video task %s timed out", taskId)
+	_, _ = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, shotNo).Data(g.Map{
+		dao.VideoShot.Columns().SnapshotStatus: "failed",
+		dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
+	}).Update()
 }
 
 func (s *sVideo) ProjectList(ctx context.Context, in dto.VideoProjectListInput) (out []*dto.VideoProjectOutput, err error) {

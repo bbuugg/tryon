@@ -67,7 +67,9 @@ type ShotSnapshotCreateReq struct {
 	CharacterNo string `json:"characterNo" v:"required#角色编号不能为空" dc:"角色编号"`
 	SceneNo     string `json:"sceneNo" v:"required#场景编号不能为空" dc:"场景编号"`
 	Prompt      string `json:"prompt" dc:"镜头提示词"`
-	Narration   string `json:"narration" dc:"文案旁白"`
+	Narration      string `json:"narration" dc:"文案旁白"`
+	Lens           string `json:"lens" dc:"镜头类型: wide, medium, close_up"`
+	CameraMovement string `json:"cameraMovement" dc:"机位运动描述"`
 }
 
 type ShotSnapshotCreateRes struct {

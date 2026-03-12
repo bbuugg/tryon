@@ -35,6 +35,7 @@ type VideoShotColumns struct {
 	Narration        string // 旁白/文案
 	SnapshotStatus   string // 快照状态: idle/pending/succeeded/failed
 	SnapshotImageUrl string // 生成的快照图片地址
+	SnapshotTaskId   string //
 	SortOrder        string // 排序值
 	CreatedAt        string // 创建时间
 	UpdatedAt        string // 更新时间
@@ -57,6 +58,7 @@ var videoShotColumns = VideoShotColumns{
 	Narration:        "narration",
 	SnapshotStatus:   "snapshot_status",
 	SnapshotImageUrl: "snapshot_image_url",
+	SnapshotTaskId:   "snapshot_task_id",
 	SortOrder:        "sort_order",
 	CreatedAt:        "created_at",
 	UpdatedAt:        "updated_at",

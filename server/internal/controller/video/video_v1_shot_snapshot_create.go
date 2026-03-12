@@ -17,8 +17,10 @@ func (c *ControllerV1) ShotSnapshotCreate(ctx context.Context, req *v1.ShotSnaps
 		ShotId:      req.ShotId,
 		CharacterNo: req.CharacterNo,
 		SceneNo:     req.SceneNo,
-		Prompt:      req.Prompt,
-		Narration:   req.Narration,
+		Prompt:         req.Prompt,
+		Narration:      req.Narration,
+		Lens:           req.Lens,
+		CameraMovement: req.CameraMovement,
 	})
 	if err != nil {
 		return nil, err

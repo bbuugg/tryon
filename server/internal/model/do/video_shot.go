@@ -26,6 +26,7 @@ type VideoShot struct {
 	Narration        any         // 旁白/文案
 	SnapshotStatus   any         // 快照状态: idle/pending/succeeded/failed
 	SnapshotImageUrl any         // 生成的快照图片地址
+	SnapshotTaskId   any         //
 	SortOrder        any         // 排序值
 	CreatedAt        *gtime.Time // 创建时间
 	UpdatedAt        *gtime.Time // 更新时间

@@ -63,13 +63,15 @@ type VideoShotOutput struct {
 }
 
 type VideoSnapshotCreateInput struct {
-	UserId      string
-	ProjectNo   string
-	ShotId      string
-	CharacterNo string
-	SceneNo     string
-	Prompt      string
-	Narration   string
+	UserId         string
+	ProjectNo      string
+	ShotId         string
+	CharacterNo    string
+	SceneNo        string
+	Prompt         string
+	Narration      string
+	Lens           string
+	CameraMovement string
 }
 
 type VideoSnapshotCreateOutput struct {
