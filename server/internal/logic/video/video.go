@@ -161,7 +161,7 @@ func (s *sVideo) ProjectSave(ctx context.Context, in dto.VideoProjectSaveInput) 
 
 		// Insert new shots
 		for i, shot := range in.Shots {
-			_, err = dao.VideoShot.Ctx(ctx).TX(tx).Insert(g.Map{
+			_, err = dao.VideoShot.Ctx(ctx).TX(tx).InsertIgnore(g.Map{
 				dao.VideoShot.Columns().ShotNo:         shot.ShotId,
 				dao.VideoShot.Columns().ProjectNo:      in.ProjectNo,
 				dao.VideoShot.Columns().Name:           shot.Name,
