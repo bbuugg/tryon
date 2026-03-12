@@ -1,4 +1,4 @@
-import { Plus, Check, Loader2, Edit3, Trash2, Image as ImageIcon, Sparkles } from "lucide-react"
+import { Plus, Loader2, Edit3, Trash2, Image as ImageIcon, Sparkles } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -17,9 +17,6 @@ interface AssetLibraryProps {
 	projectNo: string
 	characters: VideoAsset[]
 	scenes: VideoAsset[]
-	activeCharacterNo?: string
-	activeSceneNo?: string
-	onAssetSelect: (type: "character" | "scene", assetNo: string) => void
 	onAssetUpdate?: () => void
 	isBootstrapping?: boolean
 }
@@ -28,9 +25,6 @@ export function AssetLibrary({
 	projectNo,
 	characters,
 	scenes,
-	activeCharacterNo,
-	activeSceneNo,
-	onAssetSelect,
 	onAssetUpdate,
 	isBootstrapping
 }: AssetLibraryProps) {
@@ -179,9 +173,9 @@ export function AssetLibrary({
 								key={char.assetNo}
 								className={cn(
 									"group relative aspect-[3/4] rounded-xl overflow-hidden cursor-pointer border-2 transition-all",
-									activeCharacterNo === char.assetNo ? "border-primary ring-2 ring-primary/20" : "border-transparent hover:border-primary/40"
+									"border-transparent hover:border-primary/40"
 								)}
-								onClick={() => onAssetSelect("character", char.assetNo)}
+								onClick={() => handleOpenDialog(char)}
 							>
 								<img
 									src={resolveVideoFileUrl(char.coverImageUrl)}
@@ -192,12 +186,6 @@ export function AssetLibrary({
 								<div className="absolute bottom-0 left-0 right-0 p-2">
 									<p className="text-[10px] font-bold text-white truncate">{char.name}</p>
 								</div>
-
-								{activeCharacterNo === char.assetNo && (
-									<div className="absolute top-1 right-1 bg-primary text-white p-0.5 rounded-full shadow-lg scale-90">
-										<Check className="size-3" strokeWidth={3} />
-									</div>
-								)}
 
 								<div className="absolute top-1 left-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
 									<Button
@@ -229,9 +217,9 @@ export function AssetLibrary({
 								key={scene.assetNo}
 								className={cn(
 									"group relative aspect-video rounded-xl overflow-hidden cursor-pointer border-2 transition-all",
-									activeSceneNo === scene.assetNo ? "border-primary ring-2 ring-primary/20" : "border-transparent hover:border-primary/40"
+									"border-transparent hover:border-primary/40"
 								)}
-								onClick={() => onAssetSelect("scene", scene.assetNo)}
+								onClick={() => handleOpenDialog(scene)}
 							>
 								<img
 									src={resolveVideoFileUrl(scene.coverImageUrl)}
@@ -242,12 +230,6 @@ export function AssetLibrary({
 								<div className="absolute bottom-0 left-0 right-0 p-2 flex items-center justify-between">
 									<p className="text-[10px] font-bold text-white truncate">{scene.name}</p>
 								</div>
-
-								{activeSceneNo === scene.assetNo && (
-									<div className="absolute top-2 right-2 bg-primary text-white p-0.5 rounded-full shadow-lg">
-										<Check className="size-3" strokeWidth={3} />
-									</div>
-								)}
 
 								<div className="absolute top-2 left-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
 									<Button
@@ -293,7 +275,7 @@ export function AssetLibrary({
 								placeholder="例如：时尚超模、都市赛博街道"
 								value={formData.name}
 								onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-								className="bg-muted/30 border-none focus-visible:ring-primary/20 h-10"
+								className="bg-muted/20 border border-border/40 focus-visible:ring-primary/20 h-10"
 							/>
 						</div>
 						<div className="grid gap-2">
@@ -344,7 +326,7 @@ export function AssetLibrary({
 								placeholder="详细描述这个素材的视觉特征..."
 								value={formData.prompt}
 								onChange={(e) => setFormData({ ...formData, prompt: e.target.value })}
-								className="bg-muted/30 border-none focus-visible:ring-primary/20 min-h-[120px] resize-none"
+								className="bg-muted/20 border border-border/40 focus-visible:ring-primary/20 min-h-[120px] resize-none"
 							/>
 							<p className="text-[10px] text-muted-foreground italic">提示：详细的提示词有助于提高 AI 生成的准确度。</p>
 						</div>

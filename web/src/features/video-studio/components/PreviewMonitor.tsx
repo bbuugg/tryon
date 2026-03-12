@@ -34,7 +34,8 @@ export function PreviewMonitor({
 		const scene = scenes.find(s => s.assetNo === activeShot.sceneNo)
 		if (scene?.coverImageUrl) return resolveVideoFileUrl(scene.coverImageUrl)
 		
-		const char = characters.find(c => c.assetNo === activeShot.characterNo)
+		const primaryCharacterNo = activeShot.characterNos?.[0]
+		const char = characters.find(c => c.assetNo === primaryCharacterNo)
 		if (char?.coverImageUrl) return resolveVideoFileUrl(char.coverImageUrl)
 		
 		return ""

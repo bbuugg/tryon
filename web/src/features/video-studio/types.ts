@@ -19,7 +19,7 @@ export type VideoShot = {
   name: string
   frameMs: number
   durationMs: number
-  characterNo: string
+  characterNos: string[]
   sceneNo: string
   lens: VideoShotLens
   cameraMovement: string

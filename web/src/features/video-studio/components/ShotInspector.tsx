@@ -1,9 +1,14 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import { Wand2, Layers, Settings2, FileText } from "lucide-react"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Wand2, Layers, Settings2, FileText, Check } from "lucide-react"
+import { useState } from "react"
+import { cn } from "@/lib/utils"
+import { resolveVideoFileUrl } from "../api/video"
 import type { VideoShot, VideoAsset, VideoProjectDetail } from "../types"
 import { videoLensOptions, videoLensLabels } from "../data/mock"
 
@@ -24,6 +29,11 @@ export function ShotInspector({
 	onProjectUpdate,
 	onShotUpdate,
 }: ShotInspectorProps) {
+	const [isCharacterDialogOpen, setIsCharacterDialogOpen] = useState(false)
+	const [isSceneDialogOpen, setIsSceneDialogOpen] = useState(false)
+	const [pendingCharacterNos, setPendingCharacterNos] = useState<string[]>([])
+	const [pendingSceneNo, setPendingSceneNo] = useState<string>("")
+
 	if (!activeShot) {
 		return (
 			<Card className="border border-border/60">
@@ -50,8 +60,31 @@ export function ShotInspector({
 		)
 	}
 
+	const activeCharacterNos = activeShot.characterNos ?? []
+	const activeCharacters = characters.filter((char) => activeCharacterNos.includes(char.assetNo))
+	const activeCharacterNames = activeCharacters.map((char) => char.name)
+
+	const activeScene = scenes.find((scene) => scene.assetNo === activeShot.sceneNo)
+	const activeSceneName = activeScene?.name || ""
+
+	const openCharacterDialog = () => {
+		setPendingCharacterNos(activeCharacterNos)
+		setIsCharacterDialogOpen(true)
+	}
+
+	const openSceneDialog = () => {
+		setPendingSceneNo(activeShot.sceneNo || "")
+		setIsSceneDialogOpen(true)
+	}
+
+	const togglePendingCharacter = (assetNo: string) => {
+		setPendingCharacterNos((prev) =>
+			prev.includes(assetNo) ? prev.filter((item) => item !== assetNo) : [...prev, assetNo]
+		)
+	}
+
 	return (
-		<div className="space-y-4 h-[calc(100vh-250px)] overflow-y-auto pr-1 pb-10 custom-scrollbar">
+		<div className="space-y-4 pr-1 pb-10">
 			<Card className="border-none bg-background/50 backdrop-blur-xl shadow-2xl shadow-primary/5 overflow-hidden">
 				<CardHeader className="py-4 px-6 border-b border-border/10 bg-muted/5">
 					<div className="flex items-center justify-between mb-1">
@@ -98,35 +131,52 @@ export function ShotInspector({
 					<div className="space-y-4">
 						<div className="space-y-1.5">
 							<label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">关联角色</label>
-							<Select 
-								value={activeShot.characterNo} 
-								onValueChange={(v) => onShotUpdate({ characterNo: v })}
-							>
-								<SelectTrigger className="h-8 text-xs">
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									{characters.map(item => (
-										<SelectItem key={item.assetNo} value={item.assetNo} className="text-xs">{item.name}</SelectItem>
+							<div className="flex flex-wrap items-center gap-2">
+								<Button variant="outline" size="sm" className="h-8 text-xs" onClick={openCharacterDialog}>
+									选择角色
+								</Button>
+							</div>
+							{activeCharacters.length > 0 ? (
+								<div className="flex flex-wrap gap-2">
+									{activeCharacters.map((char) => (
+										<div
+											key={char.assetNo}
+											className="flex items-center gap-2 rounded-full border border-border/40 bg-muted/20 pr-3"
+										>
+											<img
+												src={resolveVideoFileUrl(char.coverImageUrl)}
+												alt={char.name}
+												className="size-8 rounded-full object-cover"
+											/>
+											<span className="text-[10px] font-medium">{char.name}</span>
+										</div>
 									))}
-								</SelectContent>
-							</Select>
+								</div>
+							) : (
+								<span className="text-[10px] text-muted-foreground">未选择角色</span>
+							)}
 						</div>
 						<div className="space-y-1.5">
 							<label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">关联场景</label>
-							<Select 
-								value={activeShot.sceneNo} 
-								onValueChange={(v) => onShotUpdate({ sceneNo: v })}
-							>
-								<SelectTrigger className="h-8 text-xs">
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									{scenes.map(item => (
-										<SelectItem key={item.assetNo} value={item.assetNo} className="text-xs">{item.name}</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
+							<div className="flex flex-wrap items-center gap-2">
+								<Button variant="outline" size="sm" className="h-8 text-xs" onClick={openSceneDialog}>
+									选择场景
+								</Button>
+							</div>
+							{activeScene ? (
+								<div className="w-full rounded-xl border border-border/40 bg-muted/20 overflow-hidden">
+									<img
+										src={resolveVideoFileUrl(activeScene.coverImageUrl)}
+										alt={activeScene.name}
+										className="w-full h-auto object-cover"
+									/>
+									<div className="px-3 py-2">
+										<span className="text-[10px] font-medium truncate block">{activeScene.name}</span>
+									</div>
+								</div>
+							) : (
+								<span className="text-[10px] text-muted-foreground">未选择场景</span>
+							)}
 						</div>
 					</div>
 
@@ -162,7 +212,7 @@ export function ShotInspector({
 							<Textarea 
 								value={activeShot.prompt} 
 								onChange={(e) => onShotUpdate({ prompt: e.target.value })} 
-								className="text-xs min-h-[80px] bg-muted/30 border-none resize-none"
+								className="text-xs min-h-[80px] bg-muted/20 border border-border/40 resize-none"
 								placeholder="描述画面的细节..."
 							/>
 						</div>
@@ -174,7 +224,7 @@ export function ShotInspector({
 							<Textarea 
 								value={activeShot.narration} 
 								onChange={(e) => onShotUpdate({ narration: e.target.value })} 
-								className="text-xs min-h-[80px] bg-muted/30 border-none resize-none"
+								className="text-xs min-h-[80px] bg-muted/20 border border-border/40 resize-none"
 								placeholder="填写旁白配音或台词..."
 							/>
 						</div>
@@ -188,15 +238,110 @@ export function ShotInspector({
 						</div>
 						<div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[10px]">
 							<div className="text-muted-foreground">当前角色：</div>
-							<div className="font-medium truncate">{characters.find(c => c.assetNo === activeShot.characterNo)?.name || "N/A"}</div>
+							<div className="font-medium truncate">{activeCharacterNames.join("、") || "N/A"}</div>
 							<div className="text-muted-foreground">场景背景：</div>
-							<div className="font-medium truncate">{scenes.find(s => s.assetNo === activeShot.sceneNo)?.name || "N/A"}</div>
+							<div className="font-medium truncate">{activeSceneName || "N/A"}</div>
 							<div className="text-muted-foreground">机位构图：</div>
 							<div className="font-medium">{videoLensLabels[activeShot.lens]}</div>
 						</div>
 					</div>
 				</CardContent>
 			</Card>
+
+			<Dialog open={isCharacterDialogOpen} onOpenChange={setIsCharacterDialogOpen}>
+				<DialogContent className="sm:max-w-[620px] border-border/40 backdrop-blur-2xl">
+					<DialogHeader>
+						<DialogTitle>选择角色</DialogTitle>
+						<DialogDescription>可同时选择多个角色，用于同一镜头的多人物呈现。</DialogDescription>
+					</DialogHeader>
+					<div className="grid grid-cols-2 gap-3 py-2">
+						{characters.map((char) => {
+							const selected = pendingCharacterNos.includes(char.assetNo)
+							return (
+								<button
+									key={char.assetNo}
+									type="button"
+									onClick={() => togglePendingCharacter(char.assetNo)}
+									className={cn(
+										"relative rounded-xl border text-left overflow-hidden transition-all group",
+										selected ? "border-primary ring-2 ring-primary/20" : "border-border/40 hover:border-primary/50"
+									)}
+								>
+									<img src={resolveVideoFileUrl(char.coverImageUrl)} alt={char.name} className="h-32 w-full object-cover" />
+									<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+									<div className="absolute bottom-2 left-2 right-2 text-xs text-white font-semibold truncate">
+										{char.name}
+									</div>
+									{selected && (
+										<div className="absolute top-2 right-2 size-6 rounded-full bg-primary text-white flex items-center justify-center shadow">
+											<Check className="size-4" />
+										</div>
+									)}
+								</button>
+							)
+						})}
+					</div>
+					<DialogFooter className="gap-2 sm:gap-0">
+						<Button variant="ghost" onClick={() => setIsCharacterDialogOpen(false)}>取消</Button>
+						<Button
+							onClick={() => {
+								onShotUpdate({ characterNos: pendingCharacterNos })
+								setIsCharacterDialogOpen(false)
+							}}
+						>
+							确认选择
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+
+			<Dialog open={isSceneDialogOpen} onOpenChange={setIsSceneDialogOpen}>
+				<DialogContent className="sm:max-w-[620px] border-border/40 backdrop-blur-2xl">
+					<DialogHeader>
+						<DialogTitle>选择场景</DialogTitle>
+						<DialogDescription>每个镜头只能关联一个场景。</DialogDescription>
+					</DialogHeader>
+					<div className="grid gap-3 py-2">
+						{scenes.map((scene) => {
+							const selected = pendingSceneNo === scene.assetNo
+							return (
+								<button
+									key={scene.assetNo}
+									type="button"
+									onClick={() => setPendingSceneNo(scene.assetNo)}
+									className={cn(
+										"relative rounded-xl border text-left overflow-hidden transition-all group",
+										selected ? "border-primary ring-2 ring-primary/20" : "border-border/40 hover:border-primary/50"
+									)}
+								>
+									<img src={resolveVideoFileUrl(scene.coverImageUrl)} alt={scene.name} className="h-32 w-full object-cover" />
+									<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+									<div className="absolute bottom-2 left-2 right-2 text-xs text-white font-semibold truncate">
+										{scene.name}
+									</div>
+									{selected && (
+										<div className="absolute top-2 right-2 size-6 rounded-full bg-primary text-white flex items-center justify-center shadow">
+											<Check className="size-4" />
+										</div>
+									)}
+								</button>
+							)
+						})}
+					</div>
+					<DialogFooter className="gap-2 sm:gap-0">
+						<Button variant="ghost" onClick={() => setIsSceneDialogOpen(false)}>取消</Button>
+						<Button
+							onClick={() => {
+								onShotUpdate({ sceneNo: pendingSceneNo })
+								setIsSceneDialogOpen(false)
+							}}
+							disabled={!pendingSceneNo}
+						>
+							确认选择
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	)
 }

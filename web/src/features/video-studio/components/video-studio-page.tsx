@@ -14,6 +14,7 @@ import type { VideoAsset, VideoProjectDetail, VideoShot } from "../types"
 
 import { Timeline } from "./Timeline"
 import { AssetLibrary } from "./AssetLibrary"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PreviewMonitor } from "./PreviewMonitor"
 import { ShotInspector } from "./ShotInspector"
 
@@ -23,7 +24,7 @@ function createShotTemplate(index: number, characterNo: string, sceneNo: string)
     name: `镜头 ${index + 1}`,
     frameMs: index * 4000,
     durationMs: 4000,
-    characterNo,
+    characterNos: characterNo ? [characterNo] : [],
     sceneNo,
     lens: "medium",
     cameraMovement: "平稳推进",
@@ -35,15 +36,26 @@ function createShotTemplate(index: number, characterNo: string, sceneNo: string)
 }
 
 function ensureProjectDuration(project: VideoProjectDetail): VideoProjectDetail {
-  const totalDurationMs = project.shots.reduce(
+  const normalizedShots = project.shots.map((shot) => {
+    const typedShot = shot as VideoShot & { characterNo?: string }
+    const characterNos = Array.isArray(typedShot.characterNos)
+      ? typedShot.characterNos
+      : typedShot.characterNo
+				? [typedShot.characterNo]
+				: []
+    return { ...shot, characterNos }
+  })
+
+  const totalDurationMs = normalizedShots.reduce(
     (max, shot) => Math.max(max, shot.frameMs + shot.durationMs),
     0,
   )
 
   return {
     ...project,
+    shots: normalizedShots,
     totalDurationMs: Math.max(totalDurationMs, 5000), // Min 5s
-    coverImageUrl: project.coverImageUrl || project.shots.find((shot) => shot.snapshotImageUrl)?.snapshotImageUrl || "",
+    coverImageUrl: project.coverImageUrl || normalizedShots.find((shot) => shot.snapshotImageUrl)?.snapshotImageUrl || "",
   }
 }
 
@@ -58,6 +70,7 @@ export function VideoStudioPage() {
   const [isBootstrapping, setIsBootstrapping] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [generatingShotId, setGeneratingShotId] = useState("")
+  const [isAssetDialogOpen, setIsAssetDialogOpen] = useState(false)
 
   const activeShot = useMemo(
     () => project?.shots.find((shot) => shot.shotId === activeShotId) ?? project?.shots[0] ?? null,
@@ -117,17 +130,13 @@ export function VideoStudioPage() {
     })
   }
 
-  function applyAssetToActiveShot(type: "character" | "scene", assetNo: string) {
-    if (!activeShot) return
-    handleShotUpdate(activeShot.shotId, type === "character" ? { characterNo: assetNo } : { sceneNo: assetNo })
-  }
-
   function handleAddShot() {
     if (!project) return
     const nextIndex = project.shots.length
+    const primaryCharacterNo = activeShot?.characterNos?.[0] || characters[0]?.assetNo || ""
     const nextShot = createShotTemplate(
       nextIndex,
-      activeShot?.characterNo || characters[0]?.assetNo || "",
+      primaryCharacterNo,
       activeShot?.sceneNo || scenes[0]?.assetNo || "",
     )
 
@@ -167,7 +176,7 @@ export function VideoStudioPage() {
       const result = await createVideoShotSnapshot({
         projectNo: project.projectNo,
         shotId: activeShot.shotId,
-        characterNo: activeShot.characterNo,
+        characterNo: activeShot.characterNos?.[0] || "",
         sceneNo: activeShot.sceneNo,
         prompt: activeShot.prompt,
         narration: activeShot.narration,
@@ -231,6 +240,14 @@ export function VideoStudioPage() {
             </Button>
             <Button 
 							size="sm" 
+							variant="outline" 
+							className="h-9 gap-2 bg-background/50 hover:bg-muted"
+							onClick={() => setIsAssetDialogOpen(true)} 
+						>
+              创意素材
+            </Button>
+            <Button 
+							size="sm" 
 							className="h-9 gap-2 shadow-lg shadow-primary/20 transition-all active:scale-95"
 							onClick={handleSaveProject} 
 							disabled={isSaving}
@@ -243,20 +260,7 @@ export function VideoStudioPage() {
       </Card>
 
       {/* Main Studio Area */}
-      <div className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)_360px] flex-1">
-        {/* Left: Asset Library */}
-        <div className="hidden xl:block">
-          <AssetLibrary 
-            projectNo={project.projectNo}
-            characters={characters} 
-            scenes={scenes} 
-            activeCharacterNo={activeShot?.characterNo}
-            activeSceneNo={activeShot?.sceneNo}
-            onAssetSelect={applyAssetToActiveShot}
-            onAssetUpdate={bootstrap}
-            isBootstrapping={isBootstrapping}
-          />
-        </div>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px] flex-1">
 
         {/* Center: Monitoring & Timeline */}
         <div className="flex flex-col gap-4 overflow-hidden">
@@ -290,6 +294,21 @@ export function VideoStudioPage() {
           />
         </div>
       </div>
+
+			<Dialog open={isAssetDialogOpen} onOpenChange={setIsAssetDialogOpen}>
+				<DialogContent className="sm:max-w-[980px] max-h-[80vh] overflow-y-auto border-border/40 backdrop-blur-2xl">
+					<DialogHeader>
+						<DialogTitle>创意素材管理</DialogTitle>
+					</DialogHeader>
+					<AssetLibrary 
+						projectNo={project.projectNo}
+						characters={characters} 
+						scenes={scenes} 
+						onAssetUpdate={bootstrap}
+						isBootstrapping={isBootstrapping}
+					/>
+				</DialogContent>
+			</Dialog>
     </div>
   )
 }
