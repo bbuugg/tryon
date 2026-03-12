@@ -260,6 +260,7 @@ type TryOnTaskCreateInput struct {
 	ModelImageUrl    string
 	GarmentImageName string
 	GarmentImageUrl  string
+	ModelImageNo     string // 使用他人图片时的 image_no，空=自己上传
 }
 
 type TryOnTaskCreateOutput struct {

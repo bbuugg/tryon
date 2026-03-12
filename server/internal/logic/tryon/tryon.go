@@ -133,6 +133,7 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 			cols.Strength:         in.Strength,
 			cols.ModelImageName:   in.ModelImageName,
 			cols.ModelImageUrl:    in.ModelImageUrl,
+			cols.ModelImageNo:     in.ModelImageNo,
 			cols.GarmentImageName: in.GarmentImageName,
 			cols.GarmentImageUrl:  in.GarmentImageUrl,
 			cols.IsPublic:         0,
@@ -484,6 +485,12 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in dto.TryOnTaskCallbackInput
 			}
 		}
 
+		if in.Status == consts.TryOnTaskStatusSucceeded {
+			if err = deductImagePoints(ctx, tx, task, now); err != nil {
+				return err
+			}
+		}
+
 		if in.ResultImageUrl == "" {
 			return nil
 		}
@@ -621,6 +628,134 @@ func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *g
 		ledgerCols.CreatedAt:     now,
 		ledgerCols.UpdatedAt:     now,
 	})
+	return err
+}
+
+// deductImagePoints 任务成功后扣除使用他人图片的积分，并给图片 owner 结算收益
+func deductImagePoints(ctx context.Context, tx gdb.TX, task entity.AiTryOnTask, now *gtime.Time) error {
+	if task.ModelImageNo == "" {
+		return nil
+	}
+
+	// 查图片价格和 owner
+	userImageCols := dao.UserImage.Columns()
+	type imageRow struct {
+		UserId     string `json:"user_id"`
+		PointsCost int64  `json:"points_cost"`
+	}
+	var img *imageRow
+	if err := dao.UserImage.Ctx(ctx).TX(tx).
+		Fields(userImageCols.UserId, userImageCols.PointsCost).
+		Where(userImageCols.ImageNo, task.ModelImageNo).
+		WhereNull(userImageCols.DeletedAt).
+		Limit(1).
+		Scan(&img); err != nil {
+		return err
+	}
+	if img == nil || img.PointsCost <= 0 {
+		// 免费图片，只增加使用次数
+		_, err := dao.UserImage.Ctx(ctx).TX(tx).
+			Where(userImageCols.ImageNo, task.ModelImageNo).
+			Increment(userImageCols.UseCount, 1)
+		return err
+	}
+
+	ledgerCols := dao.WalletLedger.Columns()
+	walletCols := dao.WalletAccounts.Columns()
+
+	// 检查是否已扣过（幂等）
+	deductCount, err := dao.WalletLedger.Ctx(ctx).TX(tx).
+		Where(ledgerCols.BizType, consts.WalletBizTypeUserImage).
+		Where(ledgerCols.BizId, task.TaskNo).
+		Where(ledgerCols.ChangeType, consts.WalletChangeTypeImageDeduct).
+		WhereNull(ledgerCols.DeletedAt).
+		Count()
+	if err != nil {
+		return err
+	}
+	if deductCount > 0 {
+		return nil
+	}
+
+	// 扣使用者积分
+	var userWallet *struct{ Balance int64 }
+	if err = dao.WalletAccounts.Ctx(ctx).TX(tx).
+		Where(walletCols.UserId, task.UserId).
+		WhereNull(walletCols.DeletedAt).
+		LockUpdate().
+		Fields(walletCols.Balance).
+		Limit(1).
+		Scan(&userWallet); err != nil {
+		return err
+	}
+	if userWallet == nil {
+		return gerror.New("使用者钱包不存在")
+	}
+	if userWallet.Balance < img.PointsCost {
+		return gerror.New("积分不足，无法使用该图片")
+	}
+	newUserBalance := userWallet.Balance - img.PointsCost
+	if _, err = dao.WalletAccounts.Ctx(ctx).TX(tx).
+		Data(g.Map{walletCols.Balance: newUserBalance, walletCols.UpdatedAt: now}).
+		Where(walletCols.UserId, task.UserId).
+		WhereNull(walletCols.DeletedAt).
+		Update(); err != nil {
+		return err
+	}
+	if _, err = dao.WalletLedger.Ctx(ctx).TX(tx).Data(g.Map{
+		ledgerCols.UserId:      task.UserId,
+		ledgerCols.ChangeType:  consts.WalletChangeTypeImageDeduct,
+		ledgerCols.Direction:   consts.WalletDirectionDebit,
+		ledgerCols.Amount:      img.PointsCost,
+		ledgerCols.BalanceAfter:     newUserBalance,
+		ledgerCols.BizType:     consts.WalletBizTypeUserImage,
+		ledgerCols.BizId:       task.TaskNo,
+		ledgerCols.CreatedAt:   now,
+		ledgerCols.UpdatedAt:   now,
+	}).Insert(); err != nil {
+		return err
+	}
+
+	// 给图片 owner 结算收益
+	var ownerWallet *struct{ Balance int64 }
+	if err = dao.WalletAccounts.Ctx(ctx).TX(tx).
+		Where(walletCols.UserId, img.UserId).
+		WhereNull(walletCols.DeletedAt).
+		LockUpdate().
+		Fields(walletCols.Balance).
+		Limit(1).
+		Scan(&ownerWallet); err != nil {
+		return err
+	}
+	if ownerWallet == nil {
+		return gerror.New("图片上传者钱包不存在")
+	}
+	newOwnerBalance := ownerWallet.Balance + img.PointsCost
+	if _, err = dao.WalletAccounts.Ctx(ctx).TX(tx).
+		Data(g.Map{walletCols.Balance: newOwnerBalance, walletCols.UpdatedAt: now}).
+		Where(walletCols.UserId, img.UserId).
+		WhereNull(walletCols.DeletedAt).
+		Update(); err != nil {
+		return err
+	}
+	if _, err = dao.WalletLedger.Ctx(ctx).TX(tx).Data(g.Map{
+		ledgerCols.UserId:      img.UserId,
+		ledgerCols.ChangeType:  consts.WalletChangeTypeImageEarning,
+		ledgerCols.Direction:   consts.WalletDirectionCredit,
+		ledgerCols.Amount:      img.PointsCost,
+		ledgerCols.BalanceAfter:     newOwnerBalance,
+		ledgerCols.BizType:     consts.WalletBizTypeUserImage,
+		ledgerCols.BizId:       task.TaskNo,
+		ledgerCols.CreatedAt:   now,
+		ledgerCols.UpdatedAt:   now,
+	}).Insert(); err != nil {
+		return err
+	}
+
+	// 增加图片使用次数
+	_, err = dao.UserImage.Ctx(ctx).TX(tx).
+		Where(userImageCols.ImageNo, task.ModelImageNo).
+		Increment(userImageCols.UseCount, 1)
 	return err
 }
 

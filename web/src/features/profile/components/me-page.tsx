@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 
-import { Coins, Copy, ExternalLink, Gift, Link2, LoaderCircle, LogIn, PackageOpen, RefreshCw, ShieldCheck, Trash2, Users, WalletCards } from "lucide-react"
+import { Coins, Copy, ExternalLink, Gift, ImagePlus, Images, Link2, LoaderCircle, LogIn, PackageOpen, Pencil, RefreshCw, ShieldCheck, Trash2, Users, WalletCards } from "lucide-react"
 import { Link, useLocation } from "react-router"
 import { toast } from "sonner"
 
@@ -15,6 +15,11 @@ import { Spinner } from "@/components/ui/spinner"
 import { getRedirectUriWithoutInviteCode } from "@/features/auth/lib/invite"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useSessionStore } from "@/features/auth/store/session-store"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
+import { deleteMyImage, listMyImages, updateMyImage, uploadImage } from "@/features/virtual-try-on/api/image"
+import type { UserImage } from "@/features/virtual-try-on/api/image"
 import { deleteTryOnTask, getMyWalletLedgerList, getTryOnTaskList, resolveTryOnFileUrl } from "@/features/virtual-try-on/api/try-on"
 import type { TryOnTaskListItem, TryOnWalletBizType, TryOnWalletChangeType, TryOnWalletDirection, TryOnWalletLedgerItem } from "@/features/virtual-try-on/types"
 import { cn } from "@/lib/utils"
@@ -28,7 +33,14 @@ type PaginationState = {
   total: number
 }
 
-type MeTabValue = "works" | "ledger"
+type MeTabValue = "works" | "ledger" | "images"
+
+const IMAGE_TYPES = [
+  { value: "model", label: "模特图" },
+  { value: "garment", label: "服饰图" },
+]
+
+const IMAGES_PAGE_SIZE = 12
 
 function getUserFallback(name?: string, email?: string) {
   return (name || email || "U").trim().slice(0, 1).toUpperCase()
@@ -138,6 +150,18 @@ export function MePage() {
   const [isLedgerLoading, setIsLedgerLoading] = useState(false)
   const [ledgerError, setLedgerError] = useState<string | null>(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [images, setImages] = useState<UserImage[]>([])
+  const [imagesPagination, setImagesPagination] = useState<PaginationState>({ page: 1, pageSize: IMAGES_PAGE_SIZE, total: 0 })
+  const [isImagesLoading, setIsImagesLoading] = useState(false)
+  const [imagesError, setImagesError] = useState<string | null>(null)
+  const [imageTypeFilter, setImageTypeFilter] = useState<string>("")
+  const [editingImage, setEditingImage] = useState<UserImage | null>(null)
+  const [editPoints, setEditPoints] = useState<string>("")
+  const [editIsPublic, setEditIsPublic] = useState(false)
+  const [isSavingImage, setIsSavingImage] = useState(false)
+  const [isDeletingImage, setIsDeletingImage] = useState(false)
+  const [pendingDeleteImage, setPendingDeleteImage] = useState<UserImage | null>(null)
+  const [isUploadingImage, setIsUploadingImage] = useState(false)
 
   const worksTotalPages = useMemo(
     () => Math.max(1, Math.ceil(worksPagination.total / Math.max(worksPagination.pageSize, 1))),
@@ -146,6 +170,10 @@ export function MePage() {
   const ledgerTotalPages = useMemo(
     () => Math.max(1, Math.ceil(ledgerPagination.total / Math.max(ledgerPagination.pageSize, 1))),
     [ledgerPagination.pageSize, ledgerPagination.total]
+  )
+  const imagesTotalPages = useMemo(
+    () => Math.max(1, Math.ceil(imagesPagination.total / Math.max(imagesPagination.pageSize, 1))),
+    [imagesPagination.pageSize, imagesPagination.total]
   )
 
   const redirectUri = getRedirectUriWithoutInviteCode(location.pathname, location.search, location.hash, { absolute: true })
@@ -217,6 +245,65 @@ export function MePage() {
     }
   }, [])
 
+  const loadImages = useCallback(async (targetPage = 1, imageType = imageTypeFilter) => {
+    const safePage = Math.max(1, targetPage)
+    setIsImagesLoading(true)
+    setImagesError(null)
+    try {
+      const response = await listMyImages(imageType, safePage, IMAGES_PAGE_SIZE)
+      setImages(response.list ?? [])
+      setImagesPagination({ page: response.page ?? safePage, pageSize: IMAGES_PAGE_SIZE, total: response.total ?? 0 })
+    } catch (error) {
+      setImages([])
+      setImagesError(error instanceof Error ? error.message : "读取我的图片失败，请稍后重试")
+    } finally {
+      setIsImagesLoading(false)
+    }
+  }, [imageTypeFilter])
+
+  const handleUploadImage = useCallback(async (file: File, imageType: string) => {
+    setIsUploadingImage(true)
+    try {
+      await uploadImage(file, { imageType, title: file.name })
+      toast.success("上传成功")
+      await loadImages(1, imageType)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "上传失败，请稍后重试")
+    } finally {
+      setIsUploadingImage(false)
+    }
+  }, [loadImages])
+
+  const handleSaveImageEdit = useCallback(async () => {
+    if (!editingImage) return
+    setIsSavingImage(true)
+    try {
+      await updateMyImage(editingImage.imageNo, { pointsCost: Number(editPoints) || 0, isPublic: editIsPublic ? 1 : 0 })
+      toast.success("保存成功")
+      setEditingImage(null)
+      await loadImages(imagesPagination.page)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "保存失败，请稍后重试")
+    } finally {
+      setIsSavingImage(false)
+    }
+  }, [editingImage, editPoints, editIsPublic, loadImages, imagesPagination.page])
+
+  const handleConfirmDeleteImage = useCallback(async () => {
+    if (!pendingDeleteImage) return
+    setIsDeletingImage(true)
+    try {
+      await deleteMyImage(pendingDeleteImage.imageNo)
+      toast.success("已删除")
+      setPendingDeleteImage(null)
+      await loadImages(imagesPagination.page)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "删除失败，请稍后重试")
+    } finally {
+      setIsDeletingImage(false)
+    }
+  }, [pendingDeleteImage, loadImages, imagesPagination.page])
+
   const handleRefresh = useCallback(async () => {
     if (!isLoggedIn) {
       return
@@ -278,6 +365,14 @@ export function MePage() {
 
     void loadLedger(ledgerPagination.page)
   }, [isLoggedIn, isSessionLoading, ledgerPagination.page, loadLedger])
+
+  useEffect(() => {
+    if (isSessionLoading || !isLoggedIn || activeTab !== "images") {
+      return
+    }
+
+    void loadImages(imagesPagination.page)
+  }, [isLoggedIn, isSessionLoading, activeTab, imagesPagination.page, loadImages])
 
   if (isSessionLoading) {
     return (
@@ -435,6 +530,10 @@ export function MePage() {
             <WalletCards className="size-4" />
             积分流水
           </TabsTrigger>
+          <TabsTrigger value="images">
+            <Images className="size-4" />
+            我的图片
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="works">
@@ -581,6 +680,118 @@ export function MePage() {
             />
           </Card>
         </TabsContent>
+
+        <TabsContent value="images">
+          <Card className="rounded-3xl bg-card/78 ring-0 shadow-[0_16px_40px_rgba(15,23,42,0.05)]">
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <CardTitle>我的图片</CardTitle>
+                  <CardDescription>共 {imagesPagination.total} 张图片，可设置积分和公开状态。</CardDescription>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex gap-1">
+                    {IMAGE_TYPES.map((t) => (
+                      <Button
+                        key={t.value}
+                        type="button"
+                        size="sm"
+                        variant={imageTypeFilter === t.value ? "default" : "outline"}
+                        className="rounded-xl h-8 px-3 text-xs"
+                        onClick={() => {
+                          setImageTypeFilter(t.value)
+                          setImagesPagination((c) => ({ ...c, page: 1 }))
+                        }}
+                      >
+                        {t.label}
+                      </Button>
+                    ))}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={imageTypeFilter === "" ? "default" : "outline"}
+                      className="rounded-xl h-8 px-3 text-xs"
+                      onClick={() => {
+                        setImageTypeFilter("")
+                        setImagesPagination((c) => ({ ...c, page: 1 }))
+                      }}
+                    >
+                      全部
+                    </Button>
+                  </div>
+                  <label className="cursor-pointer">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={isUploadingImage}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        if (file) void handleUploadImage(file, imageTypeFilter || "model")
+                        e.target.value = ""
+                      }}
+                    />
+                    <Button type="button" size="sm" variant="outline" className="rounded-xl h-8 px-3 text-xs pointer-events-none" disabled={isUploadingImage} asChild={false}>
+                      {isUploadingImage ? <LoaderCircle className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
+                      上传图片
+                    </Button>
+                  </label>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isImagesLoading ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Spinner className="size-4 text-muted-foreground" />
+                  正在读取...
+                </div>
+              ) : null}
+              {imagesError ? <p className="text-sm text-destructive">{imagesError}</p> : null}
+              {!isImagesLoading && images.length === 0 ? (
+                <div className="rounded-2xl bg-muted/40 px-4 py-8 text-center text-sm text-muted-foreground">
+                  暂无图片，上传后在此处管理。
+                </div>
+              ) : null}
+              {!isImagesLoading && (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                  {images.map((img) => (
+                    <div key={img.imageNo} className="group relative overflow-hidden rounded-2xl border border-border/60 bg-muted/30">
+                      <div className="aspect-square w-full overflow-hidden">
+                        <img src={img.fileUrl} alt={img.title || img.fileName} className="h-full w-full object-cover" />
+                      </div>
+                      <div className="p-2 space-y-1">
+                        <p className="truncate text-xs font-medium">{img.title || img.fileName}</p>
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs text-muted-foreground flex items-center gap-0.5">
+                            <Coins className="size-3" />{img.pointsCost}
+                          </span>
+                          <span className="text-xs text-muted-foreground">{img.isPublic ? "公开" : "私有"}</span>
+                        </div>
+                      </div>
+                      <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button type="button" size="icon" variant="secondary" className="size-8 rounded-xl"
+                          onClick={() => { setEditingImage(img); setEditPoints(String(img.pointsCost)); setEditIsPublic(img.isPublic === 1) }}>
+                          <Pencil className="size-4" />
+                        </Button>
+                        <Button type="button" size="icon" variant="destructive" className="size-8 rounded-xl"
+                          onClick={() => setPendingDeleteImage(img)}>
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+            <PaginationFooter
+              page={imagesPagination.page}
+              totalPages={imagesTotalPages}
+              isLoading={isImagesLoading}
+              onPrevious={() => setImagesPagination((c) => ({ ...c, page: Math.max(1, c.page - 1) }))}
+              onNext={() => setImagesPagination((c) => ({ ...c, page: Math.min(imagesTotalPages, c.page + 1) }))}
+            />
+          </Card>
+        </TabsContent>
       </Tabs>
 
       <Dialog open={!!pendingDeleteTask} onOpenChange={(open) => (!open && !isDeletingTask ? setPendingDeleteTask(null) : undefined)}>
@@ -588,7 +799,7 @@ export function MePage() {
           <DialogHeader>
             <DialogTitle>确认删除这条作品记录？</DialogTitle>
             <DialogDescription>
-              {pendingDeleteTask ? `删除任务 ${pendingDeleteTask.taskNo} 后，它会从“我的作品”中移除，同时历史记录里也将不再展示。请确认是否继续。` : "请确认是否继续。"}
+              {pendingDeleteTask ? `删除任务 ${pendingDeleteTask.taskNo} 后，它会从"我的作品"中移除，同时历史记录里也将不再展示。请确认是否继续。` : "请确认是否继续。"}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -597,6 +808,48 @@ export function MePage() {
             </Button>
             <Button type="button" variant="destructive" onClick={() => void handleDeleteWork()} disabled={isDeletingTask}>
               {isDeletingTask ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+              确认删除
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editingImage} onOpenChange={(open) => { if (!open && !isSavingImage) setEditingImage(null) }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>编辑图片设置</DialogTitle>
+            <DialogDescription>修改积分和公开状态后点击保存。</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="edit-points">积分费用</Label>
+              <Input id="edit-points" type="number" min="0" value={editPoints} onChange={(e) => setEditPoints(e.target.value)} disabled={isSavingImage} />
+            </div>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="edit-public">公开图片</Label>
+              <Switch id="edit-public" checked={editIsPublic} onCheckedChange={setEditIsPublic} disabled={isSavingImage} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setEditingImage(null)} disabled={isSavingImage}>取消</Button>
+            <Button type="button" onClick={() => void handleSaveImageEdit()} disabled={isSavingImage}>
+              {isSavingImage ? <LoaderCircle className="size-4 animate-spin" /> : null}
+              保存
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!pendingDeleteImage} onOpenChange={(open) => { if (!open && !isDeletingImage) setPendingDeleteImage(null) }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>确认删除这张图片？</DialogTitle>
+            <DialogDescription>删除后无法恢复，请确认是否继续。</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setPendingDeleteImage(null)} disabled={isDeletingImage}>取消</Button>
+            <Button type="button" variant="destructive" onClick={() => void handleConfirmDeleteImage()} disabled={isDeletingImage}>
+              {isDeletingImage ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
               确认删除
             </Button>
           </DialogFooter>

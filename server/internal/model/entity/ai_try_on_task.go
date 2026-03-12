@@ -22,6 +22,7 @@ type AiTryOnTask struct {
 	Strength         uint        `json:"strength"         orm:"strength"           description:"服装保留强度，范围0-100"`                           // 服装保留强度，范围0-100
 	ModelImageName   string      `json:"modelImageName"   orm:"model_image_name"   description:"模特图文件名"`                                   // 模特图文件名
 	ModelImageUrl    string      `json:"modelImageUrl"    orm:"model_image_url"    description:"模特图地址"`                                    // 模特图地址
+	ModelImageNo     string      `json:"modelImageNo"     orm:"model_image_no"     description:"使用的他人模特图编号，空=自己上传"`                        // 使用的他人模特图编号，空=自己上传
 	GarmentImageName string      `json:"garmentImageName" orm:"garment_image_name" description:"服饰图文件名"`                                   // 服饰图文件名
 	GarmentImageUrl  string      `json:"garmentImageUrl"  orm:"garment_image_url"  description:"服饰图地址"`                                    // 服饰图地址
 	ResultImageName  string      `json:"resultImageName"  orm:"result_image_name"  description:"结果图文件名"`                                   // 结果图文件名

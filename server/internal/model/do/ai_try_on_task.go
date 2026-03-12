@@ -24,6 +24,7 @@ type AiTryOnTask struct {
 	Strength         any         // 服装保留强度，范围0-100
 	ModelImageName   any         // 模特图文件名
 	ModelImageUrl    any         // 模特图地址
+	ModelImageNo     any         // 使用的他人模特图编号，空=自己上传
 	GarmentImageName any         // 服饰图文件名
 	GarmentImageUrl  any         // 服饰图地址
 	ResultImageName  any         // 结果图文件名

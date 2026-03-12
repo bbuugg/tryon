@@ -7,6 +7,7 @@ import (
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/gogf/gf/v2/os/gcmd"
 
+	"server/internal/controller/image"
 	"server/internal/controller/passport"
 	"server/internal/controller/tryon"
 	"server/internal/controller/video"
@@ -54,6 +55,10 @@ var (
 			s.BindMiddleware("/api/video/shot/update", middleware.RequireLogin)
 			s.BindMiddleware("/api/video/shot/delete", middleware.RequireLogin)
 			s.BindMiddleware("/api/video/shot/snapshot/create", middleware.RequireLogin)
+			s.BindMiddleware("/api/image/upload", middleware.RequireLogin)
+			s.BindMiddleware("/api/image/my/list", middleware.RequireLogin)
+			s.BindMiddleware("/api/image/my/delete", middleware.RequireLogin)
+			s.BindMiddleware("/api/image/my/update", middleware.RequireLogin)
 			s.Group("/", func(group *ghttp.RouterGroup) {
 				group.Middleware(ghttp.MiddlewareHandlerResponse)
 				group.Bind(
@@ -61,6 +66,7 @@ var (
 					tryon.NewV1(),
 					workflow.NewV1(),
 					video.NewV1(),
+					image.NewV1(),
 				)
 			})
 			s.Run()

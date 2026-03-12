@@ -9,6 +9,8 @@ import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, Di
 import {Spinner} from "@/components/ui/spinner"
 import {useSessionStore} from "@/features/auth/store/session-store"
 
+import type {UserImage} from "../api/image"
+
 import {
     createTryOnTask,
     deleteTryOnTask,
@@ -32,6 +34,7 @@ import type {
     TryOnTaskDetail,
     TryOnTaskListItem,
 } from "../types"
+import {ImageGalleryDialog} from "./ImageGalleryDialog"
 import {HistoryPanel, PreviewPanel} from "./preview-panel"
 import {TryOnForm} from "./try-on-form"
 
@@ -156,6 +159,7 @@ export function VirtualTryOnPage() {
     const [isHistoryLoading, setIsHistoryLoading] = useState(false)
     const [pendingDeleteTask, setPendingDeleteTask] = useState<TryOnTaskListItem | null>(null)
     const [isDeletingTask, setIsDeletingTask] = useState(false)
+    const [gallerySlot, setGallerySlot] = useState<"model" | "garment" | null>(null)
     const pollTimerRef = useRef<number | null>(null)
     const historyRequestRef = useRef(0)
     const routeTaskLoadKeyRef = useRef<string | null>(null)
@@ -923,6 +927,22 @@ export function VirtualTryOnPage() {
         }
     }
 
+    const handleSelectGalleryImage = (slot: "model" | "garment", image: UserImage) => {
+        const asset: SelectedImageAsset = {
+            name: image.title || image.fileName,
+            previewUrl: image.fileUrl,
+            uploadedFileName: image.fileName,
+            uploadedFileUrl: image.fileUrl,
+        }
+        if (slot === "model") {
+            revokeAssetPreview(modelAsset)
+            setModelAsset(asset)
+        } else {
+            revokeAssetPreview(garmentAsset)
+            setGarmentAsset(asset)
+        }
+    }
+
     const handleGenerate = () => {
         if (!isLoggedIn) {
             setPreview({
@@ -995,6 +1015,7 @@ export function VirtualTryOnPage() {
                             statusMessage={footerStatusMessage}
                             onChange={handleFormChange}
                             onAssetChange={handleAssetChange}
+                            onOpenGallery={(slot) => setGallerySlot(slot)}
                             onSelectPresetModel={handleSelectPresetModel}
                             onApplyPreset={handleApplyPreset}
                             onGenerate={handleGenerate}
@@ -1059,6 +1080,15 @@ export function VirtualTryOnPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <ImageGalleryDialog
+                open={gallerySlot !== null}
+                imageType={gallerySlot === "model" ? "model" : "garment"}
+                onClose={() => setGallerySlot(null)}
+                onSelect={(image) => {
+                    if (gallerySlot) handleSelectGalleryImage(gallerySlot, image)
+                    setGallerySlot(null)
+                }}
+            />
         </>
     )
 }

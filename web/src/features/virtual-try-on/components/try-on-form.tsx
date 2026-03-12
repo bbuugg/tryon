@@ -58,6 +58,7 @@ type TryOnFormProps = {
   onSelectPresetModel: (preset: TryOnPresetModel) => void
   onApplyPreset: (preset: TryOnPreset) => void
   onGenerate: () => void
+  onOpenGallery: (slot: "model" | "garment") => void
 }
 
 function extractClipboardImageFile(clipboardData: DataTransfer | null) {
@@ -115,6 +116,7 @@ export function TryOnForm({
   onSelectPresetModel,
   onApplyPreset,
   onGenerate,
+  onOpenGallery,
 }: TryOnFormProps) {
   const isCatalogReady = catalogState.status === "ready"
   const isBusy = isSessionLoading || isGenerating
@@ -185,6 +187,7 @@ export function TryOnForm({
           disabledReason={disabledReason}
           onChange={handleFileInput("model")}
           onPaste={handlePasteUpload("model")}
+          onOpenGallery={isUploadDisabled ? undefined : () => onOpenGallery("model")}
           presetOptions={presetModelOptions}
           selectedPresetId={
             presetModelOptions.find((option) => option.previewUrl === modelAsset?.previewUrl)?.id ?? null
@@ -200,6 +203,7 @@ export function TryOnForm({
           disabledReason={disabledReason}
           onChange={handleFileInput("garment")}
           onPaste={handlePasteUpload("garment")}
+          onOpenGallery={isUploadDisabled ? undefined : () => onOpenGallery("garment")}
         />
       </div>
 
@@ -394,6 +398,7 @@ type UploadFieldProps = {
   presetOptions?: TryOnPresetModel[]
   selectedPresetId?: string | null
   onSelectPreset?: (preset: TryOnPresetModel) => void
+  onOpenGallery?: () => void
 }
 
 function UploadField({
@@ -408,6 +413,7 @@ function UploadField({
   presetOptions = [],
   selectedPresetId = null,
   onSelectPreset,
+  onOpenGallery,
 }: UploadFieldProps) {
   const [presetDialogOpen, setPresetDialogOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -478,8 +484,20 @@ function UploadField({
           {icon}
         </span>
         {title}
-        {(asset || (presetOptions.length > 0 && onSelectPreset)) && (
+        {(asset || (presetOptions.length > 0 && onSelectPreset) || onOpenGallery) && (
           <div className="ml-auto flex items-center gap-2">
+            {onOpenGallery && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={disabled}
+                onClick={(e) => { e.stopPropagation(); onOpenGallery() }}
+                className="h-7 rounded-lg px-2.5 text-xs"
+              >
+                我的图库
+              </Button>
+            )}
             {presetOptions.length > 0 && onSelectPreset && (
               <Button
                 type="button"

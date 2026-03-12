@@ -141,6 +141,7 @@ func (c *ControllerV1) CreateTask(ctx context.Context, req *v1.CreateTaskReq) (r
 		Strength:         req.Strength,
 		ModelImageName:   req.ModelImageName,
 		ModelImageUrl:    req.ModelImageUrl,
+		ModelImageNo:     req.ModelImageNo,
 		GarmentImageName: req.GarmentImageName,
 		GarmentImageUrl:  req.GarmentImageUrl,
 	})

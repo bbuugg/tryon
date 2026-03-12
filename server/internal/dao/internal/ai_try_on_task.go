@@ -33,6 +33,7 @@ type AiTryOnTaskColumns struct {
 	Strength         string // 服装保留强度，范围0-100
 	ModelImageName   string // 模特图文件名
 	ModelImageUrl    string // 模特图地址
+	ModelImageNo     string // 使用的他人模特图编号，空=自己上传
 	GarmentImageName string // 服饰图文件名
 	GarmentImageUrl  string // 服饰图地址
 	ResultImageName  string // 结果图文件名
@@ -60,6 +61,7 @@ var aiTryOnTaskColumns = AiTryOnTaskColumns{
 	Strength:         "strength",
 	ModelImageName:   "model_image_name",
 	ModelImageUrl:    "model_image_url",
+	ModelImageNo:     "model_image_no",
 	GarmentImageName: "garment_image_name",
 	GarmentImageUrl:  "garment_image_url",
 	ResultImageName:  "result_image_name",

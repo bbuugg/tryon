@@ -169,6 +169,7 @@ type CreateTaskReq struct {
 	Strength         int    `json:"strength" v:"required#服装强度不能为空" dc:"服装保留强度，0-100"`
 	ModelImageName   string `json:"modelImageName" dc:"模特图文件名"`
 	ModelImageUrl    string `json:"modelImageUrl" v:"required#模特图地址不能为空" dc:"模特图地址"`
+	ModelImageNo     string `json:"modelImageNo" dc:"使用他人模特图的 imageNo，使用公共图库时传入"`
 	GarmentImageName string `json:"garmentImageName" dc:"服饰图文件名"`
 	GarmentImageUrl  string `json:"garmentImageUrl" v:"required#服饰图地址不能为空" dc:"服饰图地址"`
 }
