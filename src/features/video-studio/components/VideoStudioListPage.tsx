@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { listVideoProjects, deleteVideoProject, listVideoCharacters, listVideoScenes, resolveVideoFileUrl, createVideoProject } from "../api/video"
 import type { VideoProjectDetail, VideoAsset } from "../types"
 
@@ -23,7 +24,8 @@ export function VideoStudioListPage() {
 	const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
 	const [isCreating, setIsCreating] = useState(false)
 	const [newProject, setNewProject] = useState({
-		name: ""
+		name: "",
+		aspectRatio: "16:9" as const
 	})
 
 	const fetchData = async () => {
@@ -57,7 +59,7 @@ export function VideoStudioListPage() {
 
 		try {
 			setIsCreating(true)
-			const created = await createVideoProject(newProject.name)
+			const created = await createVideoProject(newProject.name, newProject.aspectRatio)
 			toast.success("项目创建成功")
 			setIsCreateDialogOpen(false)
 			navigate(`/studio/${created.projectNo}`)
@@ -111,6 +113,22 @@ export function VideoStudioListPage() {
 									onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
 									className="bg-muted/30 border-none focus-visible:ring-primary/20 h-10"
 								/>
+							</div>
+							<div className="grid gap-2">
+								<Label htmlFor="ratio" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">画幅比例</Label>
+								<Select 
+									value={newProject.aspectRatio} 
+									onValueChange={(v: any) => setNewProject({ ...newProject, aspectRatio: v })}
+								>
+									<SelectTrigger id="ratio" className="bg-muted/30 border-none focus:ring-primary/20 h-10">
+										<SelectValue placeholder="选择比例" />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value="16:9">16:9 (横屏/电视)</SelectItem>
+										<SelectItem value="9:16">9:16 (竖屏/抖音)</SelectItem>
+										<SelectItem value="1:1">1:1 (正方形/Instagram)</SelectItem>
+									</SelectContent>
+								</Select>
 							</div>
 						</div>
 						<DialogFooter>

@@ -24,21 +24,18 @@ func New() *sVideo {
 }
 
 func (s *sVideo) CharacterList(ctx context.Context, in dto.VideoAssetInput) (out []*dto.VideoAssetOutput, err error) {
-	var list []gdb.Value
-	// If DAO exists, use dao.VideoCharacter.Ctx(ctx).Where(...)
-	// Fallback to direct DB query since we can't generate DAO here
 	m := g.DB().Model("video_character").Ctx(ctx)
 	if in.UserId != "" {
 		m = m.Where("user_id", in.UserId)
 	}
-	err = m.Scan(&list)
+	result, err := m.All()
 	if err != nil {
 		return nil, err
 	}
 
-	out = make([]*dto.VideoAssetOutput, 0, len(list))
-	for _, item := range list {
-		m := item.Map()
+	out = make([]*dto.VideoAssetOutput, 0, len(result))
+	for _, record := range result {
+		m := record.Map()
 		out = append(out, &dto.VideoAssetOutput{
 			AssetNo:       g.NewVar(m["character_no"]).String(),
 			Name:          g.NewVar(m["name"]).String(),
@@ -63,19 +60,18 @@ func (s *sVideo) CharacterList(ctx context.Context, in dto.VideoAssetInput) (out
 }
 
 func (s *sVideo) SceneList(ctx context.Context, in dto.VideoAssetInput) (out []*dto.VideoAssetOutput, err error) {
-	var list []gdb.Value
 	m := g.DB().Model("video_scene").Ctx(ctx)
 	if in.UserId != "" {
 		m = m.Where("user_id", in.UserId)
 	}
-	err = m.Scan(&list)
+	result, err := m.All()
 	if err != nil {
 		return nil, err
 	}
 
-	out = make([]*dto.VideoAssetOutput, 0, len(list))
-	for _, item := range list {
-		m := item.Map()
+	out = make([]*dto.VideoAssetOutput, 0, len(result))
+	for _, record := range result {
+		m := record.Map()
 		out = append(out, &dto.VideoAssetOutput{
 			AssetNo:       g.NewVar(m["scene_no"]).String(),
 			Name:          g.NewVar(m["name"]).String(),
@@ -99,21 +95,23 @@ func (s *sVideo) SceneList(ctx context.Context, in dto.VideoAssetInput) (out []*
 }
 
 func (s *sVideo) ProjectDetail(ctx context.Context, projectNo string) (out *dto.VideoProjectOutput, err error) {
-	var projectMap g.Map
-	err = g.DB().Model("video_project").Ctx(ctx).Where("project_no", projectNo).Scan(&projectMap)
-	if err != nil || projectMap == nil {
+	record, err := g.DB().Model("video_project").Ctx(ctx).Where("project_no", projectNo).One()
+	if err != nil {
 		return nil, err
 	}
+	if record.IsEmpty() {
+		return nil, nil
+	}
+	projectMap := record.Map()
 
-	var shotsList []gdb.Value
-	err = g.DB().Model("video_shot").Ctx(ctx).Where("project_no", projectNo).OrderAsc("sort_order").Scan(&shotsList)
+	result, err := g.DB().Model("video_shot").Ctx(ctx).Where("project_no", projectNo).OrderAsc("sort_order").All()
 	if err != nil {
 		return nil, err
 	}
 
-	shots := make([]*dto.VideoShotOutput, 0, len(shotsList))
-	for _, item := range shotsList {
-		m := item.Map()
+	shots := make([]*dto.VideoShotOutput, 0, len(result))
+	for _, record := range result {
+		m := record.Map()
 		shots = append(shots, &dto.VideoShotOutput{
 			ShotId:           g.NewVar(m["shot_no"]).String(),
 			Name:             g.NewVar(m["name"]).String(),
@@ -237,19 +235,18 @@ func (s *sVideo) ShotSnapshotCreate(ctx context.Context, in dto.VideoSnapshotCre
 }
 
 func (s *sVideo) ProjectList(ctx context.Context, in dto.VideoProjectListInput) (out []*dto.VideoProjectOutput, err error) {
-	var list []gdb.Value
 	m := g.DB().Model("video_project").Ctx(ctx)
 	if in.UserId != "" {
 		m = m.Where("user_id", in.UserId)
 	}
-	err = m.OrderDesc("created_at").Scan(&list)
+	result, err := m.OrderDesc("created_at").All()
 	if err != nil {
 		return nil, err
 	}
 
-	out = make([]*dto.VideoProjectOutput, 0, len(list))
-	for _, item := range list {
-		m := item.Map()
+	out = make([]*dto.VideoProjectOutput, 0, len(result))
+	for _, record := range result {
+		m := record.Map()
 		out = append(out, &dto.VideoProjectOutput{
 			ProjectNo:       g.NewVar(m["project_no"]).String(),
 			Name:            g.NewVar(m["name"]).String(),
@@ -271,7 +268,7 @@ func (s *sVideo) ProjectCreate(ctx context.Context, in dto.VideoProjectCreateInp
 		"project_no":        projectNo,
 		"user_id":           in.UserId,
 		"name":              in.Name,
-		"aspect_ratio":      "16:9", // Default
+		"aspect_ratio":      in.AspectRatio,
 		"status":            "draft",
 		"total_duration_ms": 0,
 		"created_at":        now,

@@ -12,8 +12,9 @@ func (c *ControllerV1) ProjectCreate(ctx context.Context, req *v1.ProjectCreateR
 	userUuid := authctx.GetUserUuid(ctx)
 	
 	out, err := service.Video().ProjectCreate(ctx, dto.VideoProjectCreateInput{
-		UserId: userUuid,
-		Name:   req.Name,
+		UserId:      userUuid,
+		Name:        req.Name,
+		AspectRatio: req.AspectRatio,
 	})
 	if err != nil {
 		return nil, err

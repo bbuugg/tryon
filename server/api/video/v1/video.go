@@ -48,8 +48,9 @@ type ProjectSaveRes struct {
 
 // ProjectCreate
 type ProjectCreateReq struct {
-	g.Meta `path:"/api/video/project/create" tags:"Video" method:"post" summary:"创建视频项目"`
-	Name   string `json:"name" v:"required#项目名称不能为空" dc:"项目名称"`
+	g.Meta      `path:"/api/video/project/create" tags:"Video" method:"post" summary:"创建视频项目"`
+	Name        string `json:"name" v:"required#项目名称不能为空" dc:"项目名称"`
+	AspectRatio string `json:"aspectRatio" v:"required|in:16:9,9:16,1:1#画幅比例不能为空|非法的画幅比例" dc:"画幅比例"`
 }
 
 type ProjectCreateRes struct {

@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
 import { Wand2, Layers, Settings2, FileText } from "lucide-react"
 import type { VideoShot, VideoAsset, VideoProjectDetail } from "../types"
-import { videoAspectRatioOptions, videoLensOptions, videoLensLabels } from "../data/mock"
+import { videoLensOptions, videoLensLabels } from "../data/mock"
 
 interface ShotInspectorProps {
 	project: VideoProjectDetail
@@ -40,20 +40,10 @@ export function ShotInspector({
 						/>
 					</div>
 					<div className="space-y-1.5">
-						<label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">比例</label>
-						<Select 
-							value={project.aspectRatio} 
-							onValueChange={(v) => onProjectUpdate({ aspectRatio: v as any })}
-						>
-							<SelectTrigger className="h-8 text-xs">
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								{videoAspectRatioOptions.map(opt => (
-									<SelectItem key={opt.value} value={opt.value} className="text-xs">{opt.label}</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
+						<label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">画幅比例</label>
+						<div className="flex h-8 items-center px-3 rounded-md bg-muted/30 text-xs font-medium border border-border/20">
+							{project.aspectRatio} (创建后不可修改)
+						</div>
 					</div>
 				</CardContent>
 			</Card>
