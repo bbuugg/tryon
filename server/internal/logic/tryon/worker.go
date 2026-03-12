@@ -4,9 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"path/filepath"
 	"server/internal/dto"
-	"strings"
 	"sync"
 	"time"
 
@@ -16,6 +14,7 @@ import (
 
 	"server/internal/consts"
 	"server/internal/dao"
+	"server/internal/logic/aitask"
 	"server/internal/model/entity"
 	"server/internal/service"
 )
@@ -123,7 +122,7 @@ func processGenerateMessage(ctx context.Context, message dto.TryOnGenerateMessag
 	}
 	provider, modelItem, err := resolveProviderModel(ctx, task.ProviderKey, task.ModelKey)
 	if err != nil {
-		return wrapTryOnTaskError(err, task.TaskNo)
+		return aitask.WrapTaskError(err, task.TaskNo)
 	}
 
 	_, err = service.TryOn().CallbackTask(ctx, dto.TryOnTaskCallbackInput{
@@ -132,41 +131,41 @@ func processGenerateMessage(ctx context.Context, message dto.TryOnGenerateMessag
 		ResultSummary: fmt.Sprintf("已接单，正在调用 %s/%s 执行试衣生成流程...", provider.Provider.ProviderKey, modelItem.ModelKey),
 	})
 	if err != nil {
-		return wrapTryOnTaskError(err, task.TaskNo)
+		return aitask.WrapTaskError(err, task.TaskNo)
 	}
 
-	result, err := provider.Adapter.Generate(ctx, &task, provider.Provider, modelItem)
+	// Build the prompt using the try-on prompt builder
+	prompt := buildTryOnPrompt(&task)
+
+	result, err := aitask.Execute(ctx, &aitask.TaskRequest{
+		Type:   consts.AiTaskTypeImageTryOn,
+		TaskNo: task.TaskNo,
+		Prompt: prompt,
+		ExtraParams: map[string]interface{}{
+			"modelImageUrl":    task.ModelImageUrl,
+			"modelImageName":   task.ModelImageName,
+			"garmentImageUrl":  task.GarmentImageUrl,
+			"garmentImageName": task.GarmentImageName,
+		},
+	}, provider.Provider, modelItem)
 	if err != nil {
-		tryAutoDisableTryOnModel(ctx, modelItem, err)
-		return wrapTryOnTaskError(err, task.TaskNo)
+		aitask.TryAutoDisableModel(ctx, modelItem, err)
+		return aitask.WrapTaskError(err, task.TaskNo)
 	}
 
 	_, err = service.TryOn().CallbackTask(ctx, dto.TryOnTaskCallbackInput{
 		TaskId:          message.TaskId,
 		Status:          consts.TryOnTaskStatusSucceeded,
-		ResultImageName: result.ResultImageName,
-		ResultImageUrl:  result.ResultImageUrl,
+		ResultImageName: result.ResultName,
+		ResultImageUrl:  result.ResultURL,
 		ResultSummary:   result.ResultSummary,
 	})
-	return wrapTryOnTaskError(err, task.TaskNo)
-}
-
-func buildResultImageName(fileName string) string {
-	fileName = strings.TrimSpace(fileName)
-	if fileName == "" {
-		return "tryon-result.png"
-	}
-	ext := filepath.Ext(fileName)
-	base := strings.TrimSuffix(fileName, ext)
-	if ext == "" {
-		ext = ".png"
-	}
-	return base + "-result" + ext
+	return aitask.WrapTaskError(err, task.TaskNo)
 }
 
 func logTryOnWorkerFailure(ctx context.Context, taskId int64, err error) {
-	taskNo := getTryOnTaskNo(err)
-	var userErr *tryOnUserFacingError
+	taskNo := aitask.GetTaskNo(err)
+	var userErr *aitask.UserFacingError
 	if gerror.As(err, &userErr) {
 		g.Log().Errorf(ctx, "try-on task failed, taskId=%d, taskNo=%s, code=%s, requestId=%s, userMessage=%s, err=%v", taskId, taskNo, userErr.Code, userErr.RequestID, userErr.UserMessage, userErr.Cause)
 		return

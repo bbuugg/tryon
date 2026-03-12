@@ -2,33 +2,40 @@ package tryon
 
 import (
 	"server/internal/consts"
+	"server/internal/logic/aitask"
 	"server/internal/model/entity"
 	"testing"
 )
 
-func TestResolveTryOnProviderAdapterKey(t *testing.T) {
-	tests := []struct {
-		name     string
-		provider *entity.AiProvider
-		want     string
-	}{
-		{name: "nil provider", provider: nil, want: ""},
-		{name: "empty adapter key", provider: &entity.AiProvider{ProviderKey: consts.TryOnProviderKeyOpenAI}, want: ""},
-		{name: "prefer adapter key", provider: &entity.AiProvider{ProviderKey: "aliyun-bailian", AdapterKey: consts.TryOnProviderKeyOpenAI}, want: consts.TryOnProviderKeyOpenAI},
+func TestHasConnectorOpenAI(t *testing.T) {
+	// Adapter package init() registers all adapters.
+	// This test verifies adapters are registered.
+	if !aitask.HasConnector(consts.TryOnProviderKeyOpenAI) {
+		t.Fatal("expected openai connector to be registered")
 	}
+}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := resolveTryOnProviderAdapterKey(tt.provider); got != tt.want {
-				t.Fatalf("resolveTryOnProviderAdapterKey() = %q, want %q", got, tt.want)
-			}
-		})
+func TestHasConnectorVolcengine(t *testing.T) {
+	if !aitask.HasConnector(consts.TryOnProviderKeyVolcengine) {
+		t.Fatal("expected volcengine connector to be registered")
+	}
+}
+
+func TestHasConnectorGemini(t *testing.T) {
+	if !aitask.HasConnector(consts.TryOnProviderKeyGemini) {
+		t.Fatal("expected gemini connector to be registered")
+	}
+}
+
+func TestHasConnectorAliyunQwen(t *testing.T) {
+	if !aitask.HasConnector(consts.TryOnProviderKeyAliyunQwen) {
+		t.Fatal("expected aliyun qwen connector to be registered")
 	}
 }
 
 func TestResolvedAdapterCanReuseOpenAIAdapter(t *testing.T) {
 	provider := &entity.AiProvider{ProviderKey: "aliyun-bailian", AdapterKey: consts.TryOnProviderKeyOpenAI}
-	adapter := getTryOnProviderAdapter(resolveTryOnProviderAdapterKey(provider))
+	adapter := aitask.GetConnector(provider.AdapterKey)
 	if adapter == nil {
 		t.Fatal("expected openai-compatible provider to resolve openai adapter")
 	}
@@ -36,7 +43,7 @@ func TestResolvedAdapterCanReuseOpenAIAdapter(t *testing.T) {
 
 func TestResolvedAdapterCanUseAliyunQwenAdapter(t *testing.T) {
 	provider := &entity.AiProvider{ProviderKey: "aliyun-bailian", AdapterKey: consts.TryOnProviderKeyAliyunQwen}
-	adapter := getTryOnProviderAdapter(resolveTryOnProviderAdapterKey(provider))
+	adapter := aitask.GetConnector(provider.AdapterKey)
 	if adapter == nil {
 		t.Fatal("expected aliyun-bailian provider to resolve aliyun-qwen adapter")
 	}

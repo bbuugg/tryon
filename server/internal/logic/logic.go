@@ -3,6 +3,8 @@
 package logic
 
 import (
+	_ "server/internal/logic/aitask/adapter"
 	_ "server/internal/logic/tryon"
+	_ "server/internal/logic/video"
 	_ "server/internal/logic/workflow"
 )

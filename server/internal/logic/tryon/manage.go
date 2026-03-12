@@ -2,7 +2,6 @@ package tryon
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"server/internal/dto"
 	"strings"
@@ -15,6 +14,7 @@ import (
 
 	"server/internal/consts"
 	"server/internal/dao"
+	"server/internal/logic/aitask"
 	"server/internal/model/entity"
 	"server/utility/authctx"
 )
@@ -42,7 +42,7 @@ func (s *sTryOn) GetProviderManageList(ctx context.Context, in dto.TryOnProvider
 			Status:       item.Status,
 			Sort:         item.Sort,
 			ConfigJson:   item.ConfigJson,
-			HasAdapter:   getTryOnProviderAdapter(item.AdapterKey) != nil,
+			HasAdapter:   aitask.HasConnector(item.AdapterKey),
 		})
 	}
 
@@ -70,7 +70,7 @@ func (s *sTryOn) SaveProvider(ctx context.Context, in dto.TryOnProviderSaveInput
 	if !isValidEnableStatus(in.Status) {
 		return nil, gerror.New("服务商状态仅支持 0 或 1")
 	}
-	if getTryOnProviderAdapter(in.AdapterKey) == nil {
+	if !aitask.HasConnector(in.AdapterKey) {
 		return nil, gerror.Newf("不支持的试衣适配器: %s", in.AdapterKey)
 	}
 
@@ -882,48 +882,6 @@ func (s *sTryOn) DeleteManageTask(ctx context.Context, in dto.TryOnTaskManageDel
 	return &dto.TryOnTaskManageDeleteOutput{TaskNo: in.TaskNo}, nil
 }
 
-func getProviderRecordByID(ctx context.Context, providerID uint64) (*entity.AiProvider, error) {
-	if providerID == 0 {
-		return nil, nil
-	}
-	providerCols := dao.AiProvider.Columns()
-	var provider entity.AiProvider
-	err := dao.AiProvider.Ctx(ctx).
-		Where(providerCols.Id, providerID).
-		Where(fmt.Sprintf("%s IS NULL", providerCols.DeletedAt)).
-		Limit(1).
-		Scan(&provider)
-	if err != nil {
-		return nil, err
-	}
-	if provider.Id == 0 {
-		return nil, nil
-	}
-	return &provider, nil
-}
-
-func normalizeConfigJSON(value string) (string, error) {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return "", nil
-	}
-	if !json.Valid([]byte(value)) {
-		return "", gerror.New("configJson 必须是合法 JSON")
-	}
-	return value, nil
-}
-
-func nullableJSONString(value string) any {
-	if strings.TrimSpace(value) == "" {
-		return nil
-	}
-	return value
-}
-
-func isValidEnableStatus(value int) bool {
-	return value == 0 || value == 1
-}
-
-func isValidBinaryFlag(value int) bool {
-	return value == 0 || value == 1
-}
+// Helper functions below are defined in provider_registry.go:
+// getProviderRecordByID, normalizeConfigJSON, nullableJSONString,
+// isValidEnableStatus, isValidBinaryFlag

@@ -1,4 +1,4 @@
-package tryon
+package adapter
 
 import (
 	"context"
@@ -10,10 +10,18 @@ import (
 	openai "github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
 
+	"server/internal/consts"
+	"server/internal/logic/aitask"
 	"server/internal/model/entity"
 
 	"github.com/gogf/gf/v2/errors/gerror"
 )
+
+type openAIConnector struct{}
+
+func init() {
+	aitask.RegisterConnector(consts.TryOnProviderKeyOpenAI, &openAIConnector{})
+}
 
 // openAIProviderConfig is parsed from entity.AiProvider.ConfigJson.
 type openAIProviderConfig struct {
@@ -29,12 +37,20 @@ type openAIModelConfig struct {
 	InputFidelity string `json:"inputFidelity"`
 }
 
-func (a *openAITryOnAdapter) Generate(
-	ctx context.Context,
-	task *entity.AiTryOnTask,
-	provider *entity.AiProvider,
-	modelItem *entity.AiModel,
-) (*tryOnGenerateResult, error) {
+func (a *openAIConnector) Generate(ctx context.Context, req *aitask.TaskRequest, provider *entity.AiProvider, modelItem *entity.AiModel) (*aitask.TaskResult, error) {
+	switch req.Type {
+	case consts.AiTaskTypeImageTryOn:
+		return a.generateTryOn(ctx, req, provider, modelItem)
+	default:
+		return nil, gerror.Newf("OpenAI 不支持任务类型: %s", req.Type)
+	}
+}
+
+func (a *openAIConnector) GetStatus(ctx context.Context, taskID string, provider *entity.AiProvider) (*aitask.TaskResult, error) {
+	return nil, gerror.New("OpenAI 不支持异步任务状态查询")
+}
+
+func (a *openAIConnector) generateTryOn(ctx context.Context, req *aitask.TaskRequest, provider *entity.AiProvider, modelItem *entity.AiModel) (*aitask.TaskResult, error) {
 	// 1. Parse provider config (apiKey, baseURL).
 	var pCfg openAIProviderConfig
 	if provider.ConfigJson != "" {
@@ -55,11 +71,16 @@ func (a *openAITryOnAdapter) Generate(
 	}
 
 	// 3. Resolve image URLs to local paths and open files.
-	modelImagePath, err := resolveUploadUrlToLocalPath(ctx, task.ModelImageUrl)
+	modelImageUrl, _ := req.ExtraParams["modelImageUrl"].(string)
+	garmentImageUrl, _ := req.ExtraParams["garmentImageUrl"].(string)
+	modelImageName, _ := req.ExtraParams["modelImageName"].(string)
+	garmentImageName, _ := req.ExtraParams["garmentImageName"].(string)
+
+	modelImagePath, err := aitask.ResolveUploadUrlToLocalPath(ctx, modelImageUrl)
 	if err != nil {
 		return nil, gerror.Wrap(err, "解析模特图路径失败")
 	}
-	garmentImagePath, err := resolveUploadUrlToLocalPath(ctx, task.GarmentImageUrl)
+	garmentImagePath, err := aitask.ResolveUploadUrlToLocalPath(ctx, garmentImageUrl)
 	if err != nil {
 		return nil, gerror.Wrap(err, "解析服饰图路径失败")
 	}
@@ -83,12 +104,10 @@ func (a *openAITryOnAdapter) Generate(
 	}
 	client := openai.NewClient(opts...)
 
-	// 5. Build prompt combining task prompt and metadata.
-	prompt := buildTryOnPrompt(task)
+	// 5. Build prompt.
+	prompt := req.Prompt
 
 	// 6. Build ImageEditParams.
-	// The SDK's ImageEditParamsImageUnion accepts either OfFile (single io.Reader)
-	// or OfFileArray (multiple io.Readers). We pass the model image first, garment second.
 	modelReader := openai.File(modelFile, modelFile.Name(), "image/png")
 	garmentReader := openai.File(garmentFile, garmentFile.Name(), "image/png")
 	params := openai.ImageEditParams{
@@ -118,9 +137,9 @@ func (a *openAITryOnAdapter) Generate(
 		return nil, gerror.New("OpenAI 返回结果为空")
 	}
 
-	// 8. Save result image (prefer b64_json; URL mode is not supported for GPT-image models).
+	// 8. Save result image.
 	b64Data := resp.Data[0].B64JSON
-	resultImageName, resultImageUrl, err := saveGeneratedImage(ctx, b64Data, task.TaskNo)
+	resultImageName, resultImageUrl, err := aitask.SaveGeneratedImage(ctx, b64Data, req.TaskNo)
 	if err != nil {
 		return nil, err
 	}
@@ -130,13 +149,13 @@ func (a *openAITryOnAdapter) Generate(
 		"服务商 %s / 模型 %s 已完成试衣生成（素材：%s + %s）。",
 		provider.ProviderKey,
 		modelItem.ModelKey,
-		task.ModelImageName,
-		task.GarmentImageName,
+		modelImageName,
+		garmentImageName,
 	)
 
-	return &tryOnGenerateResult{
-		ResultImageName: resultImageName,
-		ResultImageUrl:  resultImageUrl,
-		ResultSummary:   resultSummary,
+	return &aitask.TaskResult{
+		ResultName:    resultImageName,
+		ResultURL:     resultImageUrl,
+		ResultSummary: resultSummary,
 	}, nil
 }

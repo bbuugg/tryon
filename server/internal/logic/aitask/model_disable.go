@@ -1,4 +1,4 @@
-package tryon
+package aitask
 
 import (
 	"context"
@@ -15,13 +15,12 @@ import (
 )
 
 var aliyunQwenDisableModelCodes = map[string]struct{}{
-	"400-Arrearage":                    {},
-	"403-AllocationQuota.FreeTierOnly": {},
-	"Arrearage":                        {},
+	"Arrearage":                    {},
+	"AllocationQuota.FreeTierOnly": {},
 }
 
 var aliyunQwenDisableModelCodeAndMessages = map[string]struct{}{
-	aliyunQwenErrorLookupKey("429-Throttling.AllocationQuota", "Free allocated quota exceeded."): {},
+	errorLookupKey("429-Throttling.AllocationQuota", "Free allocated quota exceeded."): {},
 }
 
 var aliyunQwenDisableModelMessages = map[string]struct{}{
@@ -41,22 +40,23 @@ var volcengineDisableModelMessagePrefixesByCode = map[string][]string{
 	},
 }
 
-func tryAutoDisableTryOnModel(ctx context.Context, modelItem *entity.AiModel, err error) {
-	if modelItem == nil || modelItem.Id == 0 || !shouldDisableTryOnModelOnError(err) {
+// TryAutoDisableModel automatically disables a model if the error indicates quota exhaustion.
+func TryAutoDisableModel(ctx context.Context, modelItem *entity.AiModel, err error) {
+	if modelItem == nil || modelItem.Id == 0 || !ShouldDisableModelOnError(err) {
 		return
 	}
 
-	if disableErr := disableTryOnModel(ctx, modelItem.Id); disableErr != nil {
-		g.Log().Errorf(ctx, "failed to auto-disable try-on model, taskNo=%s, providerKey=%s, modelId=%d, modelKey=%s, err=%v", getTryOnTaskNo(err), getTryOnErrorProviderKey(err), modelItem.Id, strings.TrimSpace(modelItem.ModelKey), disableErr)
+	if disableErr := disableModel(ctx, modelItem.Id); disableErr != nil {
+		g.Log().Errorf(ctx, "failed to auto-disable model, taskNo=%s, providerKey=%s, modelId=%d, modelKey=%s, err=%v", GetTaskNo(err), GetErrorProviderKey(err), modelItem.Id, strings.TrimSpace(modelItem.ModelKey), disableErr)
 		return
 	}
 
 	modelItem.Status = 0
 	modelItem.IsDefault = 0
-	g.Log().Warningf(ctx, "auto-disabled try-on model due to quota exhaustion, taskNo=%s, providerKey=%s, modelId=%d, modelKey=%s", getTryOnTaskNo(err), getTryOnErrorProviderKey(err), modelItem.Id, strings.TrimSpace(modelItem.ModelKey))
+	g.Log().Warningf(ctx, "auto-disabled model due to quota exhaustion, taskNo=%s, providerKey=%s, modelId=%d, modelKey=%s", GetTaskNo(err), GetErrorProviderKey(err), modelItem.Id, strings.TrimSpace(modelItem.ModelKey))
 }
 
-func disableTryOnModel(ctx context.Context, modelID uint64) error {
+func disableModel(ctx context.Context, modelID uint64) error {
 	if modelID == 0 {
 		return nil
 	}
@@ -73,8 +73,9 @@ func disableTryOnModel(ctx context.Context, modelID uint64) error {
 	return err
 }
 
-func shouldDisableTryOnModelOnError(err error) bool {
-	var userErr *tryOnUserFacingError
+// ShouldDisableModelOnError checks whether the error warrants automatic model disabling.
+func ShouldDisableModelOnError(err error) bool {
+	var userErr *UserFacingError
 	if !errors.As(err, &userErr) || userErr == nil {
 		return false
 	}
@@ -89,14 +90,14 @@ func shouldDisableTryOnModelOnError(err error) bool {
 	}
 }
 
-func shouldDisableAliyunQwenModelOnError(err *tryOnUserFacingError) bool {
+func shouldDisableAliyunQwenModelOnError(err *UserFacingError) bool {
 	if err == nil {
 		return false
 	}
 
 	code := strings.TrimSpace(err.Code)
 	rawMessage := strings.TrimSpace(err.RawMessage)
-	if _, ok := aliyunQwenDisableModelCodeAndMessages[aliyunQwenErrorLookupKey(code, rawMessage)]; ok {
+	if _, ok := aliyunQwenDisableModelCodeAndMessages[errorLookupKey(code, rawMessage)]; ok {
 		return true
 	}
 	if _, ok := aliyunQwenDisableModelMessages[rawMessage]; ok {
@@ -106,7 +107,7 @@ func shouldDisableAliyunQwenModelOnError(err *tryOnUserFacingError) bool {
 	return ok
 }
 
-func shouldDisableVolcengineModelOnError(err *tryOnUserFacingError) bool {
+func shouldDisableVolcengineModelOnError(err *UserFacingError) bool {
 	if err == nil {
 		return false
 	}
@@ -124,10 +125,6 @@ func shouldDisableVolcengineModelOnError(err *tryOnUserFacingError) bool {
 	return false
 }
 
-func getTryOnErrorProviderKey(err error) string {
-	var userErr *tryOnUserFacingError
-	if errors.As(err, &userErr) && userErr != nil {
-		return strings.TrimSpace(userErr.ProviderKey)
-	}
-	return ""
+func errorLookupKey(code string, message string) string {
+	return strings.TrimSpace(code) + "\n" + strings.TrimSpace(message)
 }

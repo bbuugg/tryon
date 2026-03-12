@@ -1,4 +1,4 @@
-package tryon
+package adapter
 
 import (
 	"context"
@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"server/internal/consts"
+	"server/internal/logic/aitask"
 	"server/internal/model/entity"
 
 	"github.com/gogf/gf/v2/errors/gerror"
@@ -20,7 +22,11 @@ const (
 	aliyunQwenGenerationPath = "/services/aigc/multimodal-generation/generation"
 )
 
-type aliyunQwenTryOnAdapter struct{}
+type aliyunQwenConnector struct{}
+
+func init() {
+	aitask.RegisterConnector(consts.TryOnProviderKeyAliyunQwen, &aliyunQwenConnector{})
+}
 
 type aliyunQwenProviderConfig struct {
 	APIKey  string `json:"apiKey"`
@@ -80,7 +86,20 @@ type aliyunQwenGenerationChoice struct {
 	Message aliyunQwenMessage `json:"message"`
 }
 
-func (a *aliyunQwenTryOnAdapter) Generate(ctx context.Context, task *entity.AiTryOnTask, provider *entity.AiProvider, modelItem *entity.AiModel) (*tryOnGenerateResult, error) {
+func (a *aliyunQwenConnector) Generate(ctx context.Context, req *aitask.TaskRequest, provider *entity.AiProvider, modelItem *entity.AiModel) (*aitask.TaskResult, error) {
+	switch req.Type {
+	case consts.AiTaskTypeImageTryOn:
+		return a.generateTryOn(ctx, req, provider, modelItem)
+	default:
+		return nil, gerror.Newf("阿里千问不支持任务类型: %s", req.Type)
+	}
+}
+
+func (a *aliyunQwenConnector) GetStatus(ctx context.Context, taskID string, provider *entity.AiProvider) (*aitask.TaskResult, error) {
+	return nil, gerror.New("阿里千问不支持异步任务状态查询")
+}
+
+func (a *aliyunQwenConnector) generateTryOn(ctx context.Context, req *aitask.TaskRequest, provider *entity.AiProvider, modelItem *entity.AiModel) (*aitask.TaskResult, error) {
 	var pCfg aliyunQwenProviderConfig
 	if provider.ConfigJson != "" {
 		if err := json.Unmarshal([]byte(provider.ConfigJson), &pCfg); err != nil {
@@ -106,23 +125,33 @@ func (a *aliyunQwenTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 		return nil, err
 	}
 
-	modelImagePath, err := resolveUploadUrlToLocalPath(ctx, task.ModelImageUrl)
+	modelImageUrl, _ := req.ExtraParams["modelImageUrl"].(string)
+	garmentImageUrl, _ := req.ExtraParams["garmentImageUrl"].(string)
+	modelImageName, _ := req.ExtraParams["modelImageName"].(string)
+	garmentImageName, _ := req.ExtraParams["garmentImageName"].(string)
+
+	modelImagePath, err := aitask.ResolveUploadUrlToLocalPath(ctx, modelImageUrl)
 	if err != nil {
 		return nil, gerror.Wrap(err, "解析模特图路径失败")
 	}
-	garmentImagePath, err := resolveUploadUrlToLocalPath(ctx, task.GarmentImageUrl)
+	garmentImagePath, err := aitask.ResolveUploadUrlToLocalPath(ctx, garmentImageUrl)
 	if err != nil {
 		return nil, gerror.Wrap(err, "解析服饰图路径失败")
 	}
 
-	modelImageDataURL, err := encodeLocalImageAsDataURL(modelImagePath)
+	modelImageDataURL, err := aitask.EncodeLocalImageAsDataURL(modelImagePath)
 	if err != nil {
 		return nil, gerror.Wrap(err, "编码模特图失败")
 	}
-	garmentImageDataURL, err := encodeLocalImageAsDataURL(garmentImagePath)
+	garmentImageDataURL, err := aitask.EncodeLocalImageAsDataURL(garmentImagePath)
 	if err != nil {
 		return nil, gerror.Wrap(err, "编码服饰图失败")
 	}
+
+	aliyunPrompt := strings.Join([]string{
+		"Image order: image 1 is the target model photo, image 2 is the garment or accessory reference photo.",
+		req.Prompt,
+	}, "\n")
 
 	requestBody := aliyunQwenGenerationRequest{
 		Model: modelItem.ModelKey,
@@ -132,7 +161,7 @@ func (a *aliyunQwenTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 				Content: []aliyunQwenMessageContent{
 					{Image: modelImageDataURL},
 					{Image: garmentImageDataURL},
-					{Text: buildAliyunQwenTryOnPrompt(task)},
+					{Text: aliyunPrompt},
 				},
 			}},
 		},
@@ -145,22 +174,22 @@ func (a *aliyunQwenTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 	}
 
 	endpoint := buildAliyunQwenGenerationEndpoint(pCfg.BaseURL)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(string(requestBytes)))
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(string(requestBytes)))
 	if err != nil {
 		return nil, gerror.Wrap(err, "创建阿里千问请求失败")
 	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(pCfg.APIKey))
+	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("Authorization", "Bearer "+strings.TrimSpace(pCfg.APIKey))
 
-	resp, err := (&http.Client{Timeout: 5 * time.Minute}).Do(req)
+	resp, err := (&http.Client{Timeout: 5 * time.Minute}).Do(httpReq)
 	if err != nil {
-		aliyunErr := newAliyunQwenTryOnError(
-			task.TaskNo,
+		aliyunErr := NewAliyunQwenError(
+			req.TaskNo,
 			provider.ProviderKey,
 			gerror.Wrap(err, "调用阿里千问图像编辑失败"),
-			extractAliyunQwenErrorInfo(0, nil, nil, err),
+			ExtractAliyunQwenErrorInfo(0, nil, nil, err),
 		)
-		logAliyunQwenGenerateFailure(ctx, task, provider, modelItem, aliyunErr)
+		logAliyunQwenGenerateFailure(ctx, req.TaskNo, provider, modelItem, aliyunErr)
 		return nil, aliyunErr
 	}
 	defer resp.Body.Close()
@@ -173,13 +202,13 @@ func (a *aliyunQwenTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 	var response aliyunQwenGenerationResponse
 	if len(responseBytes) > 0 {
 		if err = json.Unmarshal(responseBytes, &response); err != nil {
-			aliyunErr := newAliyunQwenTryOnError(
-				task.TaskNo,
+			aliyunErr := NewAliyunQwenError(
+				req.TaskNo,
 				provider.ProviderKey,
 				gerror.Wrap(err, "解析阿里千问响应失败"),
-				extractAliyunQwenErrorInfo(resp.StatusCode, nil, responseBytes, err),
+				ExtractAliyunQwenErrorInfo(resp.StatusCode, nil, responseBytes, err),
 			)
-			logAliyunQwenGenerateFailure(ctx, task, provider, modelItem, aliyunErr)
+			logAliyunQwenGenerateFailure(ctx, req.TaskNo, provider, modelItem, aliyunErr)
 			return nil, aliyunErr
 		}
 	}
@@ -191,23 +220,23 @@ func (a *aliyunQwenTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 		} else {
 			callErr = gerror.Newf("阿里千问图像编辑调用失败，状态码: %d", resp.StatusCode)
 		}
-		aliyunErr := newAliyunQwenTryOnError(
-			task.TaskNo,
+		aliyunErr := NewAliyunQwenError(
+			req.TaskNo,
 			provider.ProviderKey,
 			callErr,
-			extractAliyunQwenErrorInfo(resp.StatusCode, &response, responseBytes, callErr),
+			ExtractAliyunQwenErrorInfo(resp.StatusCode, &response, responseBytes, callErr),
 		)
-		logAliyunQwenGenerateFailure(ctx, task, provider, modelItem, aliyunErr)
+		logAliyunQwenGenerateFailure(ctx, req.TaskNo, provider, modelItem, aliyunErr)
 		return nil, aliyunErr
 	}
 	if response.Code != "" {
-		aliyunErr := newAliyunQwenTryOnError(
-			task.TaskNo,
+		aliyunErr := NewAliyunQwenError(
+			req.TaskNo,
 			provider.ProviderKey,
 			gerror.Newf("阿里千问图像编辑返回错误[%s]: %s", response.Code, response.Message),
-			extractAliyunQwenErrorInfo(resp.StatusCode, &response, responseBytes, nil),
+			ExtractAliyunQwenErrorInfo(resp.StatusCode, &response, responseBytes, nil),
 		)
-		logAliyunQwenGenerateFailure(ctx, task, provider, modelItem, aliyunErr)
+		logAliyunQwenGenerateFailure(ctx, req.TaskNo, provider, modelItem, aliyunErr)
 		return nil, aliyunErr
 	}
 
@@ -216,7 +245,7 @@ func (a *aliyunQwenTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 		return nil, err
 	}
 
-	resultImageName, resultImageURL, err := persistAliyunQwenGeneratedImage(ctx, resultImage, task.TaskNo)
+	resultImageName, resultImageURL, err := persistAliyunQwenGeneratedImage(ctx, resultImage, req.TaskNo)
 	if err != nil {
 		return nil, err
 	}
@@ -225,14 +254,14 @@ func (a *aliyunQwenTryOnAdapter) Generate(ctx context.Context, task *entity.AiTr
 		"服务商 %s / 模型 %s 已完成试衣生成（素材：%s + %s）。",
 		provider.ProviderKey,
 		modelItem.ModelKey,
-		task.ModelImageName,
-		task.GarmentImageName,
+		modelImageName,
+		garmentImageName,
 	)
 
-	return &tryOnGenerateResult{
-		ResultImageName: resultImageName,
-		ResultImageUrl:  resultImageURL,
-		ResultSummary:   resultSummary,
+	return &aitask.TaskResult{
+		ResultName:    resultImageName,
+		ResultURL:     resultImageURL,
+		ResultSummary: resultSummary,
 	}, nil
 }
 
@@ -294,13 +323,6 @@ func buildAliyunQwenGenerationEndpoint(baseURL string) string {
 	return baseURL + "/api/v1" + aliyunQwenGenerationPath
 }
 
-func buildAliyunQwenTryOnPrompt(task *entity.AiTryOnTask) string {
-	return strings.Join([]string{
-		"Image order: image 1 is the target model photo, image 2 is the garment or accessory reference photo.",
-		buildTryOnPrompt(task),
-	}, "\n")
-}
-
 func extractAliyunQwenGeneratedImage(resp *aliyunQwenGenerationResponse) (string, error) {
 	if resp == nil || len(resp.Output.Choices) == 0 {
 		return "", gerror.New("阿里千问返回结果为空")
@@ -322,9 +344,9 @@ func persistAliyunQwenGeneratedImage(ctx context.Context, imageValue string, tas
 		if err != nil {
 			return "", "", err
 		}
-		return saveGeneratedImageWithFormat(ctx, b64Data, taskNo, format)
+		return aitask.SaveGeneratedImageWithFormat(ctx, b64Data, taskNo, format)
 	}
-	return saveGeneratedImageFromURL(ctx, imageValue, taskNo, "png")
+	return aitask.SaveGeneratedImageFromURL(ctx, imageValue, taskNo, "png")
 }
 
 func parseAliyunQwenDataURL(value string) (string, string, error) {
@@ -336,20 +358,16 @@ func parseAliyunQwenDataURL(value string) (string, string, error) {
 	if !strings.HasPrefix(header, "data:") || !strings.Contains(header, ";base64") {
 		return "", "", gerror.New("阿里千问返回了不支持的图片数据格式")
 	}
-	format := normalizeImageFormat(strings.TrimPrefix(strings.Split(header, ";")[0], "data:"))
+	format := aitask.NormalizeImageFormat(strings.TrimPrefix(strings.Split(header, ";")[0], "data:"))
 	if format == "" {
 		format = "png"
 	}
 	return format, strings.TrimSpace(parts[1]), nil
 }
 
-func logAliyunQwenGenerateFailure(ctx context.Context, task *entity.AiTryOnTask, provider *entity.AiProvider, modelItem *entity.AiModel, err error) {
-	taskNo := ""
+func logAliyunQwenGenerateFailure(ctx context.Context, taskNo string, provider *entity.AiProvider, modelItem *entity.AiModel, err error) {
 	providerKey := ""
 	modelKey := ""
-	if task != nil {
-		taskNo = strings.TrimSpace(task.TaskNo)
-	}
 	if provider != nil {
 		providerKey = strings.TrimSpace(provider.ProviderKey)
 	}
@@ -357,10 +375,10 @@ func logAliyunQwenGenerateFailure(ctx context.Context, task *entity.AiTryOnTask,
 		modelKey = strings.TrimSpace(modelItem.ModelKey)
 	}
 
-	var userErr *tryOnUserFacingError
+	var userErr *aitask.UserFacingError
 	if gerror.As(err, &userErr) {
-		g.Log().Errorf(ctx, "aliyun qwen try-on generate failed, taskNo=%s, providerKey=%s, modelKey=%s, code=%s, requestId=%s, message=%s, userMessage=%s, err=%v", taskNo, providerKey, modelKey, userErr.Code, userErr.RequestID, userErr.RawMessage, userErr.UserMessage, userErr.Cause)
+		g.Log().Errorf(ctx, "aliyun qwen generate failed, taskNo=%s, providerKey=%s, modelKey=%s, code=%s, requestId=%s, message=%s, userMessage=%s, err=%v", taskNo, providerKey, modelKey, userErr.Code, userErr.RequestID, userErr.RawMessage, userErr.UserMessage, userErr.Cause)
 		return
 	}
-	g.Log().Errorf(ctx, "aliyun qwen try-on generate failed, taskNo=%s, providerKey=%s, modelKey=%s, err=%v", taskNo, providerKey, modelKey, err)
+	g.Log().Errorf(ctx, "aliyun qwen generate failed, taskNo=%s, providerKey=%s, modelKey=%s, err=%v", taskNo, providerKey, modelKey, err)
 }

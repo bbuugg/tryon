@@ -1,23 +1,26 @@
-package tryon
+package adapter
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"mime"
-	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"google.golang.org/genai"
 
+	"server/internal/consts"
+	"server/internal/logic/aitask"
 	"server/internal/model/entity"
 
 	"github.com/gogf/gf/v2/errors/gerror"
 )
 
-type geminiTryOnAdapter struct{}
+type geminiConnector struct{}
+
+func init() {
+	aitask.RegisterConnector(consts.TryOnProviderKeyGemini, &geminiConnector{})
+}
 
 type geminiProviderConfig struct {
 	APIKey  string `json:"apiKey"`
@@ -29,7 +32,20 @@ type geminiModelConfig struct {
 	ImageSize   string `json:"imageSize"`
 }
 
-func (a *geminiTryOnAdapter) Generate(ctx context.Context, task *entity.AiTryOnTask, provider *entity.AiProvider, modelItem *entity.AiModel) (*tryOnGenerateResult, error) {
+func (a *geminiConnector) Generate(ctx context.Context, req *aitask.TaskRequest, provider *entity.AiProvider, modelItem *entity.AiModel) (*aitask.TaskResult, error) {
+	switch req.Type {
+	case consts.AiTaskTypeImageTryOn:
+		return a.generateTryOn(ctx, req, provider, modelItem)
+	default:
+		return nil, gerror.Newf("Gemini 不支持任务类型: %s", req.Type)
+	}
+}
+
+func (a *geminiConnector) GetStatus(ctx context.Context, taskID string, provider *entity.AiProvider) (*aitask.TaskResult, error) {
+	return nil, gerror.New("Gemini 不支持异步任务状态查询")
+}
+
+func (a *geminiConnector) generateTryOn(ctx context.Context, req *aitask.TaskRequest, provider *entity.AiProvider, modelItem *entity.AiModel) (*aitask.TaskResult, error) {
 	var pCfg geminiProviderConfig
 	if provider.ConfigJson != "" {
 		if err := json.Unmarshal([]byte(provider.ConfigJson), &pCfg); err != nil {
@@ -47,11 +63,16 @@ func (a *geminiTryOnAdapter) Generate(ctx context.Context, task *entity.AiTryOnT
 		}
 	}
 
-	modelImagePath, err := resolveUploadUrlToLocalPath(ctx, task.ModelImageUrl)
+	modelImageUrl, _ := req.ExtraParams["modelImageUrl"].(string)
+	garmentImageUrl, _ := req.ExtraParams["garmentImageUrl"].(string)
+	modelImageName, _ := req.ExtraParams["modelImageName"].(string)
+	garmentImageName, _ := req.ExtraParams["garmentImageName"].(string)
+
+	modelImagePath, err := aitask.ResolveUploadUrlToLocalPath(ctx, modelImageUrl)
 	if err != nil {
 		return nil, gerror.Wrap(err, "解析模特图路径失败")
 	}
-	garmentImagePath, err := resolveUploadUrlToLocalPath(ctx, task.GarmentImageUrl)
+	garmentImagePath, err := aitask.ResolveUploadUrlToLocalPath(ctx, garmentImageUrl)
 	if err != nil {
 		return nil, gerror.Wrap(err, "解析服饰图路径失败")
 	}
@@ -94,17 +115,17 @@ func (a *geminiTryOnAdapter) Generate(ctx context.Context, task *entity.AiTryOnT
 		genai.NewContentFromParts([]*genai.Part{
 			{
 				InlineData: &genai.Blob{
-					MIMEType: detectLocalImageMIMEType(modelImagePath, modelImageBytes),
+					MIMEType: aitask.DetectLocalImageMIMEType(modelImagePath, modelImageBytes),
 					Data:     modelImageBytes,
 				},
 			},
 			{
 				InlineData: &genai.Blob{
-					MIMEType: detectLocalImageMIMEType(garmentImagePath, garmentImageBytes),
+					MIMEType: aitask.DetectLocalImageMIMEType(garmentImagePath, garmentImageBytes),
 					Data:     garmentImageBytes,
 				},
 			},
-			genai.NewPartFromText(buildTryOnPrompt(task)),
+			genai.NewPartFromText(req.Prompt),
 		}, genai.RoleUser),
 	}
 
@@ -123,7 +144,7 @@ func (a *geminiTryOnAdapter) Generate(ctx context.Context, task *entity.AiTryOnT
 		return nil, err
 	}
 
-	resultImageName, resultImageURL, err := saveGeneratedImageBytes(ctx, resultBytes, task.TaskNo, normalizeImageFormat(resultMIMEType))
+	resultImageName, resultImageURL, err := aitask.SaveGeneratedImageBytes(ctx, resultBytes, req.TaskNo, aitask.NormalizeImageFormat(resultMIMEType))
 	if err != nil {
 		return nil, err
 	}
@@ -132,14 +153,14 @@ func (a *geminiTryOnAdapter) Generate(ctx context.Context, task *entity.AiTryOnT
 		"服务商 %s / 模型 %s 已完成试衣生成（素材：%s + %s）。",
 		provider.ProviderKey,
 		modelItem.ModelKey,
-		task.ModelImageName,
-		task.GarmentImageName,
+		modelImageName,
+		garmentImageName,
 	)
 
-	return &tryOnGenerateResult{
-		ResultImageName: resultImageName,
-		ResultImageUrl:  resultImageURL,
-		ResultSummary:   resultSummary,
+	return &aitask.TaskResult{
+		ResultName:    resultImageName,
+		ResultURL:     resultImageURL,
+		ResultSummary: resultSummary,
 	}, nil
 }
 
@@ -176,17 +197,6 @@ func normalizeGeminiImageSize(value string) (string, error) {
 	default:
 		return "", gerror.Newf("不支持的 Gemini imageSize: %s", value)
 	}
-}
-
-func detectLocalImageMIMEType(filePath string, imgBytes []byte) string {
-	contentType := mime.TypeByExtension(strings.ToLower(filepath.Ext(filePath)))
-	if contentType == "" {
-		contentType = http.DetectContentType(imgBytes)
-	}
-	if contentType == "" || !strings.HasPrefix(contentType, "image/") {
-		return "image/png"
-	}
-	return contentType
 }
 
 func extractGeminiGeneratedImage(resp *genai.GenerateContentResponse) ([]byte, string, error) {
