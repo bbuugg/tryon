@@ -46,6 +46,16 @@ type ProjectSaveRes struct {
 	*VideoProjectDTO
 }
 
+// ProjectCreate
+type ProjectCreateReq struct {
+	g.Meta `path:"/api/video/project/create" tags:"Video" method:"post" summary:"创建视频项目"`
+	Name   string `json:"name" v:"required#项目名称不能为空" dc:"项目名称"`
+}
+
+type ProjectCreateRes struct {
+	*VideoProjectDTO
+}
+
 // ShotSnapshotCreate
 type ShotSnapshotCreateReq struct {
 	g.Meta      `path:"/api/video/shot/snapshot/create" tags:"Video" method:"post" summary:"创建镜头快照"`

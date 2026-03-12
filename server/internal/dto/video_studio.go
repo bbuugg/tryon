@@ -91,3 +91,9 @@ type VideoAssetSaveInput struct {
 	Prompt      string
 	Tags        []string
 }
+
+type VideoProjectCreateInput struct {
+	UserId      string
+	Name        string
+	AspectRatio string
+}

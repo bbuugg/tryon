@@ -9,8 +9,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { listVideoProjects, deleteVideoProject, listVideoCharacters, listVideoScenes, resolveVideoFileUrl, createVideoProject } from "../api/video"
 import type { VideoProjectDetail, VideoAsset } from "../types"
 
@@ -25,9 +23,7 @@ export function VideoStudioListPage() {
 	const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
 	const [isCreating, setIsCreating] = useState(false)
 	const [newProject, setNewProject] = useState({
-		name: "",
-		description: "",
-		aspectRatio: "16:9" as const
+		name: ""
 	})
 
 	const fetchData = async () => {
@@ -61,12 +57,7 @@ export function VideoStudioListPage() {
 
 		try {
 			setIsCreating(true)
-			const created = await createVideoProject({
-				name: newProject.name,
-				description: newProject.description,
-				aspectRatio: newProject.aspectRatio,
-				shots: [] // Initially empty
-			})
+			const created = await createVideoProject(newProject.name)
 			toast.success("项目创建成功")
 			setIsCreateDialogOpen(false)
 			navigate(`/studio/${created.projectNo}`)
@@ -112,38 +103,14 @@ export function VideoStudioListPage() {
 						</DialogHeader>
 						<div className="grid gap-4 py-4">
 							<div className="grid gap-2">
-								<Label htmlFor="name">项目名称</Label>
+								<Label htmlFor="name" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">项目名称</Label>
 								<Input
 									id="name"
 									placeholder="例如：夏日海滩时尚秀"
 									value={newProject.name}
 									onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
+									className="bg-muted/30 border-none focus-visible:ring-primary/20 h-10"
 								/>
-							</div>
-							<div className="grid gap-2">
-								<Label htmlFor="description">项目描述 (可选)</Label>
-								<Textarea
-									id="description"
-									placeholder="简单描述一下这个视频的内容..."
-									value={newProject.description}
-									onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
-								/>
-							</div>
-							<div className="grid gap-2">
-								<Label htmlFor="ratio">画幅比例</Label>
-								<Select 
-									value={newProject.aspectRatio} 
-									onValueChange={(v: any) => setNewProject({ ...newProject, aspectRatio: v })}
-								>
-									<SelectTrigger id="ratio">
-										<SelectValue placeholder="选择比例" />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value="16:9">16:9 (横屏/电视)</SelectItem>
-										<SelectItem value="9:16">9:16 (竖屏/抖音)</SelectItem>
-										<SelectItem value="1:1">1:1 (正方形/Instagram)</SelectItem>
-									</SelectContent>
-								</Select>
 							</div>
 						</div>
 						<DialogFooter>

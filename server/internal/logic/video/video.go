@@ -263,6 +263,27 @@ func (s *sVideo) ProjectList(ctx context.Context, in dto.VideoProjectListInput) 
 	return out, nil
 }
 
+func (s *sVideo) ProjectCreate(ctx context.Context, in dto.VideoProjectCreateInput) (out *dto.VideoProjectOutput, err error) {
+	projectNo := "PROJ-" + grand.S(8)
+	now := gtime.Now()
+
+	_, err = g.DB().Model("video_project").Ctx(ctx).Insert(g.Map{
+		"project_no":        projectNo,
+		"user_id":           in.UserId,
+		"name":              in.Name,
+		"aspect_ratio":      "16:9", // Default
+		"status":            "draft",
+		"total_duration_ms": 0,
+		"created_at":        now,
+		"updated_at":        now,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return s.ProjectDetail(ctx, projectNo)
+}
+
 func (s *sVideo) ProjectDelete(ctx context.Context, projectNo string) (err error) {
 	return g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		_, err = tx.Model("video_project").Ctx(ctx).Where("project_no", projectNo).Delete()

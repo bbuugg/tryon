@@ -65,13 +65,13 @@ export async function getVideoProjectDetail(projectNo: string) {
   return request<VideoProjectDetail>(`/api/video/project/detail?projectNo=${encodeURIComponent(projectNo)}`)
 }
 
-export async function createVideoProject(payload: Omit<SaveVideoProjectPayload, "projectNo">) {
-  return request<VideoProjectDetail>("/api/video/project/save", {
+export async function createVideoProject(name: string) {
+  return request<VideoProjectDetail>("/api/video/project/create", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ name }),
   })
 }
 
