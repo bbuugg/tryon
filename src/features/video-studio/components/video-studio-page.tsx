@@ -1,4 +1,4 @@
-import { Clapperboard, Save, Sparkles, ChevronRight } from "lucide-react"
+import { Clapperboard, Save, Sparkles, ChevronLeft } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useParams, useNavigate } from "react-router"
 import { toast } from "sonner"
@@ -80,29 +80,30 @@ export function VideoStudioPage() {
     [activeShotId, project.shots],
   )
 
-  useEffect(() => {
-    async function bootstrap() {
-      try {
-        const [characterList, sceneList] = await Promise.all([listVideoCharacters(), listVideoScenes()])
-        setCharacters((current) => mergeAssetCatalog(characterList, current))
-        setScenes((current) => mergeAssetCatalog(sceneList, current))
+  const bootstrap = async () => {
+    try {
+      const [characterList, sceneList] = await Promise.all([listVideoCharacters(), listVideoScenes()])
+      setCharacters((current) => mergeAssetCatalog(characterList, current))
+      setScenes((current) => mergeAssetCatalog(sceneList, current))
 
-        if (projectNo) {
-          const remoteProject = await getVideoProjectDetail(projectNo)
-          setProject(ensureProjectDuration(remoteProject))
-          if (remoteProject.shots?.[0]) {
-            setActiveShotId(remoteProject.shots[0].shotId)
-          }
+      if (projectNo && projectNo !== "new") {
+        const remoteProject = await getVideoProjectDetail(projectNo)
+        setProject(ensureProjectDuration(remoteProject))
+        if (remoteProject.shots?.[0]) {
+          setActiveShotId(remoteProject.shots[0].shotId)
         }
-      } catch {
-        if (!hasShownFallbackRef.current) {
-          toast.info("已加载本地演示素材，可继续完成视频工作台骨架配置")
-          hasShownFallbackRef.current = true
-        }
-      } finally {
-        setIsBootstrapping(false)
       }
+    } catch {
+      if (!hasShownFallbackRef.current) {
+        toast.info("已加载本地演示素材，可继续完成视频工作台骨架配置")
+        hasShownFallbackRef.current = true
+      }
+    } finally {
+      setIsBootstrapping(false)
     }
+  }
+
+  useEffect(() => {
     void bootstrap()
   }, [projectNo])
 
@@ -191,7 +192,7 @@ export function VideoStudioPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-2 px-1">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" onClick={() => navigate("/studio")} className="rounded-full hover:bg-muted transition-colors">
-              <ChevronRight className="size-5 rotate-180" />
+              <ChevronLeft className="size-5" />
             </Button>
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-primary/10 text-primary">
@@ -241,6 +242,7 @@ export function VideoStudioPage() {
             activeCharacterNo={activeShot?.characterNo}
             activeSceneNo={activeShot?.sceneNo}
             onAssetSelect={applyAssetToActiveShot}
+            onAssetUpdate={bootstrap}
             isBootstrapping={isBootstrapping}
           />
         </div>

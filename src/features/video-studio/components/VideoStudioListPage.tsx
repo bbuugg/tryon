@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
-import { Plus, Trash2, Edit3, Clapperboard, Users, Image as ImageIcon, ChevronRight } from "lucide-react"
+import { Plus, Trash2, Clapperboard, Users, Image as ImageIcon, ChevronRight, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { listVideoProjects, deleteVideoProject, listVideoCharacters, listVideoScenes, resolveVideoFileUrl } from "../api/video"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { listVideoProjects, deleteVideoProject, listVideoCharacters, listVideoScenes, resolveVideoFileUrl, saveVideoProject } from "../api/video"
 import type { VideoProjectDetail, VideoAsset } from "../types"
 
 export function VideoStudioListPage() {
@@ -15,6 +20,15 @@ export function VideoStudioListPage() {
 	const [characters, setCharacters] = useState<VideoAsset[]>([])
 	const [scenes, setScenes] = useState<VideoAsset[]>([])
 	const [isLoading, setIsLoading] = useState(true)
+	
+	// New project form state
+	const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
+	const [isCreating, setIsCreating] = useState(false)
+	const [newProject, setNewProject] = useState({
+		name: "",
+		description: "",
+		aspectRatio: "16:9" as const
+	})
 
 	const fetchData = async () => {
 		try {
@@ -39,6 +53,31 @@ export function VideoStudioListPage() {
 		fetchData()
 	}, [])
 
+	const handleCreateProject = async () => {
+		if (!newProject.name.trim()) {
+			toast.error("请输入项目名称")
+			return
+		}
+
+		try {
+			setIsCreating(true)
+			const created = await saveVideoProject({
+				name: newProject.name,
+				description: newProject.description,
+				aspectRatio: newProject.aspectRatio,
+				shots: [] // Initially empty
+			})
+			toast.success("项目创建成功")
+			setIsCreateDialogOpen(false)
+			navigate(`/studio/${created.projectNo}`)
+		} catch (error) {
+			console.error("Failed to create project", error)
+			toast.error("创建项目失败")
+		} finally {
+			setIsCreating(false)
+		}
+	}
+
 	const handleDeleteProject = async (projectNo: string) => {
 		if (!confirm("确定要删除这个项目吗？所有镜头数据都将被清除。")) return
 		try {
@@ -57,10 +96,65 @@ export function VideoStudioListPage() {
 					<h1 className="text-3xl font-bold tracking-tight">视频大师工作台</h1>
 					<p className="text-muted-foreground mt-1">管理您的 AI 视频项目与创意素材。</p>
 				</div>
-				<Button onClick={() => navigate("/studio/new")} className="gap-2 shadow-lg shadow-primary/20">
-					<Plus className="size-4" />
-					创建新项目
-				</Button>
+				<Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+					<DialogTrigger asChild>
+						<Button className="gap-2 shadow-lg shadow-primary/20">
+							<Plus className="size-4" />
+							创建新项目
+						</Button>
+					</DialogTrigger>
+					<DialogContent className="sm:max-w-[425px]">
+						<DialogHeader>
+							<DialogTitle>创建 AI 视频项目</DialogTitle>
+							<DialogDescription>
+								为您的新创意设定一个起点。
+							</DialogDescription>
+						</DialogHeader>
+						<div className="grid gap-4 py-4">
+							<div className="grid gap-2">
+								<Label htmlFor="name">项目名称</Label>
+								<Input
+									id="name"
+									placeholder="例如：夏日海滩时尚秀"
+									value={newProject.name}
+									onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
+								/>
+							</div>
+							<div className="grid gap-2">
+								<Label htmlFor="description">项目描述 (可选)</Label>
+								<Textarea
+									id="description"
+									placeholder="简单描述一下这个视频的内容..."
+									value={newProject.description}
+									onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
+								/>
+							</div>
+							<div className="grid gap-2">
+								<Label htmlFor="ratio">画幅比例</Label>
+								<Select 
+									value={newProject.aspectRatio} 
+									onValueChange={(v: any) => setNewProject({ ...newProject, aspectRatio: v })}
+								>
+									<SelectTrigger id="ratio">
+										<SelectValue placeholder="选择比例" />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value="16:9">16:9 (横屏/电视)</SelectItem>
+										<SelectItem value="9:16">9:16 (竖屏/抖音)</SelectItem>
+										<SelectItem value="1:1">1:1 (正方形/Instagram)</SelectItem>
+									</SelectContent>
+								</Select>
+							</div>
+						</div>
+						<DialogFooter>
+							<Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} disabled={isCreating}>取消</Button>
+							<Button onClick={handleCreateProject} disabled={isCreating} className="gap-2">
+								{isCreating && <Loader2 className="size-4 animate-spin" />}
+								创建并进入工作台
+							</Button>
+						</DialogFooter>
+					</DialogContent>
+				</Dialog>
 			</div>
 
 			<Tabs defaultValue="projects" className="space-y-6">
@@ -83,7 +177,7 @@ export function VideoStudioListPage() {
 							</div>
 							<h3 className="text-lg font-medium text-foreground">暂无视频项目</h3>
 							<p className="text-sm text-muted-foreground mt-1">开启您的第一个 AI 视频创作之旅吧。</p>
-							<Button variant="outline" className="mt-6" onClick={() => navigate("/studio/new")}>
+							<Button variant="outline" className="mt-6" onClick={() => setIsCreateDialogOpen(true)}>
 								立即创建
 							</Button>
 						</div>
@@ -145,11 +239,8 @@ export function VideoStudioListPage() {
 							<div className="flex items-center justify-between pb-2 border-b border-border/40">
 								<h2 className="text-xl font-bold flex items-center gap-2">
 									<Users className="size-5 text-primary" />
-									角色管理
+									角色库
 								</h2>
-								<Button size="sm" variant="ghost" className="h-8 text-xs gap-1 text-primary">
-									<Plus className="size-3" /> 新增角色
-								</Button>
 							</div>
 							<div className="grid gap-4 sm:grid-cols-2">
 								{characters.map(char => (
@@ -165,10 +256,6 @@ export function VideoStudioListPage() {
 											<CardTitle className="text-sm font-bold">{char.name}</CardTitle>
 											<CardDescription className="text-[10px] line-clamp-1">{char.prompt}</CardDescription>
 										</CardHeader>
-										<CardFooter className="p-2 pt-0 flex justify-end gap-1">
-											<Button size="icon" variant="ghost" className="size-7"><Edit3 className="size-3" /></Button>
-											<Button size="icon" variant="ghost" className="size-7"><Trash2 className="size-3 text-destructive" /></Button>
-										</CardFooter>
 									</Card>
 								))}
 							</div>
@@ -179,11 +266,8 @@ export function VideoStudioListPage() {
 							<div className="flex items-center justify-between pb-2 border-b border-border/40">
 								<h2 className="text-xl font-bold flex items-center gap-2">
 									<ImageIcon className="size-5 text-primary" />
-									场景管理
+									场景库
 								</h2>
-								<Button size="sm" variant="ghost" className="h-8 text-xs gap-1 text-primary">
-									<Plus className="size-3" /> 新增场景
-								</Button>
 							</div>
 							<div className="grid gap-4 sm:grid-cols-2">
 								{scenes.map(scene => (
@@ -199,10 +283,6 @@ export function VideoStudioListPage() {
 											<CardTitle className="text-sm font-bold">{scene.name}</CardTitle>
 											<CardDescription className="text-[10px] line-clamp-1">{scene.prompt}</CardDescription>
 										</CardHeader>
-										<CardFooter className="p-2 pt-0 flex justify-end gap-1">
-											<Button size="icon" variant="ghost" className="size-7"><Edit3 className="size-3" /></Button>
-											<Button size="icon" variant="ghost" className="size-7"><Trash2 className="size-3 text-destructive" /></Button>
-										</CardFooter>
 									</Card>
 								))}
 							</div>
