@@ -2,8 +2,11 @@ package video
 
 import (
 	"context"
+	"server/internal/consts"
 	"server/internal/dao"
 	"server/internal/dto"
+	"server/internal/logic/aitask"
+	"server/internal/model/entity"
 	"server/internal/service"
 	"strings"
 	"time"
@@ -205,7 +208,16 @@ func (s *sVideo) ShotSnapshotCreate(ctx context.Context, in dto.VideoSnapshotCre
 	}
 
 	// 3. Trigger generation
-	result, err := provider.Adapter.Generate(ctx, in, provider.Provider, modelItem)
+	result, err := aitask.Execute(ctx, &aitask.TaskRequest{
+		Type:   consts.AiTaskTypeVideoSnapshot,
+		TaskNo: in.ShotId,
+		Prompt: in.Prompt,
+		ExtraParams: map[string]interface{}{
+			"lens":           in.Lens,
+			"cameraMovement": in.CameraMovement,
+		},
+	}, provider.Provider, modelItem)
+
 	if err != nil {
 		// Update status to failed
 		_, _ = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, in.ShotId).Data(g.Map{
@@ -226,7 +238,7 @@ func (s *sVideo) ShotSnapshotCreate(ctx context.Context, in dto.VideoSnapshotCre
 
 	// 5. Start background polling
 	// Use context.Background() for the goroutine to ensure it continues after the request returns
-	go s.pollVideoTaskStatus(context.Background(), in.ShotId, result.TaskID, provider)
+	go s.pollVideoTaskStatus(context.Background(), in.ShotId, result.TaskID, provider.Provider)
 
 	return &dto.VideoSnapshotCreateOutput{
 		ShotId:         in.ShotId,
@@ -234,14 +246,14 @@ func (s *sVideo) ShotSnapshotCreate(ctx context.Context, in dto.VideoSnapshotCre
 	}, nil
 }
 
-func (s *sVideo) pollVideoTaskStatus(ctx context.Context, shotNo string, taskId string, provider *videoProviderRuntime) {
+func (s *sVideo) pollVideoTaskStatus(ctx context.Context, shotNo string, taskId string, provider *entity.AiProvider) {
 	maxRetries := 60 // 5 minutes at 5s interval
 	interval := 5 * time.Second
 
 	for i := 0; i < maxRetries; i++ {
 		time.Sleep(interval)
 
-		result, err := provider.Adapter.GetTaskStatus(ctx, taskId, provider.Provider)
+		result, err := aitask.FetchStatus(ctx, taskId, provider)
 		if err != nil {
 			g.Log().Errorf(ctx, "polling video task %s failed: %v", taskId, err)
 			_, _ = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, shotNo).Data(g.Map{
@@ -251,21 +263,21 @@ func (s *sVideo) pollVideoTaskStatus(ctx context.Context, shotNo string, taskId 
 			return
 		}
 
-		if result.VideoUrl != "" {
+		if result.Finished {
+			if result.Error != nil {
+				g.Log().Errorf(ctx, "video task %s finished with error: %v", taskId, result.Error)
+				_, _ = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, shotNo).Data(g.Map{
+					dao.VideoShot.Columns().SnapshotStatus: "failed",
+					dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
+				}).Update()
+				return
+			}
+			
 			// Success
 			_, _ = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, shotNo).Data(g.Map{
 				dao.VideoShot.Columns().SnapshotStatus:   "succeeded",
-				dao.VideoShot.Columns().SnapshotImageUrl: result.VideoUrl, // Using video url as snapshot for now
+				dao.VideoShot.Columns().SnapshotImageUrl: result.ResultURL,
 				dao.VideoShot.Columns().UpdatedAt:        gtime.Now(),
-			}).Update()
-			return
-		}
-
-		// Check if failed in GetTaskStatus (handled by error but check result summary if needed)
-		if strings.Contains(result.ResultSummary, "失败") || strings.Contains(result.ResultSummary, "failed") {
-			_, _ = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, shotNo).Data(g.Map{
-				dao.VideoShot.Columns().SnapshotStatus: "failed",
-				dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
 			}).Update()
 			return
 		}
