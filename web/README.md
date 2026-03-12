@@ -342,7 +342,7 @@ pnpm install
 pnpm dev
 ```
 
-默认前端开发地址：`http://localhost:5173`
+默认前端开发地址：`http://localhost:3000`
 
 > 如果是首次拉项目，需要先安装前端依赖；本仓库当前使用 `pnpm`。
 

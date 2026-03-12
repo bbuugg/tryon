@@ -20,7 +20,7 @@ database:
     debug: true
 
 app:
-  url: "http://localhost:5173"
+  url: "http://localhost:3000"
   uploadDir: "resource/public/uploads"
   uploadUrlPrefix: "/uploads"
 
@@ -32,6 +32,6 @@ rabbitmq:
 
 passport:
   baseURL: "https://www.codeemo.cn"
-  clientId: "9aef0e68-6fdf-430f-811a-21da4195588d"
-  clientSecret: "Z6aX7mepjJQSe6kIMa6dho65CDf81SIciP3ak3Yo"
-  redirectURL: "http://localhost:5173/login/callback"
+  clientId: "a13eb041-83b2-43b4-bea2-04d60c824bf9"
+  clientSecret: "xAYcimswnmXSg280kIpQAudngluOJdahNPCHFwXH"
+  redirectURL: "http://localhost:3000/login/callback"

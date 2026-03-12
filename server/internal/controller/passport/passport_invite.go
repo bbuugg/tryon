@@ -13,7 +13,7 @@ import (
 	"server/internal/dao"
 )
 
-const defaultAppURL = "http://localhost:5173"
+const defaultAppURL = "http://localhost:3000"
 
 type inviteUserRow struct {
 	Uuid       string `json:"uuid"`
