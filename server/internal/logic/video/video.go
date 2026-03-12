@@ -27,9 +27,6 @@ func New() *sVideo {
 
 func (s *sVideo) CharacterList(ctx context.Context, in dto.VideoAssetInput) (out []*dto.VideoAssetOutput, err error) {
 	m := dao.VideoCharacter.Ctx(ctx)
-	if in.UserId != "" {
-		m = m.Where(dao.VideoCharacter.Columns().UserId, in.UserId)
-	}
 	if in.ProjectNo != "" {
 		m = m.Where("project_no", in.ProjectNo)
 	}
@@ -55,9 +52,6 @@ func (s *sVideo) CharacterList(ctx context.Context, in dto.VideoAssetInput) (out
 
 func (s *sVideo) SceneList(ctx context.Context, in dto.VideoAssetInput) (out []*dto.VideoAssetOutput, err error) {
 	m := dao.VideoScene.Ctx(ctx)
-	if in.UserId != "" {
-		m = m.Where(dao.VideoScene.Columns().UserId, in.UserId)
-	}
 	if in.ProjectNo != "" {
 		m = m.Where("project_no", in.ProjectNo)
 	}
@@ -291,7 +285,6 @@ func (s *sVideo) AssetSave(ctx context.Context, in dto.VideoAssetSaveInput) (out
 
 	data := g.Map{
 		pkField:                             in.AssetNo,
-		dao.VideoCharacter.Columns().UserId: in.UserId,
 		"project_no":                        in.ProjectNo,
 		dao.VideoCharacter.Columns().Name:   in.Name,
 		dao.VideoCharacter.Columns().Description: in.Description,
@@ -304,7 +297,6 @@ func (s *sVideo) AssetSave(ctx context.Context, in dto.VideoAssetSaveInput) (out
 	if in.Type == "scene" {
 		data = g.Map{
 			dao.VideoScene.Columns().SceneNo:         in.AssetNo,
-			dao.VideoScene.Columns().UserId:          in.UserId,
 			"project_no":                            in.ProjectNo,
 			dao.VideoScene.Columns().Name:            in.Name,
 			dao.VideoScene.Columns().Description:     in.Description,

@@ -5,13 +5,10 @@ import (
 	v1 "server/api/video/v1"
 	"server/internal/dto"
 	"server/internal/service"
-	"server/utility/authctx"
 )
 
 func (c *ControllerV1) CharacterList(ctx context.Context, req *v1.CharacterListReq) (res *v1.CharacterListRes, err error) {
-	userUuid := authctx.GetUserUuid(ctx)
 	out, err := service.Video().CharacterList(ctx, dto.VideoAssetInput{
-		UserId:    userUuid,
 		ProjectNo: req.ProjectNo,
 	})
 	if err != nil {

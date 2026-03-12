@@ -14,7 +14,6 @@ type VideoScene struct {
 	g.Meta        `orm:"table:video_scene, do:true"`
 	Id            any         // 主键ID
 	SceneNo       any         // 场景编号
-	UserId        any         // 用户 UUID
 	ProjectNo     any         // 所属项目编号
 	Name          any         // 场景名称
 	Description   any         // 场景详细描述

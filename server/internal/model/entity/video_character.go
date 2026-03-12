@@ -12,7 +12,6 @@ import (
 type VideoCharacter struct {
 	Id            uint64      `json:"id"            orm:"id"              description:"主键ID"`    // 主键ID
 	CharacterNo   string      `json:"characterNo"   orm:"character_no"    description:"角色编号"`    // 角色编号
-	UserId        string      `json:"userId"        orm:"user_id"         description:"用户 UUID"` // 用户 UUID
 	ProjectNo     string      `json:"projectNo"     orm:"project_no"      description:"所属项目编号"`  // 所属项目编号
 	Name          string      `json:"name"          orm:"name"            description:"角色名称"`    // 角色名称
 	Description   string      `json:"description"   orm:"description"     description:"角色详细描述"`  // 角色详细描述

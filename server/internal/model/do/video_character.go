@@ -14,7 +14,6 @@ type VideoCharacter struct {
 	g.Meta        `orm:"table:video_character, do:true"`
 	Id            any         // 主键ID
 	CharacterNo   any         // 角色编号
-	UserId        any         // 用户 UUID
 	ProjectNo     any         // 所属项目编号
 	Name          any         // 角色名称
 	Description   any         // 角色详细描述

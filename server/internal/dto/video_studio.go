@@ -3,7 +3,6 @@ package dto
 type VideoAssetInput struct {
 	AssetNo   string
 	ProjectNo string
-	UserId    string
 }
 
 type VideoAssetOutput struct {
@@ -84,7 +83,6 @@ type VideoProjectListInput struct {
 }
 
 type VideoAssetSaveInput struct {
-	UserId      string
 	ProjectNo   string
 	AssetNo     string
 	Type        string // character or scene

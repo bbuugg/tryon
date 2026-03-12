@@ -5,13 +5,10 @@ import (
 	"server/api/video/v1"
 	"server/internal/dto"
 	"server/internal/service"
-	"server/utility/authctx"
 )
 
 func (c *ControllerV1) CharacterSave(ctx context.Context, req *v1.CharacterSaveReq) (res *v1.CharacterSaveRes, err error) {
-	userUuid := authctx.GetUserUuid(ctx)
 	out, err := service.Video().AssetSave(ctx, dto.VideoAssetSaveInput{
-		UserId:      userUuid,
 		ProjectNo:   req.ProjectNo,
 		AssetNo:     req.CharacterNo,
 		Type:        "character",

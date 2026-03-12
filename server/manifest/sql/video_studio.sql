@@ -4,7 +4,6 @@
 CREATE TABLE IF NOT EXISTS `video_character` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `character_no` VARCHAR(32) NOT NULL COMMENT '角色编号',
-  `user_id` varchar(36) NOT NULL DEFAULT '' COMMENT '用户 UUID',
   `project_no` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '所属项目编号',
   `name` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '角色名称',
   `description` TEXT COMMENT '角色详细描述',
@@ -16,7 +15,7 @@ CREATE TABLE IF NOT EXISTS `video_character` (
   `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_character_no` (`character_no`),
-  KEY `idx_user_id` (`user_id`),
+  KEY `idx_project_no` (`project_no`),
   KEY `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='视频角色表';
 
@@ -24,7 +23,6 @@ CREATE TABLE IF NOT EXISTS `video_character` (
 CREATE TABLE IF NOT EXISTS `video_scene` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `scene_no` VARCHAR(32) NOT NULL COMMENT '场景编号',
-  `user_id` varchar(36) NOT NULL DEFAULT '' COMMENT '用户 UUID',
   `project_no` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '所属项目编号',
   `name` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '场景名称',
   `description` TEXT COMMENT '场景详细描述',
@@ -36,7 +34,7 @@ CREATE TABLE IF NOT EXISTS `video_scene` (
   `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_scene_no` (`scene_no`),
-  KEY `idx_user_id` (`user_id`),
+  KEY `idx_project_no` (`project_no`),
   KEY `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='视频场景表';
 
