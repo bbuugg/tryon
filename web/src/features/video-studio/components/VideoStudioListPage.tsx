@@ -86,7 +86,7 @@ export function VideoStudioListPage() {
 				</div>
 				<Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
 					<DialogTrigger asChild>
-						<Button className="gap-2 shadow-sm">
+						<Button >
 							<Plus className="size-4" />
 							创建新项目
 						</Button>
@@ -128,7 +128,7 @@ export function VideoStudioListPage() {
 						</div>
 						<DialogFooter>
 							<Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} disabled={isCreating}>取消</Button>
-							<Button onClick={handleCreateProject} disabled={isCreating} className="gap-2 shadow-sm">
+							<Button onClick={handleCreateProject} disabled={isCreating}>
 								{isCreating && <Loader2 className="size-4 animate-spin" />}
 								创建并进入工作台
 							</Button>
@@ -145,7 +145,7 @@ export function VideoStudioListPage() {
 						</div>
 						<h3 className="text-lg font-medium text-foreground">暂无视频项目</h3>
 						<p className="text-sm text-muted-foreground mt-1">开启您的第一个 AI 视频创作之旅吧。</p>
-						<Button variant="outline" className="mt-6 rounded-2xl px-8 h-10 font-bold" onClick={() => setIsCreateDialogOpen(true)}>
+						<Button variant="outline" onClick={() => setIsCreateDialogOpen(true)}>
 							立即创建
 						</Button>
 					</div>
@@ -178,7 +178,7 @@ export function VideoStudioListPage() {
 									<CardDescription className="line-clamp-1">{proj.description || "暂无描述"}</CardDescription>
 								</CardHeader>
 								<CardFooter className="pt-2 flex gap-2">
-									<Button size="sm" className="flex-1 gap-2" onClick={() => navigate(`/studio/${proj.projectNo}`)}>
+									<Button className="flex-1" onClick={() => navigate(`/studio/${proj.projectNo}`)}>
 										进入工作台
 										<ChevronRight className="size-3" />
 									</Button>

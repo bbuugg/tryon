@@ -374,7 +374,7 @@ export function VideoStudioPage() {
             <Button variant="ghost" size="icon" onClick={() => navigate("/studio")} className="rounded-full hover:bg-muted transition-colors">
               <ChevronLeft className="size-5" />
             </Button>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="p-2 rounded-lg bg-primary/10 text-primary">
                 <Clapperboard className="size-5" />
               </div>
@@ -388,31 +388,15 @@ export function VideoStudioPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Button 
-							size="sm" 
-							variant="outline" 
-							className="h-9 gap-2 bg-background/50 hover:bg-muted"
-							onClick={handleGenerateSnapshot} 
-							disabled={!activeShot || !!generatingShotId}
-						>
-              <Sparkles className={cn("size-4 text-amber-500", generatingShotId && "animate-spin")} />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" onClick={handleGenerateSnapshot} disabled={!activeShot || !!generatingShotId}>
+              <Sparkles className={cn("size-4", generatingShotId && "animate-spin")} />
               {generatingShotId ? "生成中..." : "生成镜号快照"}
             </Button>
-            <Button 
-							size="sm" 
-							variant="outline" 
-							className="h-9 gap-2 bg-background/50 hover:bg-muted"
-							onClick={() => setIsAssetDialogOpen(true)} 
-						>
+            <Button type="button" variant="outline" onClick={() => setIsAssetDialogOpen(true)}>
               创意素材
             </Button>
-            <Button 
-							size="sm" 
-							className="h-9 gap-2 shadow-lg shadow-primary/20 transition-all active:scale-95"
-							onClick={handleSaveProject} 
-							disabled={isSaving}
-						>
+            <Button type="button" onClick={handleSaveProject} disabled={isSaving}>
               <Save className="size-4" />
               {isSaving ? "正在保存..." : "发布并保存项目"}
             </Button>
@@ -432,8 +416,8 @@ export function VideoStudioPage() {
             scenes={scenes}
           />
           
-          <div className="mt-auto">
-            <Timeline 
+          <div>
+            <Timeline
               shots={project.shots}
               activeShotId={activeShotId}
               totalDurationMs={project.totalDurationMs}

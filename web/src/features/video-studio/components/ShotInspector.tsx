@@ -132,7 +132,7 @@ export function ShotInspector({
 						<div className="space-y-1.5">
 							<label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">关联角色</label>
 							<div className="flex flex-wrap items-center gap-2">
-								<Button variant="outline" size="sm" className="h-8 text-xs" onClick={openCharacterDialog}>
+								<Button type="button" variant="outline" onClick={openCharacterDialog}>
 									选择角色
 								</Button>
 							</div>
@@ -159,7 +159,7 @@ export function ShotInspector({
 						<div className="space-y-1.5">
 							<label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">关联场景</label>
 							<div className="flex flex-wrap items-center gap-2">
-								<Button variant="outline" size="sm" className="h-8 text-xs" onClick={openSceneDialog}>
+								<Button type="button" variant="outline" onClick={openSceneDialog}>
 									选择场景
 								</Button>
 							</div>

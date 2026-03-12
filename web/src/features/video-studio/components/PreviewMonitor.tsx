@@ -82,16 +82,16 @@ export function PreviewMonitor({
 					</div>
 				</div>
 
-				<div className="mt-8 space-y-3">
-					<div className="flex items-center justify-between px-1">
-						<span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">播放进度</span>
-						<div className="font-mono text-[10px] font-bold text-primary bg-primary/5 px-2 py-0.5 rounded border border-primary/10">
+				<div className="mt-3 space-y-1.5">
+					<div className="flex items-center justify-between px-0.5">
+						<span className="text-[10px] text-muted-foreground/60 uppercase tracking-widest">进度</span>
+						<div className="font-mono text-[10px] text-primary/70">
 							{activeShot ? formatMs(activeShot.frameMs) : "00:00.0"}
 						</div>
 					</div>
-					<div className="h-1.5 w-full bg-muted/30 rounded-full overflow-hidden p-0.5 border border-border/5">
+					<div className="h-1 w-full bg-muted/30 rounded-full overflow-hidden">
 						<div
-							className="h-full bg-gradient-to-r from-primary to-primary/60 rounded-full shadow-[0_0_10px_rgba(var(--primary),0.3)] transition-all duration-500 ease-out"
+							className="h-full bg-primary/60 rounded-full transition-all duration-500 ease-out"
 							style={{ width: `${activeShot ? (activeShot.frameMs / project.totalDurationMs) * 100 : 0}%` }}
 						/>
 					</div>

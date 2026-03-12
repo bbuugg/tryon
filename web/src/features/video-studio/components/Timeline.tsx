@@ -52,6 +52,22 @@ export function Timeline({
 		return [...shots].sort((a, b) => a.frameMs - b.frameMs)
 	}, [shots])
 
+	// Scroll active shot into view when activeShotId changes
+	useEffect(() => {
+		const container = containerRef.current
+		if (!container) return
+		const activeShot = shots.find(s => s.shotId === activeShotId)
+		if (!activeShot) return
+		const shotLeft = trackPadding + activeShot.frameMs * pxPerMs
+		const shotRight = shotLeft + activeShot.durationMs * pxPerMs
+		const { scrollLeft, clientWidth } = container
+		if (shotLeft < scrollLeft) {
+			container.scrollTo({ left: shotLeft - trackPadding, behavior: "smooth" })
+		} else if (shotRight > scrollLeft + clientWidth) {
+			container.scrollTo({ left: shotRight - clientWidth + trackPadding, behavior: "smooth" })
+		}
+	}, [activeShotId])
+
 	function formatMs(value: number) {
 		const totalSeconds = Math.floor(value / 1000)
 		const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0")
@@ -133,57 +149,61 @@ export function Timeline({
 	}
 
 	return (
-		<div className="flex flex-col gap-3">
-			<div className="flex items-center justify-between px-3">
-				<div className="flex items-center gap-6">
-					<div className="flex items-center gap-3 text-primary font-mono text-xl font-bold bg-primary/5 px-3 py-1 rounded-lg border border-primary/10 shadow-inner">
-						<Clock className="size-5" />
+		<div className="flex flex-col gap-2">
+			{/* Toolbar */}
+			<div className="flex items-center justify-between px-1">
+				<div className="flex items-center gap-3">
+					{/* Timecode */}
+					<div className="flex items-center gap-1.5 text-primary font-mono text-sm font-bold bg-primary/5 px-2.5 py-1 rounded-md border border-primary/10">
+						<Clock className="size-3.5" />
 						{formatMs(currentTimeMs)}
 					</div>
-					<div className="flex items-center gap-2 p-1 bg-muted/30 rounded-lg border border-border/10">
-						<button 
+					{/* Zoom */}
+					<div className="flex items-center gap-1 p-0.5 bg-muted/40 rounded-md border border-border/20">
+						<button
 							onClick={() => setZoom(z => Math.max(0.2, z - 0.2))}
-							className="size-7 rounded-md bg-background shadow-sm hover:bg-muted font-bold transition-all active:scale-95"
-						>-</button>
-						<span className="text-[10px] uppercase font-bold text-muted-foreground px-2 tracking-widest">Zoom {zoom.toFixed(1)}x</span>
-						<button 
+							className="size-6 rounded bg-background shadow-sm hover:bg-muted font-bold text-sm transition-all active:scale-95"
+						>−</button>
+						<span className="text-[10px] font-bold text-muted-foreground px-1.5 tabular-nums">{zoom.toFixed(1)}x</span>
+						<button
 							onClick={() => setZoom(z => Math.min(5, z + 0.2))}
-							className="size-7 rounded-md bg-background shadow-sm hover:bg-muted font-bold transition-all active:scale-95"
+							className="size-6 rounded bg-background shadow-sm hover:bg-muted font-bold text-sm transition-all active:scale-95"
 						>+</button>
 					</div>
-					<div className="flex items-center gap-2">
+					{/* Layout tools */}
+					<div className="h-4 w-px bg-border/40" />
+					<div className="flex items-center gap-1.5">
 						<Button
-							variant="outline"
+							variant="ghost"
 							size="sm"
 							onClick={applySequentialLayout}
-							className="h-8 text-[10px]"
+							className="h-7 px-2 text-[10px] text-muted-foreground hover:text-foreground"
 						>
-							自动顺序排列
+							顺序排列
 						</Button>
 						<Button
-							variant="outline"
+							variant="ghost"
 							size="sm"
 							onClick={applyEvenDuration}
-							className="h-8 text-[10px]"
+							className="h-7 px-2 text-[10px] text-muted-foreground hover:text-foreground"
 						>
-							平均分配时长
+							均分时长
 						</Button>
 					</div>
 				</div>
 				<Button
-					variant="ghost"
-					size="sm"
+					type="button"
+					variant="outline"
 					onClick={onAddShot}
-					className="h-9 px-4 gap-2 text-xs font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-full border border-primary/20 transition-all active:scale-95"
 				>
-					<SquarePlus className="size-4" />
-					添加新镜头
+					<SquarePlus className="size-3.5" />
+					添加镜头
 				</Button>
 			</div>
 
-			<div 
+			<div
 				ref={containerRef}
-				className="relative h-72 overflow-x-auto overflow-y-hidden rounded-2xl border-none bg-background/50 backdrop-blur-xl shadow-2xl shadow-primary/5 custom-scrollbar"
+				className="relative h-80 overflow-x-auto overflow-y-hidden rounded-2xl border border-border/20 bg-background/50 backdrop-blur-xl shadow-xl shadow-primary/5 custom-scrollbar"
 			>
 				{/* Ruler */}
 				<div className="sticky top-0 z-20 h-8 border-b border-border/40 bg-background/80 backdrop-blur-md">
@@ -225,13 +245,13 @@ export function Timeline({
 					style={{ width: (totalDurationMs + 5000) * pxPerMs + trackPadding * 2, minHeight: "100%" }}
 				>
 					{/* Video Track Label */}
-					<div className="sticky left-0 z-10 -mt-6 mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/50">
+					<div className="-mt-6 mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/40">
 						<Scissors className="size-3" />
-						Video Track
+						Video
 					</div>
 
 					{/* Shots */}
-					<div className="relative h-24 mb-6">
+					<div className="relative h-28 mb-4">
 						{sortedShots.map((shot) => (
 							<div
 								key={shot.shotId}
@@ -273,11 +293,23 @@ export function Timeline({
 								
 								<div className="flex-1 relative overflow-hidden">
 									{getShotPreviewUrl(shot) && (
-										<img 
-											src={getShotPreviewUrl(shot)} 
-											className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" 
-											alt="" 
-										/>
+										shot.snapshotStatus === "succeeded" ? (
+											<video
+												src={getShotPreviewUrl(shot)}
+												className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity"
+												muted
+												loop
+												playsInline
+												onMouseEnter={e => (e.currentTarget as HTMLVideoElement).play()}
+												onMouseLeave={e => (e.currentTarget as HTMLVideoElement).pause()}
+											/>
+										) : (
+											<img
+												src={getShotPreviewUrl(shot)}
+												className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity"
+												alt=""
+											/>
+										)
 									)}
 									<div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/20" />
 									
