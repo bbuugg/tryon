@@ -1,1 +1,0 @@
-ALTER TABLE video_shot ADD COLUMN snapshot_task_id VARCHAR(64) DEFAULT '' AFTER snapshot_image_url;

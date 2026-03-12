@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS `video_shot` (
   `narration` TEXT COMMENT '旁白/文案',
   `snapshot_status` VARCHAR(16) NOT NULL DEFAULT 'idle' COMMENT '快照状态: idle/pending/succeeded/failed',
   `snapshot_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '生成的快照图片地址',
+  `snapshot_task_id` VARCHAR(64) DEFAULT '' COMMENT '快照任务ID',
   `sort_order` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '排序值',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',

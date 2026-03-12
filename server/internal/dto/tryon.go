@@ -10,10 +10,6 @@ type TryOnUploadFileOutput struct {
 	FileUrl   string
 }
 
-type TryOnGenerateMessage struct {
-	TaskId int64 `json:"taskId"`
-}
-
 type TryOnProviderCatalogOutput struct {
 	List []*TryOnProviderOptionOutput
 }

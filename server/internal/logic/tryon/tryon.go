@@ -55,7 +55,22 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 	}
 
 	in.UserUuid = strings.TrimSpace(in.UserUuid)
-	taskNo := generateTaskNo()
+
+	// 1. Create generic task record first (this handles MQ publishing)
+	taskNo, err := service.AiTask().CreateTask(ctx, consts.AiTaskTypeImageTryOn, in.UserUuid, g.Map{
+		"prompt":            in.Prompt,
+		"provider_key":      in.ProviderKey,
+		"model_key":         in.ModelKey,
+		"garment_type":      in.GarmentType,
+		"fit_priority":      in.FitPriority,
+		"strength":          in.Strength,
+		"model_image_url":   in.ModelImageUrl,
+		"garment_image_url": in.GarmentImageUrl,
+	})
+	if err != nil {
+		return nil, gerror.Wrap(err, "创建通用任务失败")
+	}
+
 	now := gtime.Now()
 	var taskId int64
 	cols := dao.AiTryOnTask.Columns()
@@ -155,19 +170,6 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 	})
 	if err != nil {
 		return nil, err
-	}
-
-	err = publishGenerateMessage(ctx, dto.TryOnGenerateMessage{TaskId: taskId})
-	if err != nil {
-		failReason := fmt.Sprintf("任务已创建，但投递RabbitMQ失败：%v", err)
-		if _, callbackErr := s.CallbackTask(ctx, dto.TryOnTaskCallbackInput{
-			TaskId:     taskId,
-			Status:     consts.TryOnTaskStatusFailed,
-			FailReason: failReason,
-		}); callbackErr != nil {
-			return nil, gerror.Wrapf(callbackErr, "试衣任务投递失败，且失败回写退款也失败：%v", err)
-		}
-		return nil, gerror.Wrap(err, "试衣任务投递失败")
 	}
 
 	return &dto.TryOnTaskCreateOutput{

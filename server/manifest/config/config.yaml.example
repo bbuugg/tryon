@@ -27,8 +27,8 @@ app:
 rabbitmq:
   enabled: true
   url: "amqp://user:password@127.0.0.1:5672/"
-  queue: "tryon.generate"
-  consumerTag: "tryon-worker"
+  queue: "aitask.generic"
+  consumerTag: "aitask-worker"
 
 passport:
   baseURL: "https://www.codeemo.cn"

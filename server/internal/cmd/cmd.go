@@ -11,8 +11,7 @@ import (
 	"server/internal/controller/tryon"
 	"server/internal/controller/video"
 	"server/internal/controller/workflow"
-	tryonlogic "server/internal/logic/tryon"
-	_ "server/internal/logic/video"
+	"server/internal/logic/aitask"
 	"server/internal/middleware"
 )
 
@@ -24,7 +23,7 @@ var (
 		Func: func(ctx context.Context, parser *gcmd.Parser) (err error) {
 			s := g.Server()
 			s.SetServerRoot("resource/public")
-			tryonlogic.StartWorker(ctx)
+			aitask.StartWorker(ctx)
 			s.BindMiddleware("/api/try-on/file/upload", middleware.RequireLogin)
 			s.BindMiddleware("/api/workflow/file/upload", middleware.RequireLogin)
 			s.BindMiddleware("/api/workflow/definition/save", middleware.RequireLogin)

@@ -1,9 +1,8 @@
-package tryon
+package aitask
 
 import (
 	"context"
 	"encoding/json"
-	"server/internal/dto"
 	"strings"
 
 	"github.com/gogf/gf/v2/errors/gerror"
@@ -22,12 +21,18 @@ func getRabbitMQConfig(ctx context.Context) rabbitMQConfig {
 	return rabbitMQConfig{
 		Enabled:     g.Cfg().MustGet(ctx, "rabbitmq.enabled", true).Bool(),
 		URL:         strings.TrimSpace(g.Cfg().MustGet(ctx, "rabbitmq.url", "amqp://guest:guest@127.0.0.1:5672/").String()),
-		Queue:       strings.TrimSpace(g.Cfg().MustGet(ctx, "rabbitmq.queue", "tryon.generate").String()),
-		ConsumerTag: strings.TrimSpace(g.Cfg().MustGet(ctx, "rabbitmq.consumerTag", "tryon-worker").String()),
+		Queue:       strings.TrimSpace(g.Cfg().MustGet(ctx, "rabbitmq.queue", "aitask.generic").String()),
+		ConsumerTag: strings.TrimSpace(g.Cfg().MustGet(ctx, "rabbitmq.consumerTag", "aitask-worker").String()),
 	}
 }
 
-func publishGenerateMessage(ctx context.Context, message dto.TryOnGenerateMessage) error {
+// AiTaskMessage is the message payload for AI tasks.
+type AiTaskMessage struct {
+	TaskNo string `json:"taskNo"`
+}
+
+// PublishTask publishes an AI task to the message queue.
+func PublishTask(ctx context.Context, taskNo string) error {
 	config := getRabbitMQConfig(ctx)
 	if !config.Enabled {
 		return gerror.New("RabbitMQ 未启用")
@@ -53,9 +58,13 @@ func publishGenerateMessage(ctx context.Context, message dto.TryOnGenerateMessag
 		return gerror.Wrap(err, "声明RabbitMQ队列失败")
 	}
 
+	message := AiTaskMessage{
+		TaskNo: taskNo,
+	}
+
 	body, err := json.Marshal(message)
 	if err != nil {
-		return gerror.Wrap(err, "序列化试衣任务消息失败")
+		return gerror.Wrap(err, "序列化AI任务消息失败")
 	}
 
 	err = channel.PublishWithContext(ctx, "", config.Queue, false, false, amqp.Publishing{
@@ -64,7 +73,7 @@ func publishGenerateMessage(ctx context.Context, message dto.TryOnGenerateMessag
 		Body:         body,
 	})
 	if err != nil {
-		return gerror.Wrap(err, "发布试衣任务消息失败")
+		return gerror.Wrap(err, "发布AI任务消息失败")
 	}
 	return nil
 }

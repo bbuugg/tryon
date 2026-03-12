@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/gogf/gf/v2/database/gdb"
+	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
 	"github.com/google/uuid"
@@ -161,21 +162,21 @@ func (s *sVideo) ProjectSave(ctx context.Context, in dto.VideoProjectSaveInput) 
 		// Insert new shots
 		for i, shot := range in.Shots {
 			_, err = dao.VideoShot.Ctx(ctx).TX(tx).Insert(g.Map{
-				dao.VideoShot.Columns().ShotNo:            shot.ShotId,
-				dao.VideoShot.Columns().ProjectNo:         in.ProjectNo,
-				dao.VideoShot.Columns().Name:              shot.Name,
-				dao.VideoShot.Columns().FrameMs:           shot.FrameMs,
-				dao.VideoShot.Columns().DurationMs:        shot.DurationMs,
-				dao.VideoShot.Columns().CharacterNo:       shot.CharacterNo,
-				dao.VideoShot.Columns().SceneNo:           shot.SceneNo,
-				dao.VideoShot.Columns().Lens:              shot.Lens,
-				dao.VideoShot.Columns().CameraMovement:    shot.CameraMovement,
-				dao.VideoShot.Columns().Prompt:             shot.Prompt,
-				dao.VideoShot.Columns().Narration:          shot.Narration,
-				dao.VideoShot.Columns().SnapshotStatus:    "idle",
-				dao.VideoShot.Columns().SortOrder:         i,
-				dao.VideoShot.Columns().CreatedAt:         now,
-				dao.VideoShot.Columns().UpdatedAt:         now,
+				dao.VideoShot.Columns().ShotNo:         shot.ShotId,
+				dao.VideoShot.Columns().ProjectNo:      in.ProjectNo,
+				dao.VideoShot.Columns().Name:           shot.Name,
+				dao.VideoShot.Columns().FrameMs:        shot.FrameMs,
+				dao.VideoShot.Columns().DurationMs:     shot.DurationMs,
+				dao.VideoShot.Columns().CharacterNo:    shot.CharacterNo,
+				dao.VideoShot.Columns().SceneNo:        shot.SceneNo,
+				dao.VideoShot.Columns().Lens:           shot.Lens,
+				dao.VideoShot.Columns().CameraMovement: shot.CameraMovement,
+				dao.VideoShot.Columns().Prompt:         shot.Prompt,
+				dao.VideoShot.Columns().Narration:      shot.Narration,
+				dao.VideoShot.Columns().SnapshotStatus: "idle",
+				dao.VideoShot.Columns().SortOrder:      i,
+				dao.VideoShot.Columns().CreatedAt:      now,
+				dao.VideoShot.Columns().UpdatedAt:      now,
 			})
 			if err != nil {
 				return err
@@ -192,13 +193,7 @@ func (s *sVideo) ProjectSave(ctx context.Context, in dto.VideoProjectSaveInput) 
 }
 
 func (s *sVideo) ShotSnapshotCreate(ctx context.Context, in dto.VideoSnapshotCreateInput) (out *dto.VideoSnapshotCreateOutput, err error) {
-	// 1. Resolve provider and model
-	provider, modelItem, err := resolveVideoProvider(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	// 2. Update status to pending
+	// 1. Update status to pending in video shot table
 	_, err = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, in.ShotId).Data(g.Map{
 		dao.VideoShot.Columns().SnapshotStatus: "pending",
 		dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
@@ -207,16 +202,13 @@ func (s *sVideo) ShotSnapshotCreate(ctx context.Context, in dto.VideoSnapshotCre
 		return nil, err
 	}
 
-	// 3. Trigger generation
-	result, err := aitask.Execute(ctx, &aitask.TaskRequest{
-		Type:   consts.AiTaskTypeVideoSnapshot,
-		TaskNo: in.ShotId,
-		Prompt: in.Prompt,
-		ExtraParams: map[string]interface{}{
-			"lens":           in.Lens,
-			"cameraMovement": in.CameraMovement,
-		},
-	}, provider.Provider, modelItem)
+	// 2. Create generic task record (this handles MQ publishing)
+	_, err = service.AiTask().CreateTask(ctx, consts.AiTaskTypeVideoSnapshot, in.UserId, g.Map{
+		"task_no":         in.ShotId, // Reuse ShotId as taskNo
+		"prompt":          in.Prompt,
+		"lens":            in.Lens,
+		"camera_movement": in.CameraMovement,
+	})
 
 	if err != nil {
 		// Update status to failed
@@ -224,21 +216,8 @@ func (s *sVideo) ShotSnapshotCreate(ctx context.Context, in dto.VideoSnapshotCre
 			dao.VideoShot.Columns().SnapshotStatus: "failed",
 			dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
 		}).Update()
-		return nil, err
+		return nil, gerror.Wrap(err, "创建视频快照任务失败")
 	}
-
-	// 4. Update task id
-	_, err = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, in.ShotId).Data(g.Map{
-		dao.VideoShot.Columns().SnapshotTaskId: result.TaskID,
-		dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
-	}).Update()
-	if err != nil {
-		return nil, err
-	}
-
-	// 5. Start background polling
-	// Use context.Background() for the goroutine to ensure it continues after the request returns
-	go s.pollVideoTaskStatus(context.Background(), in.ShotId, result.TaskID, provider.Provider)
 
 	return &dto.VideoSnapshotCreateOutput{
 		ShotId:         in.ShotId,
@@ -272,7 +251,7 @@ func (s *sVideo) pollVideoTaskStatus(ctx context.Context, shotNo string, taskId 
 				}).Update()
 				return
 			}
-			
+
 			// Success
 			_, _ = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, shotNo).Data(g.Map{
 				dao.VideoShot.Columns().SnapshotStatus:   "succeeded",
@@ -360,26 +339,26 @@ func (s *sVideo) AssetSave(ctx context.Context, in dto.VideoAssetSaveInput) (out
 	}
 
 	data := g.Map{
-		pkField:                             in.AssetNo,
-		"project_no":                        in.ProjectNo,
-		dao.VideoCharacter.Columns().Name:   in.Name,
-		dao.VideoCharacter.Columns().Description: in.Description,
+		pkField:                                    in.AssetNo,
+		"project_no":                               in.ProjectNo,
+		dao.VideoCharacter.Columns().Name:          in.Name,
+		dao.VideoCharacter.Columns().Description:   in.Description,
 		dao.VideoCharacter.Columns().CoverImageUrl: in.CoverImage,
-		dao.VideoCharacter.Columns().Prompt: in.Prompt,
-		dao.VideoCharacter.Columns().Tags:   strings.Join(in.Tags, ","),
-		dao.VideoCharacter.Columns().UpdatedAt: gtime.Now(),
+		dao.VideoCharacter.Columns().Prompt:        in.Prompt,
+		dao.VideoCharacter.Columns().Tags:          strings.Join(in.Tags, ","),
+		dao.VideoCharacter.Columns().UpdatedAt:     gtime.Now(),
 	}
 
 	if in.Type == "scene" {
 		data = g.Map{
-			dao.VideoScene.Columns().SceneNo:         in.AssetNo,
-			"project_no":                            in.ProjectNo,
-			dao.VideoScene.Columns().Name:            in.Name,
-			dao.VideoScene.Columns().Description:     in.Description,
-			dao.VideoScene.Columns().CoverImageUrl:  in.CoverImage,
-			dao.VideoScene.Columns().Prompt:          in.Prompt,
-			dao.VideoScene.Columns().Tags:            strings.Join(in.Tags, ","),
-			dao.VideoScene.Columns().UpdatedAt:       gtime.Now(),
+			dao.VideoScene.Columns().SceneNo:       in.AssetNo,
+			"project_no":                           in.ProjectNo,
+			dao.VideoScene.Columns().Name:          in.Name,
+			dao.VideoScene.Columns().Description:   in.Description,
+			dao.VideoScene.Columns().CoverImageUrl: in.CoverImage,
+			dao.VideoScene.Columns().Prompt:        in.Prompt,
+			dao.VideoScene.Columns().Tags:          strings.Join(in.Tags, ","),
+			dao.VideoScene.Columns().UpdatedAt:     gtime.Now(),
 		}
 		_, err = dao.VideoScene.Ctx(ctx).Replace(data)
 	} else {
