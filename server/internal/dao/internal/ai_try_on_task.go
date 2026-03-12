@@ -24,6 +24,7 @@ type AiTryOnTaskColumns struct {
 	Id               string // 主键ID
 	TaskNo           string // 任务编号
 	UserId           string // 用户 UUID
+	Status           string // 任务状态：pending/processing/succeeded/failed
 	Prompt           string // 试衣提示词
 	ProviderKey      string // 服务商标识
 	ModelKey         string // 模型标识
@@ -37,7 +38,9 @@ type AiTryOnTaskColumns struct {
 	ResultImageName  string // 结果图文件名
 	ResultImageUrl   string // 结果图地址
 	ResultSummary    string // 结果摘要
+	FailReason       string // 失败原因
 	IsPublic         string // 是否公开分享：0否/1是
+	FinishedAt       string // 完成时间
 	CreatedAt        string // 创建时间
 	UpdatedAt        string // 更新时间
 	DeletedAt        string // 删除时间
@@ -48,6 +51,7 @@ var aiTryOnTaskColumns = AiTryOnTaskColumns{
 	Id:               "id",
 	TaskNo:           "task_no",
 	UserId:           "user_id",
+	Status:           "status",
 	Prompt:           "prompt",
 	ProviderKey:      "provider_key",
 	ModelKey:         "model_key",
@@ -61,7 +65,9 @@ var aiTryOnTaskColumns = AiTryOnTaskColumns{
 	ResultImageName:  "result_image_name",
 	ResultImageUrl:   "result_image_url",
 	ResultSummary:    "result_summary",
+	FailReason:       "fail_reason",
 	IsPublic:         "is_public",
+	FinishedAt:       "finished_at",
 	CreatedAt:        "created_at",
 	UpdatedAt:        "updated_at",
 	DeletedAt:        "deleted_at",

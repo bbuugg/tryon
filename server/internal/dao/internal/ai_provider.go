@@ -23,7 +23,7 @@ type AiProviderDao struct {
 type AiProviderColumns struct {
 	Id           string // 主键ID
 	ProviderKey  string // 服务商标识，如 openai
-	AdapterKey   string // 适配器标识
+	AdapterKey   string // 适配器标识，如 openai
 	ProviderName string // 服务商名称
 	Description  string // 服务商描述
 	Status       string // 状态：0禁用/1启用

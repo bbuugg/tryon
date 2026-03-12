@@ -1,4 +1,4 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { MonitorPlay } from "lucide-react"
 import { resolveVideoFileUrl } from "../api/video"
@@ -45,28 +45,10 @@ export function PreviewMonitor({
 
 	return (
 		<Card className="border-none bg-background/50 backdrop-blur-xl shadow-2xl shadow-primary/5 overflow-hidden">
-			<CardHeader className="py-4 px-6 flex flex-row items-center justify-between border-b border-border/10 bg-muted/5">
-				<div className="flex items-center gap-3">
-					<div className="p-2 rounded-lg bg-primary/10 text-primary">
-						<MonitorPlay className="size-4" />
-					</div>
-					<div>
-						<CardTitle className="text-sm font-bold tracking-tight">节目监视器 (Program)</CardTitle>
-						<CardDescription className="text-[10px] mt-0.5 opacity-60">
-							{project.name} · {project.aspectRatio} · {formatMs(project.totalDurationMs)}
-						</CardDescription>
-					</div>
-				</div>
-				{activeShot && (
-					<Badge variant="outline" className="font-mono text-[10px] bg-primary/5 border-primary/20 text-primary px-2 py-0.5">
-						{formatMs(activeShot.frameMs)} / {activeShot.shotId.slice(0, 8)}
-					</Badge>
-				)}
-			</CardHeader>
-			<CardContent className="p-6">
+			<CardContent className="px-6">
 				<div 
 					className={cn(
-						"relative mx-auto overflow-hidden rounded-2xl bg-black shadow-[0_0_50px_-12px_rgba(0,0,0,0.5)] border border-white/10 transition-all duration-500 group",
+						"relative mx-auto overflow-hidden rounded-2xl transition-all duration-500 group",
 						project.aspectRatio === "16:9" ? "aspect-video" : project.aspectRatio === "9:16" ? "aspect-[9/16] max-h-[500px]" : "aspect-square"
 					)}
 				>

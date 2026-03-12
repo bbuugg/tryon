@@ -24,7 +24,7 @@ type VideoShot struct {
 	Narration        string      `json:"narration"        orm:"narration"          description:"旁白/文案"`                               // 旁白/文案
 	SnapshotStatus   string      `json:"snapshotStatus"   orm:"snapshot_status"    description:"快照状态: idle/pending/succeeded/failed"` // 快照状态: idle/pending/succeeded/failed
 	SnapshotImageUrl string      `json:"snapshotImageUrl" orm:"snapshot_image_url" description:"生成的快照图片地址"`                           // 生成的快照图片地址
-	SnapshotTaskId   string      `json:"snapshotTaskId"   orm:"snapshot_task_id"   description:""`                                    //
+	SnapshotTaskId   string      `json:"snapshotTaskId"   orm:"snapshot_task_id"   description:"快照任务ID"`                              // 快照任务ID
 	SortOrder        uint        `json:"sortOrder"        orm:"sort_order"         description:"排序值"`                                 // 排序值
 	CreatedAt        *gtime.Time `json:"createdAt"        orm:"created_at"         description:"创建时间"`                                // 创建时间
 	UpdatedAt        *gtime.Time `json:"updatedAt"        orm:"updated_at"         description:"更新时间"`                                // 更新时间

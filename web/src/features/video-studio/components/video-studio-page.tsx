@@ -130,6 +130,26 @@ export function VideoStudioPage() {
     })
   }
 
+  function handleShotsBatchUpdate(nextShots: VideoShot[]) {
+    if (!project) return
+    updateProject({
+      ...project,
+      shots: project.shots.map((shot) => nextShots.find((next) => next.shotId === shot.shotId) ?? shot),
+    })
+  }
+
+  function handleShotDelete(shotId: string) {
+    if (!project) return
+    const nextShots = project.shots.filter((shot) => shot.shotId !== shotId)
+    updateProject({
+      ...project,
+      shots: nextShots,
+    })
+    if (activeShotId === shotId) {
+      setActiveShotId(nextShots[0]?.shotId ?? "")
+    }
+  }
+
   function handleAddShot() {
     if (!project) return
     const nextIndex = project.shots.length
@@ -151,14 +171,21 @@ export function VideoStudioPage() {
     if (!project) return
     setIsSaving(true)
     try {
+      const payloadShots = project.shots.map((shot) => ({
+        ...shot,
+        characterNo: shot.characterNos?.[0] || "",
+      }))
       const savedProject = await saveVideoProject({
         projectNo: project.projectNo,
         name: project.name,
         description: project.description,
         aspectRatio: project.aspectRatio,
-        shots: project.shots,
+        shots: payloadShots as VideoShot[],
       })
       updateProject(savedProject)
+      if (!savedProject.shots.find((shot) => shot.shotId === activeShotId)) {
+        setActiveShotId(savedProject.shots[0]?.shotId ?? "")
+      }
       toast.success("视频项目草稿已保存")
     } catch {
       toast.info("已在本地保留当前编辑状态")
@@ -276,14 +303,19 @@ export function VideoStudioPage() {
               shots={project.shots}
               activeShotId={activeShotId}
               totalDurationMs={project.totalDurationMs}
+              characters={characters}
+              scenes={scenes}
               onShotSelect={setActiveShotId}
               onAddShot={handleAddShot}
+              onShotUpdate={handleShotUpdate}
+              onShotsBatchUpdate={handleShotsBatchUpdate}
+              onShotDelete={handleShotDelete}
             />
           </div>
         </div>
 
         {/* Right: Inspector */}
-        <div className="hidden xl:block">
+        <div className="hidden xl:block sticky top-[120px] h-[calc(100vh-120px)]">
           <ShotInspector 
             project={project}
             activeShot={activeShot}

@@ -28,7 +28,7 @@ type UsersColumns struct {
 	Avatar     string // 头像地址
 	InviteCode string // 用户邀请码
 	InvitedBy  string // 邀请人用户 UUID
-	IsDisabled string //
+	IsDisabled string // 是否禁用：0否/1是
 	CreatedAt  string // 创建时间
 	UpdatedAt  string // 更新时间
 	DeletedAt  string // 删除时间

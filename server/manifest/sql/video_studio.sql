@@ -3,8 +3,8 @@
 -- 视频角色表
 CREATE TABLE IF NOT EXISTS `video_character` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `character_no` VARCHAR(32) NOT NULL COMMENT '角色编号',
-  `project_no` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '所属项目编号',
+  `character_no` CHAR(36) NOT NULL COMMENT '角色编号',
+  `project_no` CHAR(36) NOT NULL DEFAULT '' COMMENT '所属项目编号',
   `name` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '角色名称',
   `description` TEXT COMMENT '角色详细描述',
   `cover_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '封面图地址',
@@ -22,8 +22,8 @@ CREATE TABLE IF NOT EXISTS `video_character` (
 -- 视频场景表
 CREATE TABLE IF NOT EXISTS `video_scene` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `scene_no` VARCHAR(32) NOT NULL COMMENT '场景编号',
-  `project_no` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '所属项目编号',
+  `scene_no` CHAR(36) NOT NULL COMMENT '场景编号',
+  `project_no` CHAR(36) NOT NULL DEFAULT '' COMMENT '所属项目编号',
   `name` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '场景名称',
   `description` TEXT COMMENT '场景详细描述',
   `cover_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '封面图地址',
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS `video_scene` (
 -- 视频项目表
 CREATE TABLE IF NOT EXISTS `video_project` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `project_no` VARCHAR(32) NOT NULL COMMENT '项目编号',
+  `project_no` CHAR(36) NOT NULL COMMENT '项目编号',
   `user_id` varchar(36) NOT NULL DEFAULT '' COMMENT '用户 UUID',
   `name` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '项目名称',
   `description` VARCHAR(1000) NOT NULL DEFAULT '' COMMENT '项目描述',
@@ -61,14 +61,14 @@ CREATE TABLE IF NOT EXISTS `video_project` (
 -- 视频镜头(断点)表
 CREATE TABLE IF NOT EXISTS `video_shot` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `shot_no` VARCHAR(32) NOT NULL COMMENT '镜头编号',
-  `project_no` VARCHAR(32) NOT NULL COMMENT '所属项目编号',
+  `shot_no` CHAR(36) NOT NULL COMMENT '镜头编号',
+  `project_no` CHAR(36) NOT NULL COMMENT '所属项目编号',
   `name` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '镜头名称',
   `frame_ms` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '镜头起始时间(毫秒)',
   `duration_ms` INT UNSIGNED NOT NULL DEFAULT 4000 COMMENT '镜头持续时长(毫秒)',
-  `character_no` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '关联角色编号',
-  `scene_no` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '关联场景编号',
-  `lens` VARCHAR(32) NOT NULL DEFAULT 'medium' COMMENT '镜头类型: wide, medium, close_up',
+  `character_no` CHAR(36) NOT NULL DEFAULT '' COMMENT '关联角色编号',
+  `scene_no` CHAR(36) NOT NULL DEFAULT '' COMMENT '关联场景编号',
+  `lens` CHAR(36) NOT NULL DEFAULT 'medium' COMMENT '镜头类型: wide, medium, close_up',
   `camera_movement` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '机位运动描述',
   `prompt` TEXT COMMENT '镜头画面提示词',
   `narration` TEXT COMMENT '旁白/文案',

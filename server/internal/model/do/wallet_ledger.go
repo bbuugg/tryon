@@ -15,12 +15,12 @@ type WalletLedger struct {
 	Id            any         // 主键ID
 	OrderNo       any         // 流水单号
 	UserId        any         // 用户 UUID
-	ChangeType    any         // 变动类型：register_bonus/task_deduct/task_refund
+	ChangeType    any         // 变动类型：register_bonus/invite_reward/task_deduct/task_refund
 	Direction     any         // 方向：credit 收入 / debit 支出
 	Amount        any         // 变动金额（绝对值）
 	BalanceBefore any         // 变动前余额
 	BalanceAfter  any         // 变动后余额
-	BizType       any         // 业务类型
+	BizType       any         // 业务类型：register_bonus/invite_reward/try_on_task/admin_adjust
 	BizId         any         // 业务 ID
 	CreatedAt     *gtime.Time // 创建时间
 	UpdatedAt     *gtime.Time // 更新时间

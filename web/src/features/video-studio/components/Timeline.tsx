@@ -1,28 +1,48 @@
-import { useRef, useState, useMemo } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
-import type { VideoShot } from "../types"
+import type { VideoShot, VideoAsset } from "../types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Clock, Scissors, SquarePlus } from "lucide-react"
+import { Clock, Scissors, SquarePlus, X } from "lucide-react"
+import { resolveVideoFileUrl } from "../api/video"
 
 interface TimelineProps {
 	shots: VideoShot[]
 	activeShotId: string
 	totalDurationMs: number
+	characters: VideoAsset[]
+	scenes: VideoAsset[]
 	onShotSelect: (shotId: string) => void
 	onAddShot: () => void
+	onShotUpdate: (shotId: string, patch: Partial<VideoShot>) => void
+	onShotsBatchUpdate: (shots: VideoShot[]) => void
+	onShotDelete: (shotId: string) => void
 }
 
 export function Timeline({
 	shots,
 	activeShotId,
 	totalDurationMs,
+	characters,
+	scenes,
 	onShotSelect,
 	onAddShot,
+	onShotUpdate,
+	onShotsBatchUpdate,
+	onShotDelete,
 }: TimelineProps) {
 	const containerRef = useRef<HTMLDivElement>(null)
 	const [zoom, setZoom] = useState(1) // pixels per ms
 	const [currentTimeMs, setCurrentTimeMs] = useState(0)
+	const dragStateRef = useRef<{
+		shotId: string
+		mode: "move" | "resize"
+		startX: number
+		startFrameMs: number
+		startDurationMs: number
+	} | null>(null)
+
+	const minDurationMs = 500
 
 	// Pixel scaling
 	const pxPerMs = 0.1 * zoom // default 100ms = 10px
@@ -49,6 +69,68 @@ export function Timeline({
 		return ticks
 	}, [totalDurationMs, zoom])
 
+	useEffect(() => {
+		const handleMove = (event: MouseEvent) => {
+			const drag = dragStateRef.current
+			if (!drag) return
+			event.preventDefault()
+
+			const deltaMs = (event.clientX - drag.startX) / pxPerMs
+
+			if (drag.mode === "move") {
+				const nextFrameMs = Math.max(0, Math.round(drag.startFrameMs + deltaMs))
+				onShotUpdate(drag.shotId, { frameMs: nextFrameMs })
+				setCurrentTimeMs(nextFrameMs)
+				return
+			}
+
+			const nextDurationMs = Math.max(minDurationMs, Math.round(drag.startDurationMs + deltaMs))
+			onShotUpdate(drag.shotId, { durationMs: nextDurationMs })
+		}
+
+		const handleUp = () => {
+			dragStateRef.current = null
+		}
+
+		window.addEventListener("mousemove", handleMove)
+		window.addEventListener("mouseup", handleUp)
+		return () => {
+			window.removeEventListener("mousemove", handleMove)
+			window.removeEventListener("mouseup", handleUp)
+		}
+	}, [onShotUpdate, pxPerMs])
+
+	const applySequentialLayout = () => {
+		let cursor = 0
+		const nextShots = sortedShots.map((shot) => {
+			const nextShot = { ...shot, frameMs: cursor }
+			cursor += Math.max(minDurationMs, shot.durationMs)
+			return nextShot
+		})
+		onShotsBatchUpdate(nextShots)
+	}
+
+	const applyEvenDuration = () => {
+		if (sortedShots.length === 0) return
+		const perShot = Math.max(minDurationMs, Math.floor(totalDurationMs / sortedShots.length))
+		let cursor = 0
+		const nextShots = sortedShots.map((shot) => {
+			const nextShot = { ...shot, frameMs: cursor, durationMs: perShot }
+			cursor += perShot
+			return nextShot
+		})
+		onShotsBatchUpdate(nextShots)
+	}
+
+	const getShotPreviewUrl = (shot: VideoShot) => {
+		if (shot.snapshotImageUrl) return resolveVideoFileUrl(shot.snapshotImageUrl)
+		const scene = scenes.find((item) => item.assetNo === shot.sceneNo)
+		if (scene?.coverImageUrl) return resolveVideoFileUrl(scene.coverImageUrl)
+		const primaryCharacterNo = shot.characterNos?.[0]
+		const char = characters.find((item) => item.assetNo === primaryCharacterNo)
+		return char?.coverImageUrl ? resolveVideoFileUrl(char.coverImageUrl) : ""
+	}
+
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex items-center justify-between px-3">
@@ -67,6 +149,24 @@ export function Timeline({
 							onClick={() => setZoom(z => Math.min(5, z + 0.2))}
 							className="size-7 rounded-md bg-background shadow-sm hover:bg-muted font-bold transition-all active:scale-95"
 						>+</button>
+					</div>
+					<div className="flex items-center gap-2">
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={applySequentialLayout}
+							className="h-8 text-[10px]"
+						>
+							自动顺序排列
+						</Button>
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={applyEvenDuration}
+							className="h-8 text-[10px]"
+						>
+							平均分配时长
+						</Button>
 					</div>
 				</div>
 				<Button
@@ -135,7 +235,7 @@ export function Timeline({
 							<div
 								key={shot.shotId}
 								className={cn(
-									"absolute top-0 h-full rounded-lg border flex flex-col overflow-hidden transition-all group",
+									"absolute top-0 h-full rounded-lg border flex flex-col overflow-hidden transition-all group cursor-grab select-none",
 									activeShotId === shot.shotId 
 										? "border-primary bg-primary/10 shadow-[0_0_12px_rgba(var(--primary),0.2)] ring-2 ring-primary/20 z-10" 
 										: "border-border/60 bg-background hover:border-primary/40 hover:bg-muted/40"
@@ -150,6 +250,17 @@ export function Timeline({
 									onShotSelect(shot.shotId)
 									setCurrentTimeMs(shot.frameMs)
 								}}
+								onMouseDown={(e) => {
+									if ((e.target as HTMLElement).dataset?.slot === "resize-handle") return
+									e.stopPropagation()
+									dragStateRef.current = {
+										shotId: shot.shotId,
+										mode: "move",
+										startX: e.clientX,
+										startFrameMs: shot.frameMs,
+										startDurationMs: shot.durationMs,
+									}
+								}}
 							>
 								<div className="flex h-5 items-center justify-between px-2 bg-muted/30 border-b border-border/20 text-[10px] font-medium truncate">
 									<span>{shot.name}</span>
@@ -157,9 +268,9 @@ export function Timeline({
 								</div>
 								
 								<div className="flex-1 relative overflow-hidden">
-									{shot.snapshotImageUrl && (
+									{getShotPreviewUrl(shot) && (
 										<img 
-											src={shot.snapshotImageUrl} 
+											src={getShotPreviewUrl(shot)} 
 											className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" 
 											alt="" 
 										/>
@@ -172,6 +283,33 @@ export function Timeline({
 										</Badge>
 									</div>
 								</div>
+
+								<button
+									type="button"
+									data-slot="resize-handle"
+									className="absolute right-0 top-0 h-full w-2 cursor-ew-resize bg-gradient-to-l from-primary/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"
+									onMouseDown={(e) => {
+										e.stopPropagation()
+										dragStateRef.current = {
+											shotId: shot.shotId,
+											mode: "resize",
+											startX: e.clientX,
+											startFrameMs: shot.frameMs,
+											startDurationMs: shot.durationMs,
+										}
+									}}
+								/>
+								<button
+									type="button"
+									className="absolute right-2 top-2 size-5 rounded-full bg-black/50 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+									onClick={(e) => {
+										e.stopPropagation()
+										onShotDelete(shot.shotId)
+									}}
+									aria-label="删除镜头"
+								>
+									<X className="size-3" />
+								</button>
 							</div>
 						))}
 					</div>

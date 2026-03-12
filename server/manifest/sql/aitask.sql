@@ -1,8 +1,8 @@
 CREATE TABLE IF NOT EXISTS `ai_task` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `task_no` VARCHAR(32) NOT NULL COMMENT '任务编号',
+  `task_no` CHAR(36) NOT NULL COMMENT '任务编号',
   `user_id` varchar(36) NOT NULL DEFAULT '' COMMENT '用户 UUID',
-  `task_type` VARCHAR(32) NOT NULL COMMENT '任务类型: image_tryon, video_snapshot, etc.',
+  `task_type` CHAR(36) NOT NULL COMMENT '任务类型: image_tryon, video_snapshot, etc.',
   `status` VARCHAR(16) NOT NULL DEFAULT 'pending' COMMENT '任务状态：pending/processing/succeeded/failed',
   `provider_key` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '服务商标识',
   `model_key` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '模型标识',
