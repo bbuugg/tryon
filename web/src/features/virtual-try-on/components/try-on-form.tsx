@@ -28,7 +28,6 @@ import { cn } from "@/lib/utils"
 import {
   fitPriorityOptions,
   garmentTypeOptions,
-  presetModelOptions,
   tryOnPresets,
 } from "../data/mock"
 import type {
@@ -36,7 +35,6 @@ import type {
   TryOnProviderOption,
   SelectedImageAsset,
   TryOnFormState,
-  TryOnPresetModel,
   TryOnPreset,
 } from "../types"
 
@@ -55,7 +53,6 @@ type TryOnFormProps = {
   statusMessage?: string
   onChange: (patch: Partial<TryOnFormState>) => void
   onAssetChange: (slot: "model" | "garment", file: File | null) => void
-  onSelectPresetModel: (preset: TryOnPresetModel) => void
   onApplyPreset: (preset: TryOnPreset) => void
   onGenerate: () => void
   onOpenGallery: (slot: "model" | "garment") => void
@@ -113,7 +110,6 @@ export function TryOnForm({
   statusMessage,
   onChange,
   onAssetChange,
-  onSelectPresetModel,
   onApplyPreset,
   onGenerate,
   onOpenGallery,
@@ -188,11 +184,6 @@ export function TryOnForm({
           onChange={handleFileInput("model")}
           onPaste={handlePasteUpload("model")}
           onOpenGallery={isUploadDisabled ? undefined : () => onOpenGallery("model")}
-          presetOptions={presetModelOptions}
-          selectedPresetId={
-            presetModelOptions.find((option) => option.previewUrl === modelAsset?.previewUrl)?.id ?? null
-          }
-          onSelectPreset={onSelectPresetModel}
         />
         <UploadField
           title="服饰图"
@@ -395,9 +386,6 @@ type UploadFieldProps = {
   disabledReason?: "login" | "disabled" | "busy" | null
   onChange: (event: ChangeEvent<HTMLInputElement>) => void
   onPaste: (event: ClipboardEvent<HTMLDivElement>) => void
-  presetOptions?: TryOnPresetModel[]
-  selectedPresetId?: string | null
-  onSelectPreset?: (preset: TryOnPresetModel) => void
   onOpenGallery?: () => void
 }
 
@@ -410,15 +398,10 @@ function UploadField({
   disabledReason = null,
   onChange,
   onPaste,
-  presetOptions = [],
-  selectedPresetId = null,
-  onSelectPreset,
   onOpenGallery,
 }: UploadFieldProps) {
-  const [presetDialogOpen, setPresetDialogOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
-  const selectedPreset = presetOptions.find((preset) => preset.id === selectedPresetId) ?? null
   const overlayIcon = disabledReason === "login" ? (
     <LogIn className="size-4" />
   ) : disabledReason === "disabled" ? (
@@ -484,7 +467,7 @@ function UploadField({
           {icon}
         </span>
         {title}
-        {(asset || (presetOptions.length > 0 && onSelectPreset) || onOpenGallery) && (
+        {(asset || onOpenGallery) && (
           <div className="ml-auto flex items-center gap-2">
             {onOpenGallery && (
               <Button
@@ -495,19 +478,7 @@ function UploadField({
                 onClick={(e) => { e.stopPropagation(); onOpenGallery() }}
                 className="h-7 rounded-lg px-2.5 text-xs"
               >
-                我的图库
-              </Button>
-            )}
-            {presetOptions.length > 0 && onSelectPreset && (
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={disabled}
-                onClick={() => setPresetDialogOpen(true)}
-                className="h-7 rounded-lg px-2.5 text-xs"
-              >
-                选择预设
+                图库
               </Button>
             )}
           </div>
@@ -583,56 +554,6 @@ function UploadField({
           </div>
         )}
       </div>
-      {presetOptions.length > 0 && onSelectPreset && (
-        <Dialog open={presetDialogOpen} onOpenChange={setPresetDialogOpen}>
-          <DialogContent className="max-w-5xl overflow-hidden rounded-3xl p-5 sm:p-6">
-            <DialogHeader>
-              <DialogTitle>选择预设模特</DialogTitle>
-              <DialogDescription>
-                {selectedPreset
-                  ? `当前已选：${selectedPreset.title}。你也可以在这里切换其他预设模特。`
-                  : "选中后会直接作为当前模特图使用，生成时仍会走现有上传流程。"}
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="max-h-[65vh] overflow-y-auto pr-1">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {presetOptions.map((preset) => {
-                  const isSelected = selectedPresetId === preset.id
-
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => {
-                        onSelectPreset(preset)
-                        setPresetDialogOpen(false)
-                      }}
-                      className={cn(
-                        "group overflow-hidden rounded-2xl border bg-card text-left transition-colors",
-                        "hover:border-primary/40 hover:bg-primary/5",
-                        isSelected && "border-primary/45 bg-primary/5 ring-1 ring-primary/20",
-                      )}
-                    >
-                      <div className="aspect-[4/5] overflow-hidden bg-muted/30">
-                        <img
-                          src={preset.previewUrl}
-                          alt={preset.title}
-                          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
-                        <p className="truncate text-xs font-medium text-foreground">{preset.title}</p>
-                        {isSelected && <Badge className="rounded-lg text-[10px]">已选中</Badge>}
-                      </div>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
     </div>
   )
 }

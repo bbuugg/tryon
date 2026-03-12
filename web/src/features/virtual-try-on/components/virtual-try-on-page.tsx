@@ -22,7 +22,7 @@ import {
     updateTryOnTaskPublic,
     uploadTryOnFile,
 } from "../api/try-on"
-import {tryOnPresets} from "../data/mock"
+import {tryOnPresets, presetModelOptions} from "../data/mock"
 import type {
     PreviewState,
     ProviderCatalogState,
@@ -1016,7 +1016,6 @@ export function VirtualTryOnPage() {
                             onChange={handleFormChange}
                             onAssetChange={handleAssetChange}
                             onOpenGallery={(slot) => setGallerySlot(slot)}
-                            onSelectPresetModel={handleSelectPresetModel}
                             onApplyPreset={handleApplyPreset}
                             onGenerate={handleGenerate}
                         />
@@ -1088,6 +1087,11 @@ export function VirtualTryOnPage() {
                     if (gallerySlot) handleSelectGalleryImage(gallerySlot, image)
                     setGallerySlot(null)
                 }}
+                presetOptions={gallerySlot === "model" ? presetModelOptions : []}
+                onSelectPreset={gallerySlot === "model" ? (preset) => {
+                    handleSelectPresetModel(preset)
+                    setGallerySlot(null)
+                } : undefined}
             />
         </>
     )
