@@ -421,7 +421,7 @@ export function VideoStudioPage() {
         </div>
 
         {/* Right: Inspector */}
-        <div className="hidden xl:block sticky top-[120px] h-[calc(100vh-120px)]">
+        <div className="hidden xl:block sticky top-[120px]">
           <ShotInspector 
             project={project}
             activeShot={activeShot}

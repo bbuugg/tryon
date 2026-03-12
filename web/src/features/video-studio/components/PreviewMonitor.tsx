@@ -44,7 +44,7 @@ export function PreviewMonitor({
 	const previewUrl = getPreviewUrl()
 
 	return (
-		<Card className="border-none bg-background/50 backdrop-blur-xl shadow-2xl shadow-primary/5 overflow-hidden">
+		<Card className="border-none bg-background/50 backdrop-blur-xl shadow-2xl shadow-primary/5 overflow-hidden py-0">
 			<CardContent className="px-6">
 				<div 
 					className={cn(

@@ -84,7 +84,7 @@ export function ShotInspector({
 	}
 
 	return (
-		<div className="space-y-4 pr-1 pb-10 h-full overflow-y-auto custom-scrollbar">
+		<div className="space-y-4 pr-1 pb-10">
 			<Card className="border-none bg-background/50 backdrop-blur-xl shadow-2xl shadow-primary/5 overflow-hidden">
 				<CardHeader className="py-4 px-6 border-b border-border/10 bg-muted/5">
 					<div className="flex items-center justify-between mb-1">
