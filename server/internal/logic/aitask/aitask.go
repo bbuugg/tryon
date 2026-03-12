@@ -25,6 +25,22 @@ func init() {
 
 // CreateTask creates a new AI task in the database and publishes it to MQ.
 func (s *sAiTask) CreateTask(ctx context.Context, taskType string, userId string, params interface{}) (taskNo string, err error) {
+	taskNo, err = s.CreateTaskRecord(ctx, taskType, userId, params)
+	if err != nil {
+		return "", err
+	}
+
+	err = PublishTask(ctx, taskNo)
+	if err != nil {
+		// Log error but the task is already in DB
+		g.Log().Errorf(ctx, "Failed to publish task %s: %v", taskNo, err)
+	}
+
+	return taskNo, nil
+}
+
+// CreateTaskRecord creates a new AI task in the database without publishing to MQ.
+func (s *sAiTask) CreateTaskRecord(ctx context.Context, taskType string, userId string, params interface{}) (taskNo string, err error) {
 	// Check if taskNo is already provided in params (as a map)
 	if m, ok := params.(g.Map); ok {
 		if v, exists := m["task_no"]; exists {
@@ -41,25 +57,21 @@ func (s *sAiTask) CreateTask(ctx context.Context, taskType string, userId string
 		taskNo = generateTaskNo(taskType)
 	}
 	paramsJson, _ := json.Marshal(params)
+	cols := dao.AiTask.Columns()
+	now := gtime.Now()
 
-	_, err = g.DB().Model("ai_task").Data(g.Map{
-		"task_no":     taskNo,
-		"user_id":     userId,
-		"task_type":   taskType,
-		"status":      "pending",
-		"params_json": string(paramsJson),
-		"created_at":  gtime.Now(),
-		"updated_at":  gtime.Now(),
+	_, err = dao.AiTask.Ctx(ctx).Data(g.Map{
+		cols.TaskNo:     taskNo,
+		cols.UserId:     userId,
+		cols.TaskType:   taskType,
+		cols.Status:     "pending",
+		cols.ParamsJson: string(paramsJson),
+		cols.CreatedAt:  now,
+		cols.UpdatedAt:  now,
 	}).Insert()
 
 	if err != nil {
 		return "", err
-	}
-
-	err = PublishTask(ctx, taskNo)
-	if err != nil {
-		// Log error but the task is already in DB
-		g.Log().Errorf(ctx, "Failed to publish task %s: %v", taskNo, err)
 	}
 
 	return taskNo, nil
@@ -77,6 +89,11 @@ func (s *sAiTask) GetTask(ctx context.Context, taskNo string) (*entity.AiTask, e
 	}
 	err = record.Struct(&task)
 	return task, err
+}
+
+// PublishTask publishes an AI task to the message queue.
+func (s *sAiTask) PublishTask(ctx context.Context, taskNo string) error {
+	return PublishTask(ctx, taskNo)
 }
 
 // UpdateTaskStatus updates the status and result of a task.
@@ -99,7 +116,10 @@ func (s *sAiTask) UpdateTaskStatus(ctx context.Context, taskNo string, status st
 		updateData["finished_at"] = gtime.Now()
 	}
 
-	_, err := g.DB().Model("ai_task").Where("task_no", taskNo).Data(updateData).Update()
+	_, err := dao.AiTask.Ctx(ctx).
+		Where(dao.AiTask.Columns().TaskNo, taskNo).
+		Data(updateData).
+		Update()
 	return err
 }
 

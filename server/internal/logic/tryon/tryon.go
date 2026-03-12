@@ -56,8 +56,8 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 
 	in.UserUuid = strings.TrimSpace(in.UserUuid)
 
-	// 1. Create generic task record first (this handles MQ publishing)
-	taskNo, err := service.AiTask().CreateTask(ctx, consts.AiTaskTypeImageTryOn, in.UserUuid, g.Map{
+	// 1. Create generic task record first (no MQ publish yet)
+	taskNo, err := service.AiTask().CreateTaskRecord(ctx, consts.AiTaskTypeImageTryOn, in.UserUuid, g.Map{
 		"prompt":            in.Prompt,
 		"provider_key":      in.ProviderKey,
 		"model_key":         in.ModelKey,
@@ -83,7 +83,7 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 			Balance int64 `json:"balance"`
 		}
 		var wallet *walletRow
-		if err := tx.Model(dao.WalletAccounts.Table()).
+		if err := dao.WalletAccounts.Ctx(ctx).TX(tx).
 			Where("user_id = ?", in.UserUuid).
 			Where(fmt.Sprintf("%s IS NULL", walletCols.DeletedAt)).
 			LockUpdate().
@@ -99,14 +99,14 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 		}
 		balanceBefore := wallet.Balance
 		balanceAfter := balanceBefore - consts.WalletTaskCostAmount
-		if _, err := tx.Model(dao.WalletAccounts.Table()).
+		if _, err := dao.WalletAccounts.Ctx(ctx).TX(tx).
 			Where("user_id = ?", in.UserUuid).
 			Where(fmt.Sprintf("%s IS NULL", walletCols.DeletedAt)).
 			Decrement("balance", consts.WalletTaskCostAmount); err != nil {
 			return err
 		}
 		ledgerOrderNo := uuid.Must(uuid.NewV7()).String()
-		if _, err := tx.Model(dao.WalletLedger.Table()).Insert(g.Map{
+		if _, err := dao.WalletLedger.Ctx(ctx).TX(tx).Insert(g.Map{
 			"order_no":       ledgerOrderNo,
 			"user_id":        in.UserUuid,
 			"change_type":    consts.WalletChangeTypeTaskDeduct,
@@ -123,7 +123,7 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 		}
 		// ─────────────────────────────────────────────────────────
 
-		insertId, err := tx.Model(dao.AiTryOnTask.Table()).Data(g.Map{
+		insertId, err := dao.AiTryOnTask.Ctx(ctx).TX(tx).Data(g.Map{
 			cols.TaskNo:           taskNo,
 			cols.UserId:           in.UserUuid,
 			cols.Status:           consts.TryOnTaskStatusPending,
@@ -146,7 +146,7 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 		}
 		taskId = insertId
 
-		_, err = tx.Model(dao.AiTryOnAsset.Table()).Data([]g.Map{
+		_, err = dao.AiTryOnAsset.Ctx(ctx).TX(tx).Data([]g.Map{
 			{
 				assetCols.TaskId:    taskId,
 				assetCols.AssetType: consts.TryOnAssetTypeModel,
@@ -170,6 +170,12 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 	})
 	if err != nil {
 		return nil, err
+	}
+
+	// 2. Publish task to MQ only after transaction commit
+	if err := service.AiTask().PublishTask(ctx, taskNo); err != nil {
+		// Log error but keep task record; caller may retry publish
+		g.Log().Errorf(ctx, "Failed to publish try-on task %s: %v", taskNo, err)
 	}
 
 	return &dto.TryOnTaskCreateOutput{

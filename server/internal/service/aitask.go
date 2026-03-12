@@ -7,6 +7,8 @@ import (
 
 type IAiTask interface {
 	CreateTask(ctx context.Context, taskType string, userId string, params interface{}) (taskNo string, err error)
+	CreateTaskRecord(ctx context.Context, taskType string, userId string, params interface{}) (taskNo string, err error)
+	PublishTask(ctx context.Context, taskNo string) error
 	GetTask(ctx context.Context, taskNo string) (*entity.AiTask, error)
 	UpdateTaskStatus(ctx context.Context, taskNo string, status string, result interface{}, failReason string) error
 }
