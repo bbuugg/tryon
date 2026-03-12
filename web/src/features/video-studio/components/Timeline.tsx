@@ -90,10 +90,6 @@ export function Timeline({
 		}
 
 		const handleUp = () => {
-			const drag = dragStateRef.current
-			if (drag?.mode === "move") {
-				applySequentialLayout()
-			}
 			dragStateRef.current = null
 		}
 
