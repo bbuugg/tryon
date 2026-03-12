@@ -4,6 +4,7 @@ import { AppShellLayout } from "@/app/layout/app-shell-layout";
 import { HomePage } from "@/features/home";
 import { MePage } from "@/features/profile";
 import { SystemSettingsPage } from "@/features/settings/pages/system-settings-page";
+import { VideoStudioPage } from "@/features/video-studio";
 import { VirtualTryOnPage } from "@/features/virtual-try-on";
 import { WardrobeWorkflowPage } from "@/features/wardrobe";
 import { FeaturePlaceholderPage } from "./features/placeholder";
@@ -36,12 +37,7 @@ const router = createBrowserRouter([
       },
       {
         path: "/studio",
-        element: (
-          <FeaturePlaceholderPage
-            title="风格工作台"
-            description="这里会继续扩展换背景、换姿势和商品图生成等能力。"
-          />
-        ),
+        element: <VideoStudioPage />,
       },
     ],
   },

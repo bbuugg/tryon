@@ -31,9 +31,9 @@ export const featureNavItems: FeatureNavItem[] = [
   },
   {
     key: "studio",
-    title: "风格工作台",
-    description: "拓展到换背景、换姿势、商品图生成。",
-    status: "planned",
+    title: "视频工作台",
+    description: "按时间轴配置人物、场景、镜头和文案，逐镜头生成快照。",
+    status: "active",
   },
 ];
 
