@@ -6,7 +6,8 @@ import (
 
 // CharacterList
 type CharacterListReq struct {
-	g.Meta `path:"/api/video/character/list" tags:"Video" method:"get" summary:"获取视频角色列表"`
+	g.Meta    `path:"/api/video/character/list" tags:"Video" method:"get" summary:"获取视频角色列表"`
+	ProjectNo string `json:"projectNo" v:"required#项目编号不能为空" dc:"项目编号"`
 }
 
 type CharacterListRes struct {
@@ -15,7 +16,8 @@ type CharacterListRes struct {
 
 // SceneList
 type SceneListReq struct {
-	g.Meta `path:"/api/video/scene/list" tags:"Video" method:"get" summary:"获取视频场景列表"`
+	g.Meta    `path:"/api/video/scene/list" tags:"Video" method:"get" summary:"获取视频场景列表"`
+	ProjectNo string `json:"projectNo" v:"required#项目编号不能为空" dc:"项目编号"`
 }
 
 type SceneListRes struct {
@@ -93,6 +95,7 @@ type ProjectDeleteRes struct {
 // CharacterSave
 type CharacterSaveReq struct {
 	g.Meta      `path:"/api/video/character/save" tags:"Video" method:"post" summary:"保存视频角色"`
+	ProjectNo   string   `json:"projectNo" v:"required#项目编号不能为空" dc:"项目编号"`
 	CharacterNo string   `json:"characterNo" dc:"角色编号，不传为新增"`
 	Name        string   `json:"name" v:"required#名称不能为空" dc:"角色名称"`
 	Description string   `json:"description" dc:"描述"`
@@ -108,6 +111,7 @@ type CharacterSaveRes struct {
 // CharacterDelete
 type CharacterDeleteReq struct {
 	g.Meta      `path:"/api/video/character/delete" tags:"Video" method:"post" summary:"删除视频角色"`
+	ProjectNo   string `json:"projectNo" v:"required#项目编号不能为空" dc:"项目编号"`
 	CharacterNo string `json:"characterNo" v:"required#角色编号不能为空" dc:"角色编号"`
 }
 
@@ -117,6 +121,7 @@ type CharacterDeleteRes struct {
 // SceneSave
 type SceneSaveReq struct {
 	g.Meta      `path:"/api/video/scene/save" tags:"Video" method:"post" summary:"保存视频场景"`
+	ProjectNo   string   `json:"projectNo" v:"required#项目编号不能为空" dc:"项目编号"`
 	SceneNo     string   `json:"sceneNo" dc:"场景编号，不传为新增"`
 	Name        string   `json:"name" v:"required#名称不能为空" dc:"场景名称"`
 	Description string   `json:"description" dc:"描述"`
@@ -131,8 +136,9 @@ type SceneSaveRes struct {
 
 // SceneDelete
 type SceneDeleteReq struct {
-	g.Meta  `path:"/api/video/scene/delete" tags:"Video" method:"post" summary:"删除视频场景"`
-	SceneNo string `json:"sceneNo" v:"required#场景编号不能为空" dc:"场景编号"`
+	g.Meta    `path:"/api/video/scene/delete" tags:"Video" method:"post" summary:"删除视频场景"`
+	ProjectNo string `json:"projectNo" v:"required#项目编号不能为空" dc:"项目编号"`
+	SceneNo   string `json:"sceneNo" v:"required#场景编号不能为空" dc:"场景编号"`
 }
 
 type SceneDeleteRes struct {
@@ -142,6 +148,7 @@ type SceneDeleteRes struct {
 
 type VideoAssetDTO struct {
 	AssetNo       string   `json:"assetNo"`
+	ProjectNo     string   `json:"projectNo"`
 	Name          string   `json:"name"`
 	CoverImageUrl string   `json:"coverImageUrl"`
 	Prompt        string   `json:"prompt"`

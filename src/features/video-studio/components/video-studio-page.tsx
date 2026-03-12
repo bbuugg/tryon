@@ -66,7 +66,11 @@ export function VideoStudioPage() {
 
   const bootstrap = async () => {
     try {
-      const [characterList, sceneList] = await Promise.all([listVideoCharacters(), listVideoScenes()])
+      if (!projectNo) return
+      const [characterList, sceneList] = await Promise.all([
+        listVideoCharacters(projectNo),
+        listVideoScenes(projectNo)
+      ])
       setCharacters(characterList)
       setScenes(sceneList)
 
@@ -243,6 +247,7 @@ export function VideoStudioPage() {
         {/* Left: Asset Library */}
         <div className="hidden xl:block">
           <AssetLibrary 
+            projectNo={project.projectNo}
             characters={characters} 
             scenes={scenes} 
             activeCharacterNo={activeShot?.characterNo}

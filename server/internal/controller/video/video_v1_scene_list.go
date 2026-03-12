@@ -10,7 +10,10 @@ import (
 
 func (c *ControllerV1) SceneList(ctx context.Context, req *v1.SceneListReq) (res *v1.SceneListRes, err error) {
 	userUuid := authctx.GetUserUuid(ctx)
-	out, err := service.Video().SceneList(ctx, dto.VideoAssetInput{UserId: userUuid})
+	out, err := service.Video().SceneList(ctx, dto.VideoAssetInput{
+		UserId:    userUuid,
+		ProjectNo: req.ProjectNo,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -19,6 +22,7 @@ func (c *ControllerV1) SceneList(ctx context.Context, req *v1.SceneListReq) (res
 	for _, item := range out {
 		list = append(list, &v1.VideoAssetDTO{
 			AssetNo:       item.AssetNo,
+			ProjectNo:     item.ProjectNo,
 			Name:          item.Name,
 			CoverImageUrl: item.CoverImageUrl,
 			Prompt:        item.Prompt,

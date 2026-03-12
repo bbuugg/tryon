@@ -51,13 +51,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return json as T
 }
 
-export async function listVideoCharacters() {
-  const response = await request<{ list: VideoAsset[] }>("/api/video/character/list")
+export async function listVideoCharacters(projectNo: string) {
+  const response = await request<{ list: VideoAsset[] }>(`/api/video/character/list?projectNo=${encodeURIComponent(projectNo)}`)
   return response.list ?? []
 }
 
-export async function listVideoScenes() {
-  const response = await request<{ list: VideoAsset[] }>("/api/video/scene/list")
+export async function listVideoScenes(projectNo: string) {
+  const response = await request<{ list: VideoAsset[] }>(`/api/video/scene/list?projectNo=${encodeURIComponent(projectNo)}`)
   return response.list ?? []
 }
 
@@ -109,6 +109,7 @@ export async function deleteVideoProject(projectNo: string) {
 }
 
 export async function saveVideoCharacter(payload: {
+  projectNo: string
   characterNo?: string
   name: string
   description: string
@@ -123,15 +124,16 @@ export async function saveVideoCharacter(payload: {
   })
 }
 
-export async function deleteVideoCharacter(characterNo: string) {
+export async function deleteVideoCharacter(projectNo: string, characterNo: string) {
   return request("/api/video/character/delete", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ characterNo }),
+    body: JSON.stringify({ projectNo, characterNo }),
   })
 }
 
 export async function saveVideoScene(payload: {
+  projectNo: string
   sceneNo?: string
   name: string
   description: string
@@ -146,11 +148,11 @@ export async function saveVideoScene(payload: {
   })
 }
 
-export async function deleteVideoScene(sceneNo: string) {
+export async function deleteVideoScene(projectNo: string, sceneNo: string) {
   return request("/api/video/scene/delete", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sceneNo }),
+    body: JSON.stringify({ projectNo, sceneNo }),
   })
 }
 

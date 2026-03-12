@@ -24,6 +24,7 @@ type VideoCharacterColumns struct {
 	Id            string // 主键ID
 	CharacterNo   string // 角色编号
 	UserId        string // 用户 UUID
+	ProjectNo     string // 所属项目编号
 	Name          string // 角色名称
 	Description   string // 角色详细描述
 	CoverImageUrl string // 封面图地址
@@ -39,6 +40,7 @@ var videoCharacterColumns = VideoCharacterColumns{
 	Id:            "id",
 	CharacterNo:   "character_no",
 	UserId:        "user_id",
+	ProjectNo:     "project_no",
 	Name:          "name",
 	Description:   "description",
 	CoverImageUrl: "cover_image_url",

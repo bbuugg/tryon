@@ -5,14 +5,14 @@ import (
 	"server/api/video/v1"
 	"server/internal/dto"
 	"server/internal/service"
-
-	"github.com/gogf/gf/v2/util/gconv"
+	"server/utility/authctx"
 )
 
 func (c *ControllerV1) SceneSave(ctx context.Context, req *v1.SceneSaveReq) (res *v1.SceneSaveRes, err error) {
-	userId := ctx.Value("userId")
+	userUuid := authctx.GetUserUuid(ctx)
 	out, err := service.Video().AssetSave(ctx, dto.VideoAssetSaveInput{
-		UserId:      gconv.String(userId),
+		UserId:      userUuid,
+		ProjectNo:   req.ProjectNo,
 		AssetNo:     req.SceneNo,
 		Type:        "scene",
 		Name:        req.Name,
@@ -28,6 +28,7 @@ func (c *ControllerV1) SceneSave(ctx context.Context, req *v1.SceneSaveReq) (res
 	res = &v1.SceneSaveRes{
 		VideoAssetDTO: &v1.VideoAssetDTO{
 			AssetNo:       out.AssetNo,
+			ProjectNo:     out.ProjectNo,
 			Name:          out.Name,
 			CoverImageUrl: out.CoverImageUrl,
 			Prompt:        out.Prompt,

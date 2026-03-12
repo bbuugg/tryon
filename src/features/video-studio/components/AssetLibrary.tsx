@@ -14,6 +14,7 @@ import { uploadTryOnFile } from "../../virtual-try-on/api/try-on"
 import type { VideoAsset } from "../types"
 
 interface AssetLibraryProps {
+	projectNo: string
 	characters: VideoAsset[]
 	scenes: VideoAsset[]
 	activeCharacterNo?: string
@@ -24,6 +25,7 @@ interface AssetLibraryProps {
 }
 
 export function AssetLibrary({ 
+	projectNo,
 	characters, 
 	scenes, 
 	activeCharacterNo, 
@@ -101,11 +103,13 @@ export function AssetLibrary({
 			if (activeTab === "character") {
 				await saveVideoCharacter({
 					...commonPayload,
+					projectNo,
 					characterNo: editingAsset?.assetNo
 				})
 			} else {
 				await saveVideoScene({
 					...commonPayload,
+					projectNo,
 					sceneNo: editingAsset?.assetNo
 				})
 			}
@@ -124,9 +128,9 @@ export function AssetLibrary({
 		try {
 			setIsSubmitting(true)
 			if (activeTab === "character") {
-				await deleteVideoCharacter(assetNo)
+				await deleteVideoCharacter(projectNo, assetNo)
 			} else {
-				await deleteVideoScene(assetNo)
+				await deleteVideoScene(projectNo, assetNo)
 			}
 			toast.success("已删除")
 			setConfirmDeleteData(null)
