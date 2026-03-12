@@ -15,7 +15,6 @@ type AiTryOnTask struct {
 	Id               any         // 主键ID
 	TaskNo           any         // 任务编号
 	UserId           any         // 用户 UUID
-	Status           any         // 任务状态：pending/processing/succeeded/failed
 	Prompt           any         // 试衣提示词
 	ProviderKey      any         // 服务商标识
 	ModelKey         any         // 模型标识
@@ -29,9 +28,7 @@ type AiTryOnTask struct {
 	ResultImageName  any         // 结果图文件名
 	ResultImageUrl   any         // 结果图地址
 	ResultSummary    any         // 结果摘要
-	FailReason       any         // 失败原因
 	IsPublic         any         // 是否公开分享：0否/1是
-	FinishedAt       *gtime.Time // 完成时间
 	CreatedAt        *gtime.Time // 创建时间
 	UpdatedAt        *gtime.Time // 更新时间
 	DeletedAt        *gtime.Time // 删除时间

@@ -653,15 +653,19 @@ func loadTryOnTaskAssets(ctx context.Context, taskId uint64) ([]*entity.AiTryOnA
 	return assets, nil
 }
 
-func getTryOnTaskQueueInfo(ctx context.Context, task *entity.AiTryOnTask) (queuePosition, aheadCount int, err error) {
-	if task == nil || task.Status != consts.TryOnTaskStatusPending {
+func getTryOnTaskQueueInfo(ctx context.Context, task *entity.AiTryOnTask, aiStatus string) (queuePosition, aheadCount int, err error) {
+	if task == nil || aiStatus != consts.TryOnTaskStatusPending {
 		return 0, 0, nil
 	}
-	cols := dao.AiTryOnTask.Columns()
+	tryCols := dao.AiTryOnTask.Columns()
+	aiCols := dao.AiTask.Columns()
+	tryTable := dao.AiTryOnTask.Table()
+	aiTable := dao.AiTask.Table()
 	aheadCount, err = dao.AiTryOnTask.Ctx(ctx).
-		WhereIn(cols.Status, g.Slice{consts.TryOnTaskStatusPending, consts.TryOnTaskStatusProcessing}).
-		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
-		Where(fmt.Sprintf("%s < ?", cols.Id), task.Id).
+		LeftJoin(aiTable, fmt.Sprintf("%s.%s=%s.%s", tryTable, tryCols.TaskNo, aiTable, aiCols.TaskNo)).
+		WhereIn(fmt.Sprintf("%s.%s", aiTable, aiCols.Status), g.Slice{consts.TryOnTaskStatusPending, consts.TryOnTaskStatusProcessing}).
+		Where(fmt.Sprintf("%s.%s IS NULL", tryTable, tryCols.DeletedAt)).
+		Where(fmt.Sprintf("%s.%s < ?", tryTable, tryCols.Id), task.Id).
 		Count()
 	if err != nil {
 		return 0, 0, err
@@ -697,19 +701,25 @@ func loadWorkflowRunDetailOutput(ctx context.Context, run *entity.AiWorkflowRun)
 	failReason := ""
 	updatedAt := run.UpdatedAt
 	if tryOnTask != nil {
-		status = tryOnTask.Status
-		finishedAt = tryOnTask.FinishedAt
+		aiTask, innerErr := service.AiTask().GetTask(ctx, tryOnTask.TaskNo)
+		if innerErr != nil {
+			return nil, innerErr
+		}
+		if aiTask != nil {
+			status = aiTask.Status
+			finishedAt = aiTask.FinishedAt
+			failReason = aiTask.FailReason
+		}
 		updatedAt = tryOnTask.UpdatedAt
 		isPublic = isPublic || tryOnTask.IsPublic > 0
 		resultImageName = tryOnTask.ResultImageName
 		resultImageUrl = tryOnTask.ResultImageUrl
 		resultSummary = tryOnTask.ResultSummary
-		failReason = tryOnTask.FailReason
 		assets, innerErr := loadTryOnTaskAssets(ctx, tryOnTask.Id)
 		if innerErr != nil {
 			return nil, innerErr
 		}
-		queuePosition, aheadCount, innerErr = getTryOnTaskQueueInfo(ctx, tryOnTask)
+		queuePosition, aheadCount, innerErr = getTryOnTaskQueueInfo(ctx, tryOnTask, status)
 		if innerErr != nil {
 			return nil, innerErr
 		}

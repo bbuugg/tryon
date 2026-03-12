@@ -10,7 +10,6 @@ import (
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
-	"github.com/gogf/gf/v2/util/grand"
 	"github.com/google/uuid"
 
 	"server/internal/consts"
@@ -126,7 +125,6 @@ func (s *sTryOn) CreateTask(ctx context.Context, in dto.TryOnTaskCreateInput) (o
 		insertId, err := dao.AiTryOnTask.Ctx(ctx).TX(tx).Data(g.Map{
 			cols.TaskNo:           taskNo,
 			cols.UserId:           in.UserUuid,
-			cols.Status:           consts.TryOnTaskStatusPending,
 			cols.Prompt:           in.Prompt,
 			cols.ProviderKey:      in.ProviderKey,
 			cols.ModelKey:         in.ModelKey,
@@ -207,7 +205,7 @@ func (s *sTryOn) DeleteTask(ctx context.Context, in dto.TryOnTaskDeleteInput) (o
 	now := gtime.Now()
 
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
-		if _, err := tx.Model(dao.AiTryOnTask.Table()).Data(g.Map{
+		if _, err := dao.AiTryOnTask.Ctx(ctx).TX(tx).Data(g.Map{
 			taskCols.DeletedAt: now,
 			taskCols.UpdatedAt: now,
 		}).
@@ -217,7 +215,7 @@ func (s *sTryOn) DeleteTask(ctx context.Context, in dto.TryOnTaskDeleteInput) (o
 			return err
 		}
 
-		_, err := tx.Model(dao.AiTryOnAsset.Table()).Data(g.Map{
+		_, err := dao.AiTryOnAsset.Ctx(ctx).TX(tx).Data(g.Map{
 			assetCols.DeletedAt: now,
 			assetCols.UpdatedAt: now,
 		}).
@@ -294,9 +292,10 @@ func (s *sTryOn) GetPublicTaskList(ctx context.Context, in dto.TryOnPublicTaskLi
 		return nil, err
 	}
 
-	var tasks []*entity.AiTryOnTask
+	var tasks []*tryOnTaskWithAiStatus
 	err = buildPublicTaskListModel(ctx).
-		OrderDesc(dao.AiTryOnTask.Columns().Id).
+		Fields(buildTryOnTaskWithAiFields()).
+		OrderDesc(fmt.Sprintf("%s.%s", dao.AiTryOnTask.Table(), dao.AiTryOnTask.Columns().Id)).
 		Page(page, pageSize).
 		Scan(&tasks)
 	if err != nil {
@@ -378,9 +377,10 @@ func (s *sTryOn) GetTaskList(ctx context.Context, in dto.TryOnTaskListInput) (ou
 		return nil, err
 	}
 
-	var tasks []*entity.AiTryOnTask
+	var tasks []*tryOnTaskWithAiStatus
 	err = buildTaskListModel(ctx, in).
-		OrderDesc(dao.AiTryOnTask.Columns().Id).
+		Fields(buildTryOnTaskWithAiFields()).
+		OrderDesc(fmt.Sprintf("%s.%s", dao.AiTryOnTask.Table(), dao.AiTryOnTask.Columns().Id)).
 		Page(page, pageSize).
 		Scan(&tasks)
 	if err != nil {
@@ -414,15 +414,16 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in dto.TryOnTaskCallbackInput
 		return nil, gerror.New("回写状态仅支持 processing、succeeded、failed")
 	}
 
-	cols := dao.AiTryOnTask.Columns()
+	taskCols := dao.AiTryOnTask.Columns()
+	aiCols := dao.AiTask.Columns()
 	assetCols := dao.AiTryOnAsset.Columns()
 	now := gtime.Now()
 
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		var task entity.AiTryOnTask
-		if err := tx.Model(dao.AiTryOnTask.Table()).
-			Where(cols.Id, in.TaskId).
-			Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
+		if err := dao.AiTryOnTask.Ctx(ctx).TX(tx).
+			Where(taskCols.Id, in.TaskId).
+			Where(fmt.Sprintf("%s IS NULL", taskCols.DeletedAt)).
 			LockUpdate().
 			Limit(1).
 			Scan(&task); err != nil {
@@ -432,23 +433,46 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in dto.TryOnTaskCallbackInput
 			return gerror.New("试衣任务不存在")
 		}
 
-		shouldRefund := shouldRefundTaskPoints(task.Status, in.Status)
+		var aiTask entity.AiTask
+		if err := dao.AiTask.Ctx(ctx).TX(tx).
+			Where(aiCols.TaskNo, task.TaskNo).
+			Where(fmt.Sprintf("%s IS NULL", aiCols.DeletedAt)).
+			LockUpdate().
+			Limit(1).
+			Scan(&aiTask); err != nil {
+			return err
+		}
+		if aiTask.Id == 0 {
+			return gerror.New("任务不存在")
+		}
 
-		updateData := g.Map{
-			cols.Status:          in.Status,
-			cols.ResultImageName: in.ResultImageName,
-			cols.ResultImageUrl:  in.ResultImageUrl,
-			cols.ResultSummary:   in.ResultSummary,
-			cols.FailReason:      in.FailReason,
-			cols.UpdatedAt:       now,
+		shouldRefund := shouldRefundTaskPoints(aiTask.Status, in.Status)
+
+		aiUpdate := g.Map{
+			aiCols.Status:     in.Status,
+			aiCols.FailReason: in.FailReason,
+			aiCols.UpdatedAt:  now,
 		}
 		if in.Status == consts.TryOnTaskStatusSucceeded || in.Status == consts.TryOnTaskStatusFailed {
-			updateData[cols.FinishedAt] = now
+			aiUpdate[aiCols.FinishedAt] = now
+		}
+		if _, err := dao.AiTask.Ctx(ctx).TX(tx).
+			Data(aiUpdate).
+			Where(aiCols.Id, aiTask.Id).
+			Update(); err != nil {
+			return err
 		}
 
-		_, err = tx.Model(dao.AiTryOnTask.Table()).Data(updateData).
-			Where(cols.Id, in.TaskId).
-			Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
+		updateData := g.Map{
+			taskCols.ResultImageName: in.ResultImageName,
+			taskCols.ResultImageUrl:  in.ResultImageUrl,
+			taskCols.ResultSummary:   in.ResultSummary,
+			taskCols.UpdatedAt:       now,
+		}
+
+		_, err = dao.AiTryOnTask.Ctx(ctx).TX(tx).Data(updateData).
+			Where(taskCols.Id, in.TaskId).
+			Where(fmt.Sprintf("%s IS NULL", taskCols.DeletedAt)).
 			Update()
 		if err != nil {
 			return err
@@ -464,7 +488,7 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in dto.TryOnTaskCallbackInput
 			return nil
 		}
 
-		resultAssetCount, err := tx.Model(dao.AiTryOnAsset.Table()).
+		resultAssetCount, err := dao.AiTryOnAsset.Ctx(ctx).TX(tx).
 			Where(assetCols.TaskId, in.TaskId).
 			Where(assetCols.AssetType, consts.TryOnAssetTypeResult).
 			Where(fmt.Sprintf("%s IS NULL", assetCols.DeletedAt)).
@@ -474,7 +498,7 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in dto.TryOnTaskCallbackInput
 		}
 
 		if resultAssetCount > 0 {
-			_, err = tx.Model(dao.AiTryOnAsset.Table()).Data(g.Map{
+			_, err = dao.AiTryOnAsset.Ctx(ctx).TX(tx).Data(g.Map{
 				assetCols.FileName:  in.ResultImageName,
 				assetCols.FileUrl:   in.ResultImageUrl,
 				assetCols.UpdatedAt: now,
@@ -486,7 +510,7 @@ func (s *sTryOn) CallbackTask(ctx context.Context, in dto.TryOnTaskCallbackInput
 			return err
 		}
 
-		_, err = tx.Model(dao.AiTryOnAsset.Table()).Data(g.Map{
+		_, err = dao.AiTryOnAsset.Ctx(ctx).TX(tx).Data(g.Map{
 			assetCols.TaskId:    in.TaskId,
 			assetCols.AssetType: consts.TryOnAssetTypeResult,
 			assetCols.FileName:  in.ResultImageName,
@@ -526,7 +550,7 @@ func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *g
 		Amount int64  `json:"amount"`
 	}
 	var chargeLedger *chargeLedgerRow
-	if err := tx.Model(dao.WalletLedger.Table()).
+	if err := dao.WalletLedger.Ctx(ctx).TX(tx).
 		Where(ledgerCols.BizType, consts.WalletBizTypeTryOnTask).
 		Where(ledgerCols.BizId, taskNo).
 		Where(ledgerCols.ChangeType, consts.WalletChangeTypeTaskDeduct).
@@ -539,7 +563,7 @@ func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *g
 		return gerror.New("未找到试穿任务扣费记录")
 	}
 
-	refundCount, err := tx.Model(dao.WalletLedger.Table()).
+	refundCount, err := dao.WalletLedger.Ctx(ctx).TX(tx).
 		Where(ledgerCols.BizType, consts.WalletBizTypeTryOnTask).
 		Where(ledgerCols.BizId, taskNo).
 		Where(ledgerCols.ChangeType, consts.WalletChangeTypeTaskRefund).
@@ -556,7 +580,7 @@ func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *g
 		Balance int64 `json:"balance"`
 	}
 	var wallet *walletRow
-	if err = tx.Model(dao.WalletAccounts.Table()).
+	if err = dao.WalletAccounts.Ctx(ctx).TX(tx).
 		Where(walletCols.UserId, chargeLedger.UserId).
 		Where(fmt.Sprintf("%s IS NULL", walletCols.DeletedAt)).
 		LockUpdate().
@@ -576,7 +600,7 @@ func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *g
 	balanceBefore := wallet.Balance
 	balanceAfter := balanceBefore + refundAmount
 
-	if _, err = tx.Model(dao.WalletAccounts.Table()).
+	if _, err = dao.WalletAccounts.Ctx(ctx).TX(tx).
 		Where(walletCols.UserId, chargeLedger.UserId).
 		Where(fmt.Sprintf("%s IS NULL", walletCols.DeletedAt)).
 		Increment(walletCols.Balance, refundAmount); err != nil {
@@ -584,7 +608,7 @@ func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *g
 	}
 
 	ledgerOrderNo := uuid.Must(uuid.NewV7()).String()
-	_, err = tx.Model(dao.WalletLedger.Table()).Insert(g.Map{
+	_, err = dao.WalletLedger.Ctx(ctx).TX(tx).Insert(g.Map{
 		ledgerCols.OrderNo:       ledgerOrderNo,
 		ledgerCols.UserId:        chargeLedger.UserId,
 		ledgerCols.ChangeType:    consts.WalletChangeTypeTaskRefund,
@@ -600,28 +624,85 @@ func refundTryOnTaskPoints(ctx context.Context, tx gdb.TX, taskNo string, now *g
 	return err
 }
 
+type tryOnTaskColumns struct {
+	Id             string
+	TaskNo         string
+	UserId         string
+	DeletedAt      string
+	ResultImageUrl string
+	IsPublic       string
+}
+
+type aiTaskColumns struct {
+	TaskNo     string
+	Status     string
+	FinishedAt string
+	FailReason string
+}
+
+func buildTryOnTaskWithAiModel(ctx context.Context) (*gdb.Model, string, tryOnTaskColumns, string, aiTaskColumns) {
+	tryOnTable := dao.AiTryOnTask.Table()
+	aiTable := dao.AiTask.Table()
+	rawTryCols := dao.AiTryOnTask.Columns()
+	rawAiCols := dao.AiTask.Columns()
+	tryCols := tryOnTaskColumns{
+		Id:             rawTryCols.Id,
+		TaskNo:         rawTryCols.TaskNo,
+		UserId:         rawTryCols.UserId,
+		DeletedAt:      rawTryCols.DeletedAt,
+		ResultImageUrl: rawTryCols.ResultImageUrl,
+		IsPublic:       rawTryCols.IsPublic,
+	}
+	aiCols := aiTaskColumns{
+		TaskNo:     rawAiCols.TaskNo,
+		Status:     rawAiCols.Status,
+		FinishedAt: rawAiCols.FinishedAt,
+		FailReason: rawAiCols.FailReason,
+	}
+	model := dao.AiTryOnTask.Ctx(ctx).
+		LeftJoin(aiTable, fmt.Sprintf("%s.%s=%s.%s", tryOnTable, tryCols.TaskNo, aiTable, aiCols.TaskNo))
+	return model, tryOnTable, tryCols, aiTable, aiCols
+}
+
+func buildTryOnTaskWithAiFields() string {
+	tryOnTable := dao.AiTryOnTask.Table()
+	aiTable := dao.AiTask.Table()
+	aiCols := dao.AiTask.Columns()
+	return strings.Join([]string{
+		fmt.Sprintf("%s.*", tryOnTable),
+		fmt.Sprintf("%s.%s AS status", aiTable, aiCols.Status),
+		fmt.Sprintf("%s.%s AS finished_at", aiTable, aiCols.FinishedAt),
+		fmt.Sprintf("%s.%s AS fail_reason", aiTable, aiCols.FailReason),
+	}, ",")
+}
+
 func buildTaskListModel(ctx context.Context, in dto.TryOnTaskListInput) *gdb.Model {
-	m := dao.AiTryOnTask.Ctx(ctx)
-	cols := dao.AiTryOnTask.Columns()
-	m = m.Where(cols.UserId, in.UserUuid)
-	m = m.Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt))
+	m, tryOnTable, tryCols, aiTable, aiCols := buildTryOnTaskWithAiModel(ctx)
+	m = m.Where(fmt.Sprintf("%s.%s", tryOnTable, tryCols.UserId), in.UserUuid)
+	m = m.Where(fmt.Sprintf("%s.%s IS NULL", tryOnTable, tryCols.DeletedAt))
 	if in.Status != "" {
-		m = m.Where(cols.Status, in.Status)
+		m = m.Where(fmt.Sprintf("%s.%s", aiTable, aiCols.Status), in.Status)
 	}
 	return m
 }
 
 func buildPublicTaskListModel(ctx context.Context) *gdb.Model {
-	m := dao.AiTryOnTask.Ctx(ctx)
-	cols := dao.AiTryOnTask.Columns()
-	m = m.Where(cols.IsPublic, 1)
-	m = m.Where(cols.Status, consts.TryOnTaskStatusSucceeded)
-	m = m.Where(fmt.Sprintf("%s <> ?", cols.ResultImageUrl), "")
-	m = m.Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt))
+	m, tryOnTable, tryCols, aiTable, aiCols := buildTryOnTaskWithAiModel(ctx)
+	m = m.Where(fmt.Sprintf("%s.%s", tryOnTable, tryCols.IsPublic), 1)
+	m = m.Where(fmt.Sprintf("%s.%s", aiTable, aiCols.Status), consts.TryOnTaskStatusSucceeded)
+	m = m.Where(fmt.Sprintf("%s.%s <> ?", tryOnTable, tryCols.ResultImageUrl), "")
+	m = m.Where(fmt.Sprintf("%s.%s IS NULL", tryOnTable, tryCols.DeletedAt))
 	return m
 }
 
-func buildTaskListItemOutput(task *entity.AiTryOnTask) *dto.TryOnTaskListItemOutput {
+type tryOnTaskWithAiStatus struct {
+	entity.AiTryOnTask
+	Status     string      `json:"status" orm:"status"`
+	FinishedAt *gtime.Time `json:"finishedAt" orm:"finished_at"`
+	FailReason string      `json:"failReason" orm:"fail_reason"`
+}
+
+func buildTaskListItemOutput(task *tryOnTaskWithAiStatus) *dto.TryOnTaskListItemOutput {
 	return &dto.TryOnTaskListItemOutput{
 		TaskNo:           task.TaskNo,
 		Status:           task.Status,
@@ -646,7 +727,7 @@ func buildTaskListItemOutput(task *entity.AiTryOnTask) *dto.TryOnTaskListItemOut
 	}
 }
 
-func buildTaskDetailOutput(task *entity.AiTryOnTask, assets []*entity.AiTryOnAsset, queuePosition, aheadCount int) *dto.TryOnTaskDetailOutput {
+func buildTaskDetailOutput(task *tryOnTaskWithAiStatus, assets []*entity.AiTryOnAsset, queuePosition, aheadCount int) *dto.TryOnTaskDetailOutput {
 	assetOutputs := make([]*dto.TryOnTaskAssetOutput, 0, len(assets))
 	for _, item := range assets {
 		assetOutputs = append(assetOutputs, &dto.TryOnTaskAssetOutput{
@@ -683,16 +764,16 @@ func buildTaskDetailOutput(task *entity.AiTryOnTask, assets []*entity.AiTryOnAss
 	}
 }
 
-func getTaskQueueInfo(ctx context.Context, task *entity.AiTryOnTask) (queuePosition, aheadCount int, err error) {
+func getTaskQueueInfo(ctx context.Context, task *tryOnTaskWithAiStatus) (queuePosition, aheadCount int, err error) {
 	if task == nil || task.Status != consts.TryOnTaskStatusPending {
 		return 0, 0, nil
 	}
 
-	cols := dao.AiTryOnTask.Columns()
-	aheadCount, err = dao.AiTryOnTask.Ctx(ctx).
-		WhereIn(cols.Status, g.Slice{consts.TryOnTaskStatusPending, consts.TryOnTaskStatusProcessing}).
-		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
-		Where(fmt.Sprintf("%s < ?", cols.Id), task.Id).
+	m, tryOnTable, tryCols, aiTable, aiCols := buildTryOnTaskWithAiModel(ctx)
+	aheadCount, err = m.
+		WhereIn(fmt.Sprintf("%s.%s", aiTable, aiCols.Status), g.Slice{consts.TryOnTaskStatusPending, consts.TryOnTaskStatusProcessing}).
+		Where(fmt.Sprintf("%s.%s IS NULL", tryOnTable, tryCols.DeletedAt)).
+		Where(fmt.Sprintf("%s.%s < ?", tryOnTable, tryCols.Id), task.Id).
 		Count()
 	if err != nil {
 		return 0, 0, err
@@ -701,12 +782,17 @@ func getTaskQueueInfo(ctx context.Context, task *entity.AiTryOnTask) (queuePosit
 	return aheadCount + 1, aheadCount, nil
 }
 
-func getTaskByTaskNo(ctx context.Context, taskNo string) (*entity.AiTryOnTask, error) {
-	cols := dao.AiTryOnTask.Columns()
-	var task entity.AiTryOnTask
-	err := dao.AiTryOnTask.Ctx(ctx).
-		Where(cols.TaskNo, taskNo).
-		Where(fmt.Sprintf("%s IS NULL", cols.DeletedAt)).
+func getTaskByTaskNo(ctx context.Context, taskNo string) (*tryOnTaskWithAiStatus, error) {
+	m, tryOnTable, tryCols, aiTable, aiCols := buildTryOnTaskWithAiModel(ctx)
+	var task tryOnTaskWithAiStatus
+	err := m.Fields(
+		fmt.Sprintf("%s.*", tryOnTable),
+		fmt.Sprintf("%s.%s AS status", aiTable, aiCols.Status),
+		fmt.Sprintf("%s.%s AS finished_at", aiTable, aiCols.FinishedAt),
+		fmt.Sprintf("%s.%s AS fail_reason", aiTable, aiCols.FailReason),
+	).
+		Where(fmt.Sprintf("%s.%s", tryOnTable, tryCols.TaskNo), taskNo).
+		Where(fmt.Sprintf("%s.%s IS NULL", tryOnTable, tryCols.DeletedAt)).
 		Limit(1).
 		Scan(&task)
 	if err != nil {
@@ -733,7 +819,7 @@ func loadTaskAssets(ctx context.Context, taskId uint64) ([]*entity.AiTryOnAsset,
 	return assets, nil
 }
 
-func loadTaskDetailOutput(ctx context.Context, task *entity.AiTryOnTask) (*dto.TryOnTaskDetailOutput, error) {
+func loadTaskDetailOutput(ctx context.Context, task *tryOnTaskWithAiStatus) (*dto.TryOnTaskDetailOutput, error) {
 	if task == nil || task.Id == 0 {
 		return nil, gerror.New("试衣任务不存在")
 	}
@@ -829,10 +915,6 @@ func isValidAssetType(value string) bool {
 	default:
 		return false
 	}
-}
-
-func generateTaskNo() string {
-	return fmt.Sprintf("TO%s%s", gtime.Now().Format("YmdHis"), strings.ToUpper(grand.S(6)))
 }
 
 func formatTime(value *gtime.Time) string {

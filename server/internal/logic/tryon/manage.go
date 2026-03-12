@@ -735,10 +735,16 @@ func (s *sTryOn) GetTaskManageList(ctx context.Context, in dto.TryOnTaskManageLi
 	}
 
 	taskCols := dao.AiTryOnTask.Columns()
+	aiCols := dao.AiTask.Columns()
 	userCols := dao.Users.Columns()
+	aiTable := dao.AiTask.Table()
 
 	buildTaskManageQuery := func() *gdb.Model {
 		query := dao.AiTryOnTask.Ctx(ctx).
+			LeftJoin(
+				aiTable,
+				fmt.Sprintf("%s.%s=%s.%s", dao.AiTryOnTask.Table(), taskCols.TaskNo, aiTable, aiCols.TaskNo),
+			).
 			LeftJoin(
 				fmt.Sprintf("%s u", dao.Users.Table()),
 				fmt.Sprintf("u.%s=%s.%s AND u.%s IS NULL", userCols.Uuid, dao.AiTryOnTask.Table(), taskCols.UserId, userCols.DeletedAt),
@@ -746,7 +752,7 @@ func (s *sTryOn) GetTaskManageList(ctx context.Context, in dto.TryOnTaskManageLi
 			Where(fmt.Sprintf("%s.%s IS NULL", dao.AiTryOnTask.Table(), taskCols.DeletedAt))
 
 		if in.Status != "" {
-			query = query.Where(fmt.Sprintf("%s.%s", dao.AiTryOnTask.Table(), taskCols.Status), in.Status)
+			query = query.Where(fmt.Sprintf("%s.%s", aiTable, aiCols.Status), in.Status)
 		}
 		if in.Search != "" {
 			keyword := "%" + in.Search + "%"
@@ -769,17 +775,23 @@ func (s *sTryOn) GetTaskManageList(ctx context.Context, in dto.TryOnTaskManageLi
 
 	var rows []struct {
 		entity.AiTryOnTask
-		UserUuid       string `json:"user_uuid"`
-		UserName       string `json:"user_name"`
-		UserEmail      string `json:"user_email"`
-		UserAvatar     string `json:"user_avatar"`
-		UserIsDisabled int    `json:"user_is_disabled"`
+		Status         string      `json:"status"`
+		FailReason     string      `json:"fail_reason"`
+		FinishedAt     *gtime.Time `json:"finished_at"`
+		UserUuid       string      `json:"user_uuid"`
+		UserName       string      `json:"user_name"`
+		UserEmail      string      `json:"user_email"`
+		UserAvatar     string      `json:"user_avatar"`
+		UserIsDisabled int         `json:"user_is_disabled"`
 	}
 
 	query := buildTaskManageQuery()
 
 	err = query.Fields(
 		fmt.Sprintf("%s.*", dao.AiTryOnTask.Table()),
+		fmt.Sprintf("%s.%s AS status", aiTable, aiCols.Status),
+		fmt.Sprintf("%s.%s AS fail_reason", aiTable, aiCols.FailReason),
+		fmt.Sprintf("%s.%s AS finished_at", aiTable, aiCols.FinishedAt),
 		fmt.Sprintf("u.%s AS user_uuid", userCols.Uuid),
 		fmt.Sprintf("u.%s AS user_name", userCols.Name),
 		fmt.Sprintf("u.%s AS user_email", userCols.Email),
@@ -845,7 +857,7 @@ func (s *sTryOn) DeleteManageTask(ctx context.Context, in dto.TryOnTaskManageDel
 
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		var task entity.AiTryOnTask
-		if err := tx.Model(dao.AiTryOnTask.Table()).
+		if err := dao.AiTryOnTask.Ctx(ctx).TX(tx).
 			Where(taskCols.TaskNo, in.TaskNo).
 			Where(fmt.Sprintf("%s IS NULL", taskCols.DeletedAt)).
 			Limit(1).
@@ -856,7 +868,7 @@ func (s *sTryOn) DeleteManageTask(ctx context.Context, in dto.TryOnTaskManageDel
 			return gerror.New("试衣任务不存在")
 		}
 
-		if _, err := tx.Model(dao.AiTryOnTask.Table()).Data(g.Map{
+		if _, err := dao.AiTryOnTask.Ctx(ctx).TX(tx).Data(g.Map{
 			taskCols.DeletedAt: now,
 			taskCols.UpdatedAt: now,
 		}).
@@ -866,7 +878,7 @@ func (s *sTryOn) DeleteManageTask(ctx context.Context, in dto.TryOnTaskManageDel
 			return err
 		}
 
-		_, err := tx.Model(dao.AiTryOnAsset.Table()).Data(g.Map{
+		_, err := dao.AiTryOnAsset.Ctx(ctx).TX(tx).Data(g.Map{
 			assetCols.DeletedAt: now,
 			assetCols.UpdatedAt: now,
 		}).

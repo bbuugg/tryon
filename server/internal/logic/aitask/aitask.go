@@ -6,7 +6,6 @@ import (
 	"server/internal/dao"
 	"server/internal/model/entity"
 	"server/internal/service"
-	"strings"
 
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
@@ -54,7 +53,7 @@ func (s *sAiTask) CreateTaskRecord(ctx context.Context, taskType string, userId 
 	}
 
 	if taskNo == "" {
-		taskNo = generateTaskNo(taskType)
+		taskNo = uuid.NewString()
 	}
 	paramsJson, _ := json.Marshal(params)
 	cols := dao.AiTask.Columns()
@@ -121,8 +120,4 @@ func (s *sAiTask) UpdateTaskStatus(ctx context.Context, taskNo string, status st
 		Data(updateData).
 		Update()
 	return err
-}
-
-func generateTaskNo(taskType string) string {
-	return strings.ReplaceAll(uuid.New().String(), "-", "")
 }

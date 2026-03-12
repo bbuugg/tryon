@@ -33,7 +33,11 @@ func processTaskByNo(ctx context.Context, taskNo string) error {
 	if task == nil || task.Id == 0 {
 		return gerror.New("试衣任务不存在")
 	}
-	if task.Status == consts.TryOnTaskStatusSucceeded || task.Status == consts.TryOnTaskStatusFailed {
+	aiTask, err := service.AiTask().GetTask(ctx, taskNo)
+	if err != nil {
+		return err
+	}
+	if aiTask != nil && (aiTask.Status == consts.TryOnTaskStatusSucceeded || aiTask.Status == consts.TryOnTaskStatusFailed) {
 		return nil
 	}
 
