@@ -263,7 +263,6 @@ export function VideoStudioPage() {
               totalDurationMs={project.totalDurationMs}
               onShotSelect={setActiveShotId}
               onAddShot={handleAddShot}
-              onShotUpdate={handleShotUpdate}
             />
           </div>
         </div>

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { listVideoProjects, deleteVideoProject, listVideoCharacters, listVideoScenes, resolveVideoFileUrl, saveVideoProject } from "../api/video"
+import { listVideoProjects, deleteVideoProject, listVideoCharacters, listVideoScenes, resolveVideoFileUrl, createVideoProject } from "../api/video"
 import type { VideoProjectDetail, VideoAsset } from "../types"
 
 export function VideoStudioListPage() {
@@ -61,7 +61,7 @@ export function VideoStudioListPage() {
 
 		try {
 			setIsCreating(true)
-			const created = await saveVideoProject({
+			const created = await createVideoProject({
 				name: newProject.name,
 				description: newProject.description,
 				aspectRatio: newProject.aspectRatio,
@@ -98,7 +98,7 @@ export function VideoStudioListPage() {
 				</div>
 				<Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
 					<DialogTrigger asChild>
-						<Button className="gap-2 shadow-lg shadow-primary/20">
+						<Button className="gap-2 shadow-sm">
 							<Plus className="size-4" />
 							创建新项目
 						</Button>
@@ -148,7 +148,7 @@ export function VideoStudioListPage() {
 						</div>
 						<DialogFooter>
 							<Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} disabled={isCreating}>取消</Button>
-							<Button onClick={handleCreateProject} disabled={isCreating} className="gap-2">
+							<Button onClick={handleCreateProject} disabled={isCreating} className="gap-2 shadow-sm">
 								{isCreating && <Loader2 className="size-4 animate-spin" />}
 								创建并进入工作台
 							</Button>
@@ -177,7 +177,7 @@ export function VideoStudioListPage() {
 							</div>
 							<h3 className="text-lg font-medium text-foreground">暂无视频项目</h3>
 							<p className="text-sm text-muted-foreground mt-1">开启您的第一个 AI 视频创作之旅吧。</p>
-							<Button variant="outline" className="mt-6" onClick={() => setIsCreateDialogOpen(true)}>
+							<Button variant="outline" className="mt-6 rounded-2xl px-8 h-10 font-bold" onClick={() => setIsCreateDialogOpen(true)}>
 								立即创建
 							</Button>
 						</div>

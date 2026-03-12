@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useMemo } from "react"
+import { useRef, useState, useMemo } from "react"
 import { cn } from "@/lib/utils"
 import type { VideoShot } from "../types"
 import { Badge } from "@/components/ui/badge"
@@ -10,7 +10,6 @@ interface TimelineProps {
 	totalDurationMs: number
 	onShotSelect: (shotId: string) => void
 	onAddShot: () => void
-	onShotUpdate: (shotId: string, patch: Partial<VideoShot>) => void
 }
 
 export function Timeline({
@@ -19,7 +18,6 @@ export function Timeline({
 	totalDurationMs,
 	onShotSelect,
 	onAddShot,
-	onShotUpdate,
 }: TimelineProps) {
 	const containerRef = useRef<HTMLDivElement>(null)
 	const [zoom, setZoom] = useState(1) // pixels per ms

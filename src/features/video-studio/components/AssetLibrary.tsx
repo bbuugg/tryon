@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { resolveVideoFileUrl, saveVideoCharacter, deleteVideoCharacter, saveVideoScene, deleteVideoScene } from "../api/video"
+import { uploadTryOnFile } from "../../virtual-try-on/api/try-on"
 import type { VideoAsset } from "../types"
 
 interface AssetLibraryProps {
@@ -63,6 +64,22 @@ export function AssetLibrary({
 			resetForm()
 		}
 		setIsDialogOpen(true)
+	}
+
+	const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0]
+		if (!file) return
+
+		try {
+			setIsSubmitting(true)
+			const response = await uploadTryOnFile(file, activeTab === "character" ? "model" : "garment")
+			setFormData(prev => ({ ...prev, coverImage: response.fileUrl }))
+			toast.success("上传成功")
+		} catch (error) {
+			toast.error("上传失败")
+		} finally {
+			setIsSubmitting(false)
+		}
 	}
 
 	const handleSubmit = async () => {
@@ -140,7 +157,7 @@ export function AssetLibrary({
 					<Button 
 						variant="ghost" 
 						size="sm" 
-						className="w-full mt-3 h-8 border border-dashed border-primary/20 bg-primary/5 hover:bg-primary/10 text-primary text-[10px] gap-1.5 rounded-lg"
+						className="w-full mt-3 h-8 border border-dashed border-primary/20 bg-primary/5 hover:bg-primary/10 text-primary text-[10px] gap-1.5"
 						onClick={() => handleOpenDialog()}
 					>
 						<Plus className="size-3" />
@@ -273,18 +290,44 @@ export function AssetLibrary({
 							/>
 						</div>
 						<div className="grid gap-2">
-							<Label htmlFor="asset-image" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">封面视频/图片 URL</Label>
-							<div className="flex gap-2">
-								<Input
-									id="asset-image"
-									placeholder="https://..."
-									value={formData.coverImage}
-									onChange={(e) => setFormData({ ...formData, coverImage: e.target.value })}
-									className="bg-muted/30 border-none focus-visible:ring-primary/20 h-10 flex-1"
+							<Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">素材图片</Label>
+							<div 
+								className={cn(
+									"relative aspect-video rounded-2xl border border-dashed flex flex-col items-center justify-center cursor-pointer transition-all overflow-hidden",
+									formData.coverImage ? "border-solid border-primary/40 bg-muted/20" : "border-border/60 hover:border-primary/40 hover:bg-primary/5"
+								)}
+								onClick={() => document.getElementById("asset-upload")?.click()}
+							>
+								{formData.coverImage ? (
+									<>
+										<img 
+											src={resolveVideoFileUrl(formData.coverImage)} 
+											alt="Preview" 
+											className="w-full h-full object-cover"
+										/>
+										<div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+											<div className="bg-white/90 text-black px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm">
+												<ImageIcon className="size-3.5" />
+												更换图片
+											</div>
+										</div>
+									</>
+								) : (
+									<div className="flex flex-col items-center gap-2 text-muted-foreground">
+										<div className="p-3 rounded-full bg-muted/50 border border-border/40">
+											{isSubmitting ? <Loader2 className="size-5 animate-spin" /> : <Plus className="size-5" />}
+										</div>
+										<p className="text-xs font-medium">点击上传图片</p>
+									</div>
+								)}
+								<input 
+									id="asset-upload" 
+									type="file" 
+									accept="image/*" 
+									className="hidden" 
+									onChange={handleFileUpload}
+									disabled={isSubmitting}
 								/>
-								<Button size="icon" variant="outline" className="h-10 w-10 shrink-0 border-border/30">
-									<ImageIcon className="size-4" />
-								</Button>
 							</div>
 						</div>
 						<div className="grid gap-2">
@@ -301,7 +344,7 @@ export function AssetLibrary({
 					</div>
 					<DialogFooter className="gap-2 sm:gap-0">
 						<Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isSubmitting}>取消</Button>
-						<Button onClick={handleSubmit} disabled={isSubmitting} className="gap-2 px-6 shadow-lg shadow-primary/20">
+						<Button onClick={handleSubmit} disabled={isSubmitting} className="gap-2 px-6 shadow-sm">
 							{isSubmitting && <Loader2 className="size-4 animate-spin" />}
 							完成保存
 						</Button>
