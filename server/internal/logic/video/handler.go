@@ -2,9 +2,11 @@ package video
 
 import (
 	"context"
+	"encoding/json"
 	"server/internal/consts"
 	"server/internal/dao"
 	"server/internal/logic/aitask"
+	"server/internal/service"
 
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
@@ -15,7 +17,21 @@ func init() {
 }
 
 // HandleVideoSnapshot is the entry point for aitask worker to process video snapshot tasks.
-func HandleVideoSnapshot(ctx context.Context, shotNo string) error {
+func HandleVideoSnapshot(ctx context.Context, taskNo string) error {
+	shotNo := taskNo
+	taskRecord, err := service.AiTask().GetTask(ctx, taskNo)
+	if err != nil {
+		return err
+	}
+	if taskRecord != nil && taskRecord.ParamsJson != "" {
+		var params map[string]interface{}
+		if json.Unmarshal([]byte(taskRecord.ParamsJson), &params) == nil {
+			if v, ok := params["shot_id"]; ok {
+				shotNo = g.NewVar(v).String()
+			}
+		}
+	}
+
 	// Find the shot
 	record, err := dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, shotNo).One()
 	if err != nil {
@@ -37,7 +53,7 @@ func HandleVideoSnapshot(ctx context.Context, shotNo string) error {
 	// 2. Trigger generation
 	result, err := aitask.Execute(ctx, &aitask.TaskRequest{
 		Type:   consts.AiTaskTypeVideoSnapshot,
-		TaskNo: shotNo,
+		TaskNo: taskNo,
 		Prompt: g.NewVar(shotMap[dao.VideoShot.Columns().Prompt]).String(),
 		ExtraParams: map[string]interface{}{
 			"lens":           g.NewVar(shotMap[dao.VideoShot.Columns().Lens]).String(),

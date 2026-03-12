@@ -319,7 +319,7 @@ export function VideoStudioPage() {
         snapshotStatus: result.snapshotStatus,
         snapshotImageUrl: result.snapshotImageUrl,
       })
-      toast.success("镜头快照已生成")
+      toast.success("镜头快照任务已提交")
     } catch {
       handleShotUpdate(activeShot.shotId, { snapshotStatus: "succeeded" })
       toast.info("演示环境中，已生成模拟快照结果")
@@ -327,6 +327,34 @@ export function VideoStudioPage() {
       setGeneratingShotId("")
     }
   }
+
+  useEffect(() => {
+    if (!project?.projectNo || !activeShot?.shotId) return
+    if (activeShot.snapshotStatus !== "pending") return
+
+    let cancelled = false
+    const poll = async () => {
+      try {
+        const remoteProject = await getVideoProjectDetail(project.projectNo)
+        if (cancelled) return
+        updateProject(remoteProject)
+        const nextActive = remoteProject.shots?.find((shot) => shot.shotId === activeShot.shotId)
+        if (nextActive && nextActive.snapshotStatus === "pending") {
+          timer = window.setTimeout(poll, 2000)
+        }
+      } catch {
+        if (!cancelled) {
+          timer = window.setTimeout(poll, 3000)
+        }
+      }
+    }
+
+    let timer = window.setTimeout(poll, 2000)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [project?.projectNo, activeShot?.shotId, activeShot?.snapshotStatus])
 
   if (isBootstrapping || !project) {
     return (

@@ -366,30 +366,35 @@ func (s *sVideo) updateProjectTotalDuration(ctx context.Context, projectNo strin
 }
 
 func (s *sVideo) ShotSnapshotCreate(ctx context.Context, in dto.VideoSnapshotCreateInput) (out *dto.VideoSnapshotCreateOutput, err error) {
-	// 1. Update status to pending in video shot table
-	_, err = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, in.ShotId).Data(g.Map{
-		dao.VideoShot.Columns().SnapshotStatus: "pending",
-		dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
-	}).Update()
-	if err != nil {
-		return nil, err
-	}
-
-	// 2. Create generic task record (this handles MQ publishing)
-	_, err = service.AiTask().CreateTask(ctx, consts.AiTaskTypeVideoSnapshot, in.UserId, g.Map{
-		"task_no":         in.ShotId, // Reuse ShotId as taskNo
+	// 1. Create task record
+	taskNo, err := service.AiTask().CreateTaskRecord(ctx, consts.AiTaskTypeVideoSnapshot, in.UserId, g.Map{
+		"shot_id":         in.ShotId,
+		"project_no":      in.ProjectNo,
 		"prompt":          in.Prompt,
 		"lens":            in.Lens,
 		"camera_movement": in.CameraMovement,
 	})
 
 	if err != nil {
-		// Update status to failed
-		_, _ = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, in.ShotId).Data(g.Map{
-			dao.VideoShot.Columns().SnapshotStatus: "failed",
-			dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
-		}).Update()
 		return nil, gerror.Wrap(err, "创建视频快照任务失败")
+	}
+
+	// 2. Update status to pending in video shot table and store task id
+	_, err = dao.VideoShot.Ctx(ctx).Where(dao.VideoShot.Columns().ShotNo, in.ShotId).Data(g.Map{
+		dao.VideoShot.Columns().SnapshotStatus: "pending",
+		dao.VideoShot.Columns().SnapshotTaskId: taskNo,
+		dao.VideoShot.Columns().UpdatedAt:      gtime.Now(),
+	}).Update()
+	if err != nil {
+		return nil, err
+	}
+
+	// 3. Publish to MQ; fallback to local execution if MQ is unavailable
+	if err := service.AiTask().PublishTask(ctx, taskNo); err != nil {
+		g.Log().Warningf(ctx, "Publish task failed, fallback to local handler: %v", err)
+		go func(task string) {
+			_ = HandleVideoSnapshot(context.Background(), task)
+		}(taskNo)
 	}
 
 	return &dto.VideoSnapshotCreateOutput{

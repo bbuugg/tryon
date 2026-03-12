@@ -230,35 +230,7 @@ export function ShotInspector({
 						</div>
 					</div>
 
-					{/* Summary */}
-					<div className="rounded-xl border border-border/40 bg-primary/5 p-3 space-y-2">
-						<div className="flex items-center gap-2 text-[10px] font-bold text-primary">
-							<Wand2 className="size-3" />
-							AI 生成摘要
-						</div>
-						{activeCharacters.length > 0 && (
-							<div className="flex flex-wrap gap-2">
-								{activeCharacters.map((char) => (
-									<div key={char.assetNo} className="flex items-center gap-2 rounded-full bg-background/70 border border-border/40 pr-3">
-										<img
-											src={resolveVideoFileUrl(char.coverImageUrl)}
-											alt={char.name}
-											className="size-6 rounded-full object-cover"
-										/>
-										<span className="text-[10px] font-medium">{char.name}</span>
-									</div>
-								))}
-							</div>
-						)}
-						<div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[10px]">
-							<div className="text-muted-foreground">当前角色：</div>
-							<div className="font-medium truncate">{activeCharacterNames.join("、") || "N/A"}</div>
-							<div className="text-muted-foreground">场景背景：</div>
-							<div className="font-medium truncate">{activeSceneName || "N/A"}</div>
-							<div className="text-muted-foreground">机位构图：</div>
-							<div className="font-medium">{videoLensLabels[activeShot.lens]}</div>
-						</div>
-					</div>
+					{/* Summary removed */}
 				</CardContent>
 			</Card>
 
