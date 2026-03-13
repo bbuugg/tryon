@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS `user_image` (
   `file_url`     VARCHAR(500)    NOT NULL DEFAULT '' COMMENT '文件访问地址',
   `is_public`    TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '是否公开供他人使用：0否/1是',
   `use_count`    INT UNSIGNED    NOT NULL DEFAULT 0 COMMENT '被使用次数',
+  `points_cost`  INT UNSIGNED    NOT NULL DEFAULT 0 COMMENT '使用所需积分，0=免费',
   `created_at`   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at`   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted_at`   DATETIME        DEFAULT NULL COMMENT '删除时间',

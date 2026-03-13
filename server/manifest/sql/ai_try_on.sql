@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS `ai_try_on_task` (
   `strength` TINYINT UNSIGNED NOT NULL DEFAULT 70 COMMENT '服装保留强度，范围0-100',
   `model_image_name` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '模特图文件名',
   `model_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '模特图地址',
+  `model_image_no` VARCHAR(36) NOT NULL DEFAULT '' COMMENT '使用的他人模特图编号，空=自己上传',
   `garment_image_name` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '服饰图文件名',
   `garment_image_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '服饰图地址',
   `result_image_name` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '结果图文件名',
