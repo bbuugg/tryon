@@ -99,6 +99,10 @@
     @apply min-h-screen bg-background text-foreground antialiased;
   }
 
+  button {
+    @apply cursor-pointer;
+  }
+
   ::selection {
     background: color-mix(in oklab, var(--primary) 24%, white);
     color: var(--foreground);
