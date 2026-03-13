@@ -1,5 +1,5 @@
-import { useRef, useState, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react"
-import { ImagePlus, LoaderCircle, LogIn, RefreshCw, Shirt, ShieldAlert, Sparkles, UserRound, Zap } from "lucide-react"
+import { ImagePlus, LoaderCircle, LogIn, RefreshCw, ShieldAlert, Shirt, Sparkles, UserRound, Zap } from "lucide-react"
+import { useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
@@ -19,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Slider } from "@/components/ui/slider"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
@@ -32,10 +31,10 @@ import {
 } from "../data/mock"
 import type {
   ProviderCatalogState,
-  TryOnProviderOption,
   SelectedImageAsset,
   TryOnFormState,
   TryOnPreset,
+  TryOnProviderOption,
 } from "../types"
 
 type TryOnFormProps = {

@@ -1,16 +1,16 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { Badge } from "@/components/ui/badge"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Wand2, Layers, Settings2, FileText, Check } from "lucide-react"
-import { useState } from "react"
 import { cn } from "@/lib/utils"
+import { Check, FileText, Layers, Settings2 } from "lucide-react"
+import { useState } from "react"
 import { resolveVideoFileUrl } from "../api/video"
-import type { VideoShot, VideoAsset, VideoProjectDetail } from "../types"
-import { videoLensOptions, videoLensLabels } from "../data/mock"
+import { videoLensOptions } from "../data/mock"
+import type { VideoAsset, VideoProjectDetail, VideoShot } from "../types"
 
 interface ShotInspectorProps {
 	project: VideoProjectDetail
@@ -62,10 +62,7 @@ export function ShotInspector({
 
 	const activeCharacterNos = activeShot.characterNos ?? []
 	const activeCharacters = characters.filter((char) => activeCharacterNos.includes(char.assetNo))
-	const activeCharacterNames = activeCharacters.map((char) => char.name)
-
 	const activeScene = scenes.find((scene) => scene.assetNo === activeShot.sceneNo)
-	const activeSceneName = activeScene?.name || ""
 
 	const openCharacterDialog = () => {
 		setPendingCharacterNos(activeCharacterNos)
