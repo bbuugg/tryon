@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 
-import groupQrImage from "@/assets/images/group.jpg";
 import { LogIn, LogOut, Menu, QrCode, Settings2, Sparkles, UserRound } from "lucide-react";
 import { Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router";
 
@@ -245,11 +244,11 @@ export function AppShellLayout() {
                     className="w-[220px] rounded-2xl p-3"
                   >
                     <div className="space-y-3">
-                      <div className="overflow-hidden rounded-lg border border-border/40 bg-white p-1 shadow-sm">
+                      <div className="overflow-hidden rounded-lg border border-border/40 bg-white px-1 py-3 shadow-sm">
                         <img
                           src="https://www.codeemo.cn/wechat-qrcode"
                           alt="微信二维码"
-                          className="h-44 w-full rounded-md object-contain"
+                          className="h-auto w-full rounded-md object-contain"
                         />
                       </div>
                       <div className="space-y-1 text-center">
