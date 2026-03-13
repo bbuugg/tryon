@@ -3,12 +3,15 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
-import { Check, FileText, Layers, Settings2 } from "lucide-react"
+import { Check, Edit3, FileText, Image as ImageIcon, Layers, Loader2, Plus, Settings2, Sparkles, Trash2 } from "lucide-react"
 import { useState } from "react"
-import { resolveVideoFileUrl } from "../api/video"
+import { toast } from "sonner"
+import { uploadTryOnFile } from "../../virtual-try-on/api/try-on"
+import { deleteVideoCharacter, deleteVideoScene, resolveVideoFileUrl, saveVideoCharacter, saveVideoScene } from "../api/video"
 import { videoLensOptions } from "../data/mock"
 import type { VideoAsset, VideoProjectDetail, VideoShot } from "../types"
 
@@ -19,6 +22,7 @@ interface ShotInspectorProps {
 	scenes: VideoAsset[]
 	onProjectUpdate: (patch: Partial<VideoProjectDetail>) => void
 	onShotUpdate: (patch: Partial<VideoShot>) => void
+	onAssetUpdate?: () => void
 }
 
 export function ShotInspector({
@@ -28,11 +32,24 @@ export function ShotInspector({
 	scenes,
 	onProjectUpdate,
 	onShotUpdate,
+	onAssetUpdate,
 }: ShotInspectorProps) {
 	const [isCharacterDialogOpen, setIsCharacterDialogOpen] = useState(false)
 	const [isSceneDialogOpen, setIsSceneDialogOpen] = useState(false)
 	const [pendingCharacterNos, setPendingCharacterNos] = useState<string[]>([])
 	const [pendingSceneNo, setPendingSceneNo] = useState<string>("")
+	
+	// Asset management state
+	const [isAssetFormOpen, setIsAssetFormOpen] = useState(false)
+	const [isSubmitting, setIsSubmitting] = useState(false)
+	const [editingAsset, setEditingAsset] = useState<VideoAsset | null>(null)
+	const [assetFormData, setAssetFormData] = useState({
+		name: "",
+		description: "",
+		prompt: "",
+		coverImage: ""
+	})
+	const [confirmDeleteData, setConfirmDeleteData] = useState<{ isOpen: boolean, assetNo: string, type: "character" | "scene" } | null>(null)
 
 	if (!activeShot) {
 		return (
@@ -78,6 +95,102 @@ export function ShotInspector({
 		setPendingCharacterNos((prev) =>
 			prev.includes(assetNo) ? prev.filter((item) => item !== assetNo) : [...prev, assetNo]
 		)
+	}
+
+	// Asset management functions
+	const resetAssetForm = () => {
+		setEditingAsset(null)
+		setAssetFormData({ name: "", description: "", prompt: "", coverImage: "" })
+	}
+
+	const handleOpenAssetForm = (asset?: VideoAsset, type?: "character" | "scene") => {
+		if (asset) {
+			setEditingAsset(asset)
+			setAssetFormData({
+				name: asset.name,
+				description: "",
+				prompt: asset.prompt,
+				coverImage: asset.coverImageUrl
+			})
+		} else {
+			resetAssetForm()
+		}
+		setIsAssetFormOpen(true)
+	}
+
+	const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: "character" | "scene") => {
+		const file = e.target.files?.[0]
+		if (!file) return
+
+		try {
+			setIsSubmitting(true)
+			const response = await uploadTryOnFile(file, type === "character" ? "model" : "garment")
+			setAssetFormData(prev => ({ ...prev, coverImage: response.fileUrl }))
+			toast.success("上传成功")
+		} catch (error) {
+			toast.error("上传失败")
+		} finally {
+			setIsSubmitting(false)
+		}
+	}
+
+	const handleAssetSubmit = async (type: "character" | "scene") => {
+		if (!assetFormData.name.trim()) {
+			toast.error("请输入名称")
+			return
+		}
+
+		try {
+			setIsSubmitting(true)
+			const commonPayload = {
+				name: assetFormData.name,
+				description: assetFormData.description,
+				coverImage: assetFormData.coverImage,
+				prompt: assetFormData.prompt,
+				tags: []
+			}
+
+			if (type === "character") {
+				await saveVideoCharacter({
+					...commonPayload,
+					projectNo: project.projectNo,
+					characterNo: editingAsset?.assetNo
+				})
+			} else {
+				await saveVideoScene({
+					...commonPayload,
+					projectNo: project.projectNo,
+					sceneNo: editingAsset?.assetNo
+				})
+			}
+
+			toast.success(editingAsset ? "更新成功" : "创建成功")
+			setIsAssetFormOpen(false)
+			resetAssetForm()
+			onAssetUpdate?.()
+		} catch (error) {
+			toast.error("保存失败")
+		} finally {
+			setIsSubmitting(false)
+		}
+	}
+
+	const handleAssetDelete = async (assetNo: string, type: "character" | "scene") => {
+		try {
+			setIsSubmitting(true)
+			if (type === "character") {
+				await deleteVideoCharacter(project.projectNo, assetNo)
+			} else {
+				await deleteVideoScene(project.projectNo, assetNo)
+			}
+			toast.success("已删除")
+			setConfirmDeleteData(null)
+			onAssetUpdate?.()
+		} catch (error) {
+			toast.error("删除失败")
+		} finally {
+			setIsSubmitting(false)
+		}
 	}
 
 	return (
@@ -232,37 +345,78 @@ export function ShotInspector({
 			</Card>
 
 			<Dialog open={isCharacterDialogOpen} onOpenChange={setIsCharacterDialogOpen}>
-				<DialogContent className="sm:max-w-[620px] border-border/40 backdrop-blur-2xl">
+				<DialogContent className="sm:max-w-[720px] max-h-[80vh] border-border/40 backdrop-blur-2xl flex flex-col">
 					<DialogHeader>
 						<DialogTitle>选择角色</DialogTitle>
 						<DialogDescription>可同时选择多个角色，用于同一镜头的多人物呈现。</DialogDescription>
 					</DialogHeader>
-					<div className="grid grid-cols-2 gap-3 py-2">
-						{characters.map((char) => {
-							const selected = pendingCharacterNos.includes(char.assetNo)
-							return (
-								<button
-									key={char.assetNo}
-									type="button"
-									onClick={() => togglePendingCharacter(char.assetNo)}
-									className={cn(
-										"relative rounded-xl border text-left overflow-hidden transition-all group",
-										selected ? "border-primary ring-2 ring-primary/20" : "border-border/40 hover:border-primary/50"
-									)}
-								>
-									<img src={resolveVideoFileUrl(char.coverImageUrl)} alt={char.name} className="h-32 w-full object-cover" />
-									<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-									<div className="absolute bottom-2 left-2 right-2 text-xs text-white font-semibold truncate">
-										{char.name}
-									</div>
-									{selected && (
-										<div className="absolute top-2 right-2 size-6 rounded-full bg-primary text-white flex items-center justify-center shadow">
-											<Check className="size-4" />
+					<div className="flex-1 overflow-y-auto py-2">
+						<div className="mb-3">
+							<Button
+								variant="ghost"
+								size="sm"
+								className="w-full h-9 border border-dashed border-primary/20 bg-primary/5 hover:bg-primary/10 text-primary text-xs gap-2"
+								onClick={() => {
+									resetAssetForm()
+									setIsAssetFormOpen(true)
+								}}
+							>
+								<Plus className="size-4" />
+								新增角色
+							</Button>
+						</div>
+						<div className="grid grid-cols-3 gap-3">
+							{characters.map((char) => {
+								const selected = pendingCharacterNos.includes(char.assetNo)
+								return (
+									<div key={char.assetNo} className="relative">
+										<button
+											type="button"
+											onClick={() => togglePendingCharacter(char.assetNo)}
+											className={cn(
+												"relative rounded-xl border text-left overflow-hidden transition-all group w-full",
+												selected ? "border-primary ring-2 ring-primary/20" : "border-border/40 hover:border-primary/50"
+											)}
+										>
+											<img src={resolveVideoFileUrl(char.coverImageUrl)} alt={char.name} className="h-32 w-full object-cover" />
+											<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+											<div className="absolute bottom-2 left-2 right-2 text-xs text-white font-semibold truncate">
+												{char.name}
+											</div>
+											{selected && (
+												<div className="absolute top-2 right-2 size-6 rounded-full bg-primary text-white flex items-center justify-center shadow">
+													<Check className="size-4" />
+												</div>
+											)}
+										</button>
+										<div className="absolute top-2 left-2 flex gap-1 opacity-0 hover:opacity-100 transition-opacity z-10">
+											<Button
+												size="icon"
+												variant="secondary"
+												className="size-6 bg-black/60 hover:bg-primary text-white border-none backdrop-blur-md rounded-md"
+												onClick={(e) => { 
+													e.stopPropagation()
+													handleOpenAssetForm(char, "character")
+												}}
+											>
+												<Edit3 className="size-3" />
+											</Button>
+											<Button
+												size="icon"
+												variant="secondary"
+												className="size-6 bg-black/60 hover:bg-destructive text-white border-none backdrop-blur-md rounded-md"
+												onClick={(e) => { 
+													e.stopPropagation()
+													setConfirmDeleteData({ isOpen: true, assetNo: char.assetNo, type: "character" })
+												}}
+											>
+												<Trash2 className="size-3" />
+											</Button>
 										</div>
-									)}
-								</button>
-							)
-						})}
+									</div>
+								)
+							})}
+						</div>
 					</div>
 					<DialogFooter className="gap-2 sm:gap-0">
 						<Button variant="ghost" onClick={() => setIsCharacterDialogOpen(false)}>取消</Button>
@@ -279,37 +433,78 @@ export function ShotInspector({
 			</Dialog>
 
 			<Dialog open={isSceneDialogOpen} onOpenChange={setIsSceneDialogOpen}>
-				<DialogContent className="sm:max-w-[620px] border-border/40 backdrop-blur-2xl">
+				<DialogContent className="sm:max-w-[720px] max-h-[80vh] border-border/40 backdrop-blur-2xl flex flex-col">
 					<DialogHeader>
 						<DialogTitle>选择场景</DialogTitle>
 						<DialogDescription>每个镜头只能关联一个场景。</DialogDescription>
 					</DialogHeader>
-					<div className="grid gap-3 py-2">
-						{scenes.map((scene) => {
-							const selected = pendingSceneNo === scene.assetNo
-							return (
-								<button
-									key={scene.assetNo}
-									type="button"
-									onClick={() => setPendingSceneNo(scene.assetNo)}
-									className={cn(
-										"relative rounded-xl border text-left overflow-hidden transition-all group",
-										selected ? "border-primary ring-2 ring-primary/20" : "border-border/40 hover:border-primary/50"
-									)}
-								>
-									<img src={resolveVideoFileUrl(scene.coverImageUrl)} alt={scene.name} className="h-32 w-full object-cover" />
-									<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-									<div className="absolute bottom-2 left-2 right-2 text-xs text-white font-semibold truncate">
-										{scene.name}
-									</div>
-									{selected && (
-										<div className="absolute top-2 right-2 size-6 rounded-full bg-primary text-white flex items-center justify-center shadow">
-											<Check className="size-4" />
+					<div className="flex-1 overflow-y-auto py-2">
+						<div className="mb-3">
+							<Button
+								variant="ghost"
+								size="sm"
+								className="w-full h-9 border border-dashed border-primary/20 bg-primary/5 hover:bg-primary/10 text-primary text-xs gap-2"
+								onClick={() => {
+									resetAssetForm()
+									setIsAssetFormOpen(true)
+								}}
+							>
+								<Plus className="size-4" />
+								新增场景
+							</Button>
+						</div>
+						<div className="grid grid-cols-2 gap-3">
+							{scenes.map((scene) => {
+								const selected = pendingSceneNo === scene.assetNo
+								return (
+									<div key={scene.assetNo} className="relative">
+										<button
+											type="button"
+											onClick={() => setPendingSceneNo(scene.assetNo)}
+											className={cn(
+												"relative rounded-xl border text-left overflow-hidden transition-all group w-full",
+												selected ? "border-primary ring-2 ring-primary/20" : "border-border/40 hover:border-primary/50"
+											)}
+										>
+											<img src={resolveVideoFileUrl(scene.coverImageUrl)} alt={scene.name} className="h-28 w-full object-cover" />
+											<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+											<div className="absolute bottom-2 left-2 right-2 text-xs text-white font-semibold truncate">
+												{scene.name}
+											</div>
+											{selected && (
+												<div className="absolute top-2 right-2 size-6 rounded-full bg-primary text-white flex items-center justify-center shadow">
+													<Check className="size-4" />
+												</div>
+											)}
+										</button>
+										<div className="absolute top-2 left-2 flex gap-1 opacity-0 hover:opacity-100 transition-opacity z-10">
+											<Button
+												size="icon"
+												variant="secondary"
+												className="size-6 bg-black/60 hover:bg-primary text-white border-none backdrop-blur-md rounded-md"
+												onClick={(e) => { 
+													e.stopPropagation()
+													handleOpenAssetForm(scene, "scene")
+												}}
+											>
+												<Edit3 className="size-3" />
+											</Button>
+											<Button
+												size="icon"
+												variant="secondary"
+												className="size-6 bg-black/60 hover:bg-destructive text-white border-none backdrop-blur-md rounded-md"
+												onClick={(e) => { 
+													e.stopPropagation()
+													setConfirmDeleteData({ isOpen: true, assetNo: scene.assetNo, type: "scene" })
+												}}
+											>
+												<Trash2 className="size-3" />
+											</Button>
 										</div>
-									)}
-								</button>
-							)
-						})}
+									</div>
+								)
+							})}
+						</div>
 					</div>
 					<DialogFooter className="gap-2 sm:gap-0">
 						<Button variant="ghost" onClick={() => setIsSceneDialogOpen(false)}>取消</Button>
@@ -321,6 +516,123 @@ export function ShotInspector({
 							disabled={!pendingSceneNo}
 						>
 							确认选择
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+
+			{/* Asset Creation/Edit Dialog */}
+			<Dialog open={isAssetFormOpen} onOpenChange={setIsAssetFormOpen}>
+				<DialogContent className="sm:max-w-[500px] border-border/40 backdrop-blur-2xl">
+					<DialogHeader>
+						<DialogTitle className="flex items-center gap-2">
+							<Sparkles className="size-5 text-primary" />
+							{editingAsset ? "编辑" : "新增"}{isCharacterDialogOpen ? "角色" : "场景"}
+						</DialogTitle>
+						<DialogDescription>
+							配置您的 AI 素材参数，系统将以此为基础生成画面。
+						</DialogDescription>
+					</DialogHeader>
+					<div className="grid gap-5 py-4">
+						<div className="grid gap-2">
+							<Label htmlFor="asset-name" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">名称</Label>
+							<Input
+								id="asset-name"
+								placeholder="例如：时尚超模、都市赛博街道"
+								value={assetFormData.name}
+								onChange={(e) => setAssetFormData({ ...assetFormData, name: e.target.value })}
+								className="bg-muted/20 border border-border/40 focus-visible:ring-primary/20 h-10"
+							/>
+						</div>
+						<div className="grid gap-2">
+							<Label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">素材图片</Label>
+							<div
+								className={cn(
+									"relative aspect-video rounded-2xl border border-dashed flex flex-col items-center justify-center cursor-pointer transition-all overflow-hidden",
+									assetFormData.coverImage ? "border-solid border-primary/40 bg-muted/20" : "border-border/60 hover:border-primary/40 hover:bg-primary/5"
+								)}
+								onClick={() => document.getElementById("asset-upload-input")?.click()}
+							>
+								{assetFormData.coverImage ? (
+									<>
+										<img
+											src={resolveVideoFileUrl(assetFormData.coverImage)}
+											alt="Preview"
+											className="w-full h-full object-cover"
+										/>
+										<div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+											<div className="bg-white/90 text-black px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm">
+												<ImageIcon className="size-3.5" />
+												更换图片
+											</div>
+										</div>
+									</>
+								) : (
+									<div className="flex flex-col items-center gap-2 text-muted-foreground">
+										<div className="p-3 rounded-full bg-muted/50 border border-border/40">
+											{isSubmitting ? <Loader2 className="size-5 animate-spin" /> : <Plus className="size-5" />}
+										</div>
+										<p className="text-xs font-medium">点击上传图片</p>
+									</div>
+								)}
+								<input
+									id="asset-upload-input"
+									type="file"
+									accept="image/*"
+									className="hidden"
+									onChange={(e) => handleFileUpload(e, isCharacterDialogOpen ? "character" : "scene")}
+									disabled={isSubmitting}
+								/>
+							</div>
+						</div>
+						<div className="grid gap-2">
+							<Label htmlFor="asset-prompt" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">AI 提示词 (Prompt)</Label>
+							<Textarea
+								id="asset-prompt"
+								placeholder="详细描述这个素材的视觉特征..."
+								value={assetFormData.prompt}
+								onChange={(e) => setAssetFormData({ ...assetFormData, prompt: e.target.value })}
+								className="bg-muted/20 border border-border/40 focus-visible:ring-primary/20 min-h-[120px] resize-none"
+							/>
+							<p className="text-[10px] text-muted-foreground italic">提示：详细的提示词有助于提高 AI 生成的准确度。</p>
+						</div>
+					</div>
+					<DialogFooter className="gap-2 sm:gap-0">
+						<Button variant="ghost" onClick={() => setIsAssetFormOpen(false)} disabled={isSubmitting}>取消</Button>
+						<Button 
+							onClick={() => handleAssetSubmit(isCharacterDialogOpen ? "character" : "scene")} 
+							disabled={isSubmitting} 
+							className="gap-2 px-6 shadow-sm"
+						>
+							{isSubmitting && <Loader2 className="size-4 animate-spin" />}
+							完成保存
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+
+			{/* Deletion Confirmation Dialog */}
+			<Dialog open={!!confirmDeleteData?.isOpen} onOpenChange={(open) => !open && setConfirmDeleteData(null)}>
+				<DialogContent className="sm:max-w-[400px] border-border/40 backdrop-blur-2xl">
+					<DialogHeader>
+						<DialogTitle className="flex items-center gap-2">
+							<Trash2 className="size-5 text-destructive" />
+							确认删除
+						</DialogTitle>
+						<DialogDescription>
+							确定要删除这个{confirmDeleteData?.type === "character" ? "角色" : "场景"}吗？此操作不可撤销。
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter className="gap-2 sm:gap-0 mt-4">
+						<Button variant="ghost" onClick={() => setConfirmDeleteData(null)} disabled={isSubmitting}>取消</Button>
+						<Button
+							variant="destructive"
+							onClick={() => confirmDeleteData && handleAssetDelete(confirmDeleteData.assetNo, confirmDeleteData.type)}
+							disabled={isSubmitting}
+							className="gap-2 shadow-sm"
+						>
+							{isSubmitting && <Loader2 className="size-4 animate-spin" />}
+							确定删除
 						</Button>
 					</DialogFooter>
 				</DialogContent>

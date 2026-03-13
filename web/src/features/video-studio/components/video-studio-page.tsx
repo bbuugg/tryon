@@ -13,8 +13,6 @@ import { createVideoShotSnapshot, listVideoCharacters, listVideoScenes, saveVide
 import type { VideoAsset, VideoProjectDetail, VideoShot } from "../types"
 
 import { Timeline } from "./Timeline"
-import { AssetLibrary } from "./AssetLibrary"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PreviewMonitor } from "./PreviewMonitor"
 import { ShotInspector } from "./ShotInspector"
 
@@ -70,7 +68,6 @@ export function VideoStudioPage() {
   const [isBootstrapping, setIsBootstrapping] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [generatingShotId, setGeneratingShotId] = useState("")
-  const [isAssetDialogOpen, setIsAssetDialogOpen] = useState(false)
   const projectRef = useRef<VideoProjectDetail | null>(null)
   const shotUpdateTimersRef = useRef<Record<string, number>>({})
 
@@ -122,6 +119,7 @@ export function VideoStudioPage() {
 
   useEffect(() => {
     void bootstrap()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectNo])
 
   function updateProject(nextProject: VideoProjectDetail) {
@@ -393,9 +391,6 @@ export function VideoStudioPage() {
               <Sparkles className={cn("size-4", generatingShotId && "animate-spin")} />
               {generatingShotId ? "生成中..." : "生成镜号快照"}
             </Button>
-            <Button type="button" variant="outline" onClick={() => setIsAssetDialogOpen(true)}>
-              创意素材
-            </Button>
             <Button type="button" onClick={handleSaveProject} disabled={isSaving}>
               <Save className="size-4" />
               {isSaving ? "正在保存..." : "发布并保存项目"}
@@ -441,24 +436,10 @@ export function VideoStudioPage() {
             scenes={scenes}
             onProjectUpdate={(patch) => updateProject({ ...project, ...patch })}
             onShotUpdate={(patch) => handleShotUpdate(activeShot?.shotId || "", patch)}
+            onAssetUpdate={bootstrap}
           />
         </div>
       </div>
-
-			<Dialog open={isAssetDialogOpen} onOpenChange={setIsAssetDialogOpen}>
-				<DialogContent className="sm:max-w-[980px] max-h-[80vh] overflow-y-auto border-border/40 backdrop-blur-2xl">
-					<DialogHeader>
-						<DialogTitle>创意素材管理</DialogTitle>
-					</DialogHeader>
-					<AssetLibrary 
-						projectNo={project.projectNo}
-						characters={characters} 
-						scenes={scenes} 
-						onAssetUpdate={bootstrap}
-						isBootstrapping={isBootstrapping}
-					/>
-				</DialogContent>
-			</Dialog>
     </div>
   )
 }
