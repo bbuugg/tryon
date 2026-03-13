@@ -11,9 +11,11 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { listVideoProjects, deleteVideoProject, resolveVideoFileUrl, createVideoProject } from "../api/video"
 import type { VideoProjectDetail } from "../types"
+import { useSessionStore } from "@/features/auth/store/session-store"
 
 export function VideoStudioListPage() {
 	const navigate = useNavigate()
+	const { isLoggedIn, isDisabled } = useSessionStore()
 	const [projects, setProjects] = useState<VideoProjectDetail[]>([])
 	const [isLoading, setIsLoading] = useState(true)
 	
@@ -27,6 +29,11 @@ export function VideoStudioListPage() {
 	const [confirmDeleteData, setConfirmDeleteData] = useState<{ isOpen: boolean, projectNo: string } | null>(null)
 
 	const fetchData = async () => {
+		if (!isLoggedIn || isDisabled) {
+			setProjects([])
+			setIsLoading(false)
+			return
+		}
 		try {
 			setIsLoading(true)
 			const projList = await listVideoProjects()
@@ -41,9 +48,13 @@ export function VideoStudioListPage() {
 
 	useEffect(() => {
 		fetchData()
-	}, [])
+	}, [isLoggedIn, isDisabled])
 
 	const handleCreateProject = async () => {
+		if (!isLoggedIn || isDisabled) {
+			toast.error("请先登录后再创建项目")
+			return
+		}
 		if (!newProject.name.trim()) {
 			toast.error("请输入项目名称")
 			return
@@ -86,7 +97,7 @@ export function VideoStudioListPage() {
 				</div>
 				<Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
 					<DialogTrigger asChild>
-						<Button >
+						<Button disabled={!isLoggedIn || isDisabled}>
 							<Plus className="size-4" />
 							创建新项目
 						</Button>
@@ -138,7 +149,23 @@ export function VideoStudioListPage() {
 			</div>
 
 			<div className="space-y-6">
-				{projects.length === 0 && !isLoading ? (
+				{!isLoggedIn ? (
+					<div className="flex flex-col items-center justify-center py-20 border border-dashed rounded-3xl bg-muted/5">
+						<div className="p-4 rounded-full bg-primary/5 text-primary mb-4">
+							<Clapperboard className="size-10" />
+						</div>
+						<h3 className="text-lg font-medium text-foreground">请先登录</h3>
+						<p className="text-sm text-muted-foreground mt-1">登录后即可进入视频大师工作台，创作您的 AI 视频。</p>
+					</div>
+				) : isDisabled ? (
+					<div className="flex flex-col items-center justify-center py-20 border border-dashed rounded-3xl bg-muted/5">
+						<div className="p-4 rounded-full bg-destructive/5 text-destructive mb-4">
+							<Clapperboard className="size-10" />
+						</div>
+						<h3 className="text-lg font-medium text-foreground">账号已被停用</h3>
+						<p className="text-sm text-muted-foreground mt-1">如有需要，请联系管理员。</p>
+					</div>
+				) : projects.length === 0 && !isLoading ? (
 					<div className="flex flex-col items-center justify-center py-20 border border-dashed rounded-3xl bg-muted/5">
 						<div className="p-4 rounded-full bg-primary/5 text-primary mb-4">
 							<Clapperboard className="size-10" />

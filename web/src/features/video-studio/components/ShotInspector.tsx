@@ -103,7 +103,7 @@ export function ShotInspector({
 		setAssetFormData({ name: "", description: "", prompt: "", coverImage: "" })
 	}
 
-	const handleOpenAssetForm = (asset?: VideoAsset, type?: "character" | "scene") => {
+	const handleOpenAssetForm = (asset?: VideoAsset) => {
 		if (asset) {
 			setEditingAsset(asset)
 			setAssetFormData({
@@ -396,7 +396,7 @@ export function ShotInspector({
 												className="size-6 bg-black/60 hover:bg-primary text-white border-none backdrop-blur-md rounded-md"
 												onClick={(e) => { 
 													e.stopPropagation()
-													handleOpenAssetForm(char, "character")
+													handleOpenAssetForm(char)
 												}}
 											>
 												<Edit3 className="size-3" />
@@ -484,7 +484,7 @@ export function ShotInspector({
 												className="size-6 bg-black/60 hover:bg-primary text-white border-none backdrop-blur-md rounded-md"
 												onClick={(e) => { 
 													e.stopPropagation()
-													handleOpenAssetForm(scene, "scene")
+													handleOpenAssetForm(scene)
 												}}
 											>
 												<Edit3 className="size-3" />

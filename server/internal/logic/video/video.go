@@ -81,10 +81,10 @@ func (s *sVideo) SceneList(ctx context.Context, in dto.VideoAssetInput) (out []*
 func (s *sVideo) ProjectDetail(ctx context.Context, projectNo string) (out *dto.VideoProjectOutput, err error) {
 	record, err := dao.VideoProject.Ctx(ctx).Where(dao.VideoProject.Columns().ProjectNo, projectNo).One()
 	if err != nil {
-		return nil, err
+		return nil, gerror.Wrap(err, "获取视频详情失败")
 	}
 	if record.IsEmpty() {
-		return nil, nil
+		return nil, gerror.New("视频不存在")
 	}
 	projectMap := record.Map()
 
@@ -94,7 +94,7 @@ func (s *sVideo) ProjectDetail(ctx context.Context, projectNo string) (out *dto.
 		OrderAsc(dao.VideoShot.Columns().SortOrder).
 		All()
 	if err != nil {
-		return nil, err
+		return nil, gerror.Wrap(err, "获取视频镜头失败")
 	}
 
 	shots := make([]*dto.VideoShotOutput, 0, len(result))
@@ -449,10 +449,7 @@ func (s *sVideo) pollVideoTaskStatus(ctx context.Context, shotNo string, taskId 
 }
 
 func (s *sVideo) ProjectList(ctx context.Context, in dto.VideoProjectListInput) (out []*dto.VideoProjectOutput, err error) {
-	m := dao.VideoProject.Ctx(ctx)
-	if in.UserId != "" {
-		m = m.Where(dao.VideoProject.Columns().UserId, in.UserId)
-	}
+	m := dao.VideoProject.Ctx(ctx).Where(dao.VideoProject.Columns().UserId, in.UserId)
 	result, err := m.OrderDesc(dao.VideoProject.Columns().CreatedAt).All()
 	if err != nil {
 		return nil, err

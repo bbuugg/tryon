@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils"
 import { createVideoShotSnapshot, listVideoCharacters, listVideoScenes, saveVideoProject, getVideoProjectDetail, createVideoShot, updateVideoShot, deleteVideoShot } from "../api/video"
 import type { VideoAsset, VideoProjectDetail, VideoShot } from "../types"
 
+import { useSessionStore } from "@/features/auth/store/session-store"
+
 import { Timeline } from "./Timeline"
 import { PreviewMonitor } from "./PreviewMonitor"
 import { ShotInspector } from "./ShotInspector"
@@ -61,6 +63,7 @@ function ensureProjectDuration(project: VideoProjectDetail): VideoProjectDetail 
 export function VideoStudioPage() {
   const { projectNo } = useParams()
   const navigate = useNavigate()
+  const { isLoggedIn, isDisabled } = useSessionStore()
   const [characters, setCharacters] = useState<VideoAsset[]>([])
   const [scenes, setScenes] = useState<VideoAsset[]>([])
   const [project, setProject] = useState<VideoProjectDetail | null>(null)
@@ -81,6 +84,11 @@ export function VideoStudioPage() {
   }, [project])
 
   const bootstrap = async () => {
+    if (!isLoggedIn || isDisabled) {
+      setIsBootstrapping(false)
+      return
+    }
+    
     try {
       if (!projectNo) return
       const [characterList, sceneList] = await Promise.all([
@@ -120,7 +128,7 @@ export function VideoStudioPage() {
   useEffect(() => {
     void bootstrap()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectNo])
+  }, [projectNo, isLoggedIn, isDisabled])
 
   function updateProject(nextProject: VideoProjectDetail) {
     setProject(ensureProjectDuration(nextProject))
@@ -354,11 +362,48 @@ export function VideoStudioPage() {
     }
   }, [project?.projectNo, activeShot?.shotId, activeShot?.snapshotStatus])
 
-  if (isBootstrapping || !project) {
+  if (isBootstrapping) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[calc(100vh-120px)] bg-background/50 backdrop-blur-3xl">
         <Loader2 className="size-10 animate-spin text-primary" />
         <p className="mt-4 text-sm text-muted-foreground animate-pulse">正在初始化工作台...</p>
+      </div>
+    )
+  }
+
+  if (!isLoggedIn) {
+     return (
+        <div className="flex flex-col items-center justify-center min-h-[calc(100vh-120px)] bg-background/50 backdrop-blur-3xl px-4">
+           <div className="p-4 rounded-full bg-primary/5 text-primary mb-4">
+              <Clapperboard className="size-10" />
+           </div>
+           <h3 className="text-xl font-bold tracking-tight">请先登录</h3>
+           <p className="text-muted-foreground mt-2 text-center max-w-sm">
+              登录后即可进入视频大师工作台，创作您的 AI 视频。
+           </p>
+        </div>
+     )
+  }
+  
+  if (isDisabled) {
+     return (
+        <div className="flex flex-col items-center justify-center min-h-[calc(100vh-120px)] bg-background/50 backdrop-blur-3xl px-4">
+           <div className="p-4 rounded-full bg-destructive/5 text-destructive mb-4">
+              <Clapperboard className="size-10" />
+           </div>
+           <h3 className="text-xl font-bold tracking-tight">账号已被停用</h3>
+           <p className="text-muted-foreground mt-2 text-center max-w-sm">
+              当前账号已被禁用，如有需要请联系管理员。
+           </p>
+        </div>
+     )
+  }
+
+  if (!project) {
+     return (
+      <div className="flex flex-col items-center justify-center min-h-[calc(100vh-120px)] bg-background/50 backdrop-blur-3xl">
+        <Clapperboard className="size-10 text-muted-foreground/30 mb-4" />
+        <p className="text-muted-foreground">无法加载项目数据</p>
       </div>
     )
   }
@@ -434,8 +479,8 @@ export function VideoStudioPage() {
             activeShot={activeShot}
             characters={characters}
             scenes={scenes}
-            onProjectUpdate={(patch) => updateProject({ ...project, ...patch })}
-            onShotUpdate={(patch) => handleShotUpdate(activeShot?.shotId || "", patch)}
+            onProjectUpdate={(patch: Partial<VideoProjectDetail>) => updateProject({ ...project, ...patch })}
+            onShotUpdate={(patch: Partial<VideoShot>) => handleShotUpdate(activeShot?.shotId || "", patch)}
             onAssetUpdate={bootstrap}
           />
         </div>

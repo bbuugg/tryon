@@ -142,12 +142,11 @@
 }
 
 *::-webkit-scrollbar {
-    width: 0.3em;
-    height: 0.3em;
+  width: 0.3em;
+  height: 0.3em;
 }
 
 *::-webkit-scrollbar-thumb {
-    background-color: var(--scrollbar);
-    border-radius: 5px;
+  background-color: var(--scrollbar);
+  border-radius: 5px;
 }
-
