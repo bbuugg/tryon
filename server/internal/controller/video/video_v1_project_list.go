@@ -2,17 +2,15 @@ package video
 
 import (
 	"context"
-	"server/api/video/v1"
+	v1 "server/api/video/v1"
 	"server/internal/dto"
 	"server/internal/service"
-
-	"github.com/gogf/gf/v2/util/gconv"
+	"server/utility/authctx"
 )
 
 func (c *ControllerV1) ProjectList(ctx context.Context, req *v1.ProjectListReq) (res *v1.ProjectListRes, err error) {
-	userId := ctx.Value("userId")
 	list, err := service.Video().ProjectList(ctx, dto.VideoProjectListInput{
-		UserId: gconv.String(userId),
+		UserId: authctx.GetUserUuid(ctx),
 	})
 	if err != nil {
 		return nil, err
