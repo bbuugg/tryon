@@ -246,6 +246,7 @@ export function AppShellLayout() {
                     <div className="space-y-3">
                       <div className="overflow-hidden rounded-lg border border-border/40 bg-white px-1 py-3 shadow-sm">
                         <img
+                          refererrerPolicy="no-referrer"
                           src="https://www.codeemo.cn/wechat-qrcode"
                           alt="微信二维码"
                           className="h-auto w-full rounded-md object-contain"
