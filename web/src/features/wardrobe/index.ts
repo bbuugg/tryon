@@ -1,0 +1,1 @@
+export { WardrobeWorkflowPage } from "./components/wardrobe-workflow-page"

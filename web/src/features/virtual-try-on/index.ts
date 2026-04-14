@@ -1,0 +1,1 @@
+export { VirtualTryOnPage } from "./components/virtual-try-on-page"

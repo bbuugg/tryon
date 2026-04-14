@@ -1,0 +1,37 @@
+# https://goframe.org/docs/web/server-config-file-template
+server:
+  address: ":8000"
+  openapiPath: "/api.json"
+  swaggerPath: "/swagger"
+
+# https://goframe.org/docs/core/glog-config
+logger:
+  level: "all"
+  stdout: true
+
+# https://goframe.org/docs/core/gdb-config-file
+database:
+  logger:
+    path:    "./logs"
+    level:   "all"
+    # stdout:  true
+  default:
+    link: "mysql:root:123456@tcp(127.0.0.1:3306)/try_on?charset=utf8mb4&parseTime=True&loc=Asia%2FShanghai"
+    debug: true
+
+app:
+  url: "http://localhost:3000"
+  uploadDir: "resource/public/uploads"
+  uploadUrlPrefix: "/uploads"
+
+rabbitmq:
+  enabled: true
+  url: "amqp://user:password@127.0.0.1:5672/"
+  queue: "aitask.generic"
+  consumerTag: "aitask-worker"
+
+passport:
+  baseURL: "https://www.codeemo.cn"
+  clientId: "a13eb041-83b2-43b4-bea2-04d60c824bf9"
+  clientSecret: ""
+  redirectURL: "http://localhost:3000/login/callback"

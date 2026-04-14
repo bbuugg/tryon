@@ -1,0 +1,156 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.31 0.035 22.893);
+  --card: oklch(0.995 0.005 22.893);
+  --card-foreground: oklch(0.31 0.035 22.893);
+  --popover: oklch(0.995 0.005 22.893);
+  --popover-foreground: oklch(0.31 0.035 22.893);
+  --primary: oklch(0.61652 0.21934 22.893);
+  --primary-foreground: oklch(0.985 0.01 22.893);
+  --secondary: oklch(0.95 0.045 22.893);
+  --secondary-foreground: oklch(0.28 0.04 22.893);
+  --muted: oklch(0.965 0.018 22.893);
+  --muted-foreground: oklch(0.51 0.03 22.893);
+  --accent: oklch(0.94 0.05 22.893);
+  --accent-foreground: oklch(0.28 0.038 22.893);
+  --destructive: oklch(0.62 0.19 24);
+  --border: oklch(0.9 0.02 22.893);
+  --input: oklch(0.99 0.01 22.893);
+  --ring: oklch(0.7 0.12 22.893);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.972 0.02 22.893);
+  --sidebar-foreground: oklch(0.3 0.035 22.893);
+  --scrollbar: oklch(83.776% 0.0711 20.765);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.2 0.02 22.893);
+  --foreground: oklch(0.95 0.015 22.893);
+  --card: oklch(0.24 0.02 22.893);
+  --card-foreground: oklch(0.95 0.015 22.893);
+  --popover: oklch(0.24 0.02 22.893);
+  --popover-foreground: oklch(0.95 0.015 22.893);
+  --primary: oklch(0.68 0.19 22.893);
+  --primary-foreground: oklch(0.22 0.02 22.893);
+  --secondary: oklch(0.3 0.03 22.893);
+  --secondary-foreground: oklch(0.95 0.015 22.893);
+  --muted: oklch(0.28 0.02 22.893);
+  --muted-foreground: oklch(0.77 0.02 22.893);
+  --accent: oklch(0.35 0.03 22.893);
+  --accent-foreground: oklch(0.95 0.015 22.893);
+  --destructive: oklch(0.7 0.16 24);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.68 0.14 22.893);
+  --sidebar: oklch(0.22 0.025 22.893);
+  --sidebar-foreground: oklch(0.95 0.015 22.893);
+  --scrollbar: oklch(83.776% 0.0711 20.765);
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", sans-serif;
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  body {
+    @apply min-h-screen bg-background text-foreground antialiased;
+  }
+
+  button {
+    @apply cursor-pointer;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 24%, white);
+    color: var(--foreground);
+  }
+
+  #root {
+    @apply min-h-screen;
+  }
+}
+
+@layer components {
+  .app-photo-preview .PhotoView-Slider__BannerWrap {
+    justify-content: center;
+    background-color: transparent;
+  }
+
+  .app-photo-preview .PhotoView-Slider__BannerRight {
+    position: static;
+  }
+
+  .app-photo-preview .PhotoView-Slider__Counter,
+  .app-photo-preview .PhotoView-Slider__toolbarIcon {
+    display: none;
+  }
+
+  .wardrobe-flow .react-flow__attribution {
+    display: none;
+  }
+
+  .wardrobe-flow .react-flow__controls {
+    @apply rounded-2xl border border-border bg-background/90 p-1 shadow-sm backdrop-blur-sm;
+  }
+
+  .wardrobe-flow .react-flow__controls button {
+    @apply rounded-lg border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground;
+  }
+
+  .wardrobe-flow .react-flow__minimap {
+    @apply overflow-hidden rounded-2xl border border-border bg-background/90 shadow-sm backdrop-blur-sm;
+  }
+}
+
+*::-webkit-scrollbar {
+  width: 0.3em;
+  height: 0.3em;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar);
+  border-radius: 5px;
+}

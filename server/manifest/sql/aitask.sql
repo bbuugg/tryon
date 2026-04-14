@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS `ai_task` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `task_no` CHAR(36) NOT NULL COMMENT '任务编号',
+  `user_id` varchar(36) NOT NULL DEFAULT '' COMMENT '用户 UUID',
+  `task_type` CHAR(36) NOT NULL COMMENT '任务类型: image_tryon, video_snapshot, etc.',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'pending' COMMENT '任务状态：pending/processing/succeeded/failed',
+  `provider_key` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '服务商标识',
+  `model_key` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '模型标识',
+  `params_json` LONGTEXT COMMENT '输入参数JSON',
+  `result_json` LONGTEXT COMMENT '输出结果JSON',
+  `fail_reason` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '失败原因',
+  `finished_at` DATETIME DEFAULT NULL COMMENT '完成时间',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_task_no` (`task_no`),
+  KEY `idx_task_type_status` (`task_type`, `status`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI异步任务表';

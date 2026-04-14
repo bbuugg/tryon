@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd /Users/chengyao/Workspace/web/owner/tryon/server && make dao 2>&1)",
+      "Bash(make ctrl 2>&1)",
+      "Bash(make service 2>&1)",
+      "Bash(go build ./... 2>&1)",
+      "Bash(make dao 2>&1 | grep 'user_image\\\\|ai_try_on')",
+      "Bash(python3 << 'EOF'\nwith open\\('/Users/chengyao/Workspace/web/owner/tryon/server/api/image/v1/image.go', 'r', encoding='utf-8'\\) as f:\n    content = f.read\\(\\)\n\ncontent = content.replace\\(\n    '\tIsPublic  int    `json:\"isPublic\" v:\"in:0,1#公开状态非法\" dc:\"是否公开：0否/1是，默认1\"`\\\\n}\\\\n\\\\ntype UploadImageRes struct {\\\\n\\\\tImageNo  string `json:\"imageNo\"`\\\\n\\\\tImageType string `json:\"imageType\"`\\\\n\\\\tTitle    string `json:\"title\"`\\\\n\\\\tFileName string `json:\"fileName\"`\\\\n\\\\tFileUrl  string `json:\"fileUrl\"`\\\\n\\\\tIsPublic int    `json:\"isPublic\"`\\\\n}',\n    '\tIsPublic   int `json:\"isPublic\" v:\"in:0,1#公开状态非法\" dc:\"是否公开：0否/1是，默认1\"`\\\\n\\\\tPointsCost int `json:\"pointsCost\" v:\"min:0#积分价格不能为负\" dc:\"使用所需积分，0=免费\"`\\\\n}\\\\n\\\\ntype UploadImageRes struct {\\\\n\\\\tImageNo    string `json:\"imageNo\"`\\\\n\\\\tImageType  string `json:\"imageType\"`\\\\n\\\\tTitle      string `json:\"title\"`\\\\n\\\\tFileName   string `json:\"fileName\"`\\\\n\\\\tFileUrl    string `json:\"fileUrl\"`\\\\n\\\\tIsPublic   int    `json:\"isPublic\"`\\\\n\\\\tPointsCost int    `json:\"pointsCost\"`\\\\n}'\n\\)\n\n# Also update UpdateMyImageReq and ImageItemDTO\ncontent = content.replace\\(\n    '\tIsPublic    *int   `json:\"isPublic\" v:\"in:0,1#公开状态非法\" dc:\"是否公开：0否/1是\"`\\\\n}\\\\n\\\\ntype UpdateMyImageRes struct{}',\n    '\tIsPublic    *int `json:\"isPublic\" v:\"in:0,1#公开状态非法\" dc:\"是否公开：0否/1是\"`\\\\n\\\\tPointsCost  *int `json:\"pointsCost\" v:\"min:0#积分价格不能为负\" dc:\"使用所需积分，0=免费\"`\\\\n}\\\\n\\\\ntype UpdateMyImageRes struct{}'\n\\)\n\ncontent = content.replace\\(\n    '\tIsPublic    int    `json:\"isPublic\"`\\\\n\\\\tUseCount    int    `json:\"useCount\"`\\\\n\\\\tCreatedAt   string `json:\"createdAt\"`\\\\n}',\n    '\tIsPublic    int    `json:\"isPublic\"`\\\\n\\\\tUseCount    int    `json:\"useCount\"`\\\\n\\\\tPointsCost  int    `json:\"pointsCost\"`\\\\n\\\\tCreatedAt   string `json:\"createdAt\"`\\\\n}'\n\\)\n\nwith open\\('/Users/chengyao/Workspace/web/owner/tryon/server/api/image/v1/image.go', 'w', encoding='utf-8'\\) as f:\n    f.write\\(content\\)\nprint\\('OK'\\)\nEOF)",
+      "Bash(grep -n 'WalletBiz\\\\|WalletChange\\\\|TryOnTask' /Users/chengyao/Workspace/web/owner/tryon/server/internal/consts/*.go | head -30)"
+    ]
+  }
+}
